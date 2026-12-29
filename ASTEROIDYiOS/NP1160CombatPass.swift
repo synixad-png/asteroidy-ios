@@ -799,7 +799,9 @@ final class NP1160CombatPass {
                 driver.core.photoCapturePending=false
                 try NP1160PhotoCapture.encode(command:command,drawable:drawable.texture,mission:mission,core:driver.core)
             }
+#if !targetEnvironment(simulator)
             if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
+#endif
             command.present(drawable);arena.completeFrame(command);command.commit();return true
         }catch{
             stopped=true

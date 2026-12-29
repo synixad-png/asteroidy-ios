@@ -163,7 +163,9 @@ final class NP1160MissionArrivalMetal {
                 let result:Result<Void,Error>=cb.status == .completed ? .success(()):.failure(cb.error ?? Failure.metal)
                 DispatchQueue.main.async{finished(result)}
             }
+#if !targetEnvironment(simulator)
             if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
+#endif
             command.present(drawable);arena.completeFrame(command);command.commit();return true
         }catch{arena.abortFrame();throw error}
     }

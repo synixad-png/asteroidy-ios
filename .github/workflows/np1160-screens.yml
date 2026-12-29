@@ -1,4 +1,4 @@
-name: NP1160 real simulator screenshots (destination fix)
+name: NP1160 actual iOS simulator screenshots (API compatibility)
 on:
   push:
     branches: [np1160-ios-test]
@@ -9,8 +9,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: afc5beb45346170e761348b1efec38cc84881bcd
       - name: Configure actual x86_64 iOS simulator project
         run: |
           set -euo pipefail
@@ -22,10 +20,10 @@ jobs:
           mkdir -p NativeNP1160
           cat NativeNP1160/core-stage36a/part-* | gzip -dc > NativeNP1160/core-stage36a.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/core-stage36a.a' | shasum -a 256 -c
-          echo '7dec84e1291cf8df8633a51ff657492a945fd093b59ff70a83191e3baca5d833  NativeNP1160/sim55.patch.zst' | shasum -a 256 -c
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim55.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo 'fd69082d654247c7a78649c88c165f0b8907d5b15969f164142b1f82795221be  NativeNP1160/sim57.patch.zst' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim57.patch.zst -o NativeNP1160/libNP1160Core.a
           gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
-          echo 'dafda4c52d809374bb34809f4598c20ca410c22218b3bf40e2094bdb8564c7c1  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo 'f12c05c6e7d148c6c42baf8481a10f6785b59590b4ac80e73744f0cf63a30d13  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
           mkdir -p sim-screens
           xcrun simctl list runtimes -j | tee sim-screens/runtimes.json
@@ -50,6 +48,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          trap 'xcrun simctl spawn "$UDID" log show --last 10m --predicate "process == \"ASTEROIDY iOS\"" > sim-screens/game.log || true' EXIT
           SIMCTL_CHILD_NP1160_SCREENSHOT_MENU=1 xcrun simctl launch "$UDID" "$BID"
           sleep 12
           xcrun simctl io "$UDID" screenshot sim-screens/00-menu.png
@@ -66,7 +65,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage55-simulator-screens-retry2
+          name: NP1160-stage57-simulator-compatibility-screens
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

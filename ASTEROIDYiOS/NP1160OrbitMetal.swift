@@ -151,7 +151,9 @@ final class NP1160OrbitMetal {
         }
         try palette.encode(command,drawable:drawable.texture,core:driver.core)
         }catch{arena.abortFrame();throw error}
+#if !targetEnvironment(simulator)
         if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
+#endif
             command.present(drawable);arena.completeFrame(command);command.addCompletedHandler{c in
             DispatchQueue.main.async{if c.status == .completed{finished(.success(()))}else{finished(.failure(c.error ?? Failure.metal))}}
         }
