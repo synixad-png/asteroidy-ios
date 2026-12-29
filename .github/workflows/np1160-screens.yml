@@ -1,4 +1,4 @@
-name: NP1160 Stage62 simulator menu and actual mission launch tests
+name: NP1160 Stage62 targeted simulator mission diagnosis
 on:
   push:
     branches: [np1160-ios-test]
@@ -6,7 +6,7 @@ on:
 jobs:
   simulator-screens:
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Configure actual x86_64 iOS simulator project
@@ -41,71 +41,43 @@ jobs:
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
           xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=64 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
-      - name: Boot and exercise actual game on simulators
+      - name: Diagnose actual mission 1 on iPhone simulator
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/np1160-sim/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
           test -d "$APP"
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          FAILED=0
-          for KIND in iPhone iPad; do
-            UDID=$(KIND="$KIND" python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available simulator"; a.sort(key=lambda x:("Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
-            xcrun simctl boot "$UDID" || true
-            xcrun simctl bootstatus "$UDID" -b
-            xcrun simctl install "$UDID" "$APP"
-            xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > "sim-screens/$KIND-live.log" 2>&1 &
-            LOGPID=$!
-            sleep 3
-            # Exercise the actual Swift home view and all 21 source captions.
-            START=$(wc -l < "sim-screens/$KIND-live.log")
-            SIMCTL_CHILD_NP1160_SCREENSHOT_MENU=1 xcrun simctl launch "$UDID" "$BID"
-            HOME_OK=0
-            for I in $(seq 1 36); do
-              sleep 3
-              tail -n +$((START+1)) "sim-screens/$KIND-live.log" > "sim-screens/$KIND-home.log"
-              if grep -q 'NP1160_HOME_TEXT_READY' "sim-screens/$KIND-home.log"; then HOME_OK=1; break; fi
-              if grep -q 'integration.*NP1160 build' "sim-screens/$KIND-home.log"; then break; fi
-            done
-            echo "$KIND HOME_TEXT_READY=$HOME_OK" | tee -a sim-screens/results.txt
-            if [ "$HOME_OK" -ne 1 ]; then FAILED=1; fi
-            if [ "$KIND" = iPhone ]; then MISSIONS="1 5 9 13 17 21"; else MISSIONS="1 5"; fi
-            for M in $MISSIONS; do
-              xcrun simctl terminate "$UDID" "$BID" || true
-              START=$(wc -l < "sim-screens/$KIND-live.log")
-              SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID"
-              OK=0
-              for I in $(seq 1 36); do
-                sleep 3
-                tail -n +$((START+1)) "sim-screens/$KIND-live.log" > "sim-screens/$KIND-mission-$M.log"
-                if grep -q 'NP1160_RENDER_PRESENTED mission=' "sim-screens/$KIND-mission-$M.log"; then OK=1; break; fi
-                if grep -q 'integration.*NP1160 build' "sim-screens/$KIND-mission-$M.log"; then break; fi
-              done
-              echo "$KIND mission $M presented=$OK" | tee -a sim-screens/results.txt
-              if [ "$OK" -ne 1 ]; then FAILED=1; fi
-            done
-            xcrun simctl terminate "$UDID" "$BID" || true
-            if [ "$KIND" = iPhone ]; then
-              START=$(wc -l < "sim-screens/$KIND-live.log")
-              xcrun simctl launch "$UDID" "$BID"
-              AUDIO=0
-              for I in $(seq 1 180); do
-                sleep 5
-                tail -n +$((START+1)) "sim-screens/$KIND-live.log" > sim-screens/music-startup.log
-                if grep -q 'NP1160_AUDIO_READY' sim-screens/music-startup.log; then AUDIO=1; break; fi
-                if grep -q 'integration.*NP1160 build' sim-screens/music-startup.log; then break; fi
-              done
-              echo "IPHONE_COLD_AUDIO_READY=$AUDIO" | tee -a sim-screens/results.txt
-              if [ "$AUDIO" -ne 1 ]; then FAILED=1; fi
-            fi
-            kill "$LOGPID" 2>/dev/null || true
-            xcrun simctl terminate "$UDID" "$BID" || true
-            xcrun simctl shutdown "$UDID" || true
+          UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/mission-live.log 2>&1 &
+          LOGPID=$!
+          sleep 3
+          LAUNCH=$(SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION=1 xcrun simctl launch "$UDID" "$BID" | tee sim-screens/launch.txt)
+          PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+          [[ "$PID" =~ ^[0-9]+$ ]]
+          OK=0
+          for I in $(seq 1 96); do
+            sleep 5
+            date -u >> sim-screens/process.txt
+            if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> sim-screens/process.txt; then echo PROCESS_EXITED | tee -a sim-screens/results.txt; break; fi
+            if grep -q 'NP1160_FIRST_GPU_COMPLETE status=4 error=nil' sim-screens/mission-live.log && grep -q 'NP1160_RENDER_PRESENTED mission=1' sim-screens/mission-live.log; then OK=1; break; fi
+            if grep -q 'integration.*NP1160 build\|NP1160_MODEL_FAILED\|NP1160_DRAW_FAILED\|NP1160_FIRST_GPU_COMPLETE status=5' sim-screens/mission-live.log; then break; fi
+            if [ "$I" = 24 ] || [ "$I" = 72 ]; then sample "$PID" 3 1 -file "sim-screens/process-sample-$I.txt" || true; fi
           done
-          exit "$FAILED"
+          echo "IPHONE_M1_GPU_PRESENTED=$OK" | tee -a sim-screens/results.txt
+          xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "ASTEROIDY iOS" AND (subsystem == "com.synixad.nebulance" OR eventMessage CONTAINS[c] "Metal" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "exception")' > sim-screens/mission-system.log 2>&1 || true
+          mkdir -p sim-screens/crashes
+          find "$HOME/Library/Logs/DiagnosticReports" "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Logs/CrashReporter" -type f \( -iname '*ASTEROIDY*' -o -iname '*NEBULANCE*' \) -mmin -30 -exec cp {} sim-screens/crashes/ \; 2>/dev/null || true
+          kill "$LOGPID" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl shutdown "$UDID" || true
+          test "$OK" -eq 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage62-simulator-runtime-diagnostics
+          name: NP1160-stage62-targeted-mission-diagnostics
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

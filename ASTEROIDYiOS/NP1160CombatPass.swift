@@ -1,5 +1,8 @@
 #if NP1160_NATIVE_CORE
 import Foundation
+#if targetEnvironment(simulator)
+import OSLog
+#endif
 import MetalKit
 import simd
 import NP1160Core
@@ -83,6 +86,9 @@ final class NP1160CombatPass {
     private var relayJets:[NP1160EnemyExhaustMetal.RelayJet]=[]
     private var lastReport:Double=0
     private var started=false,stopped=false
+    #if targetEnvironment(simulator)
+    private var simulatorReportedSubmission=false
+    #endif
 
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,
          input:@escaping()->NPFrameInput,status:@escaping(String)->Void)throws {
@@ -178,8 +184,16 @@ final class NP1160CombatPass {
         loadModel(at:0,pipeline:glb.0,depth:glb.1)
     }
     private func loadModel(at index:Int,pipeline:MTLRenderPipelineState,depth:MTLDepthStencilState){
-        guard index<modelsToLoad.count else{return}
+        guard index<modelsToLoad.count else{
+            #if targetEnvironment(simulator)
+            Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MODELS_ALL_READY count=\(index,privacy:.public)")
+            #endif
+            return
+        }
         let (family,source)=modelsToLoad[index]
+        #if targetEnvironment(simulator)
+        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MODEL_BEGIN \(index,privacy:.public) \(String(describing:source),privacy:.public)")
+        #endif
         // Decode sequentially. Release the previous GLTFAsset/temporary image
         // bytes before importing another source; all GPU meshes are immutable.
         NP1160VerifiedGLB.beginLoad(source){[weak self] result in
@@ -188,11 +202,17 @@ final class NP1160CombatPass {
                 let model=try NP1160StaticGLBMetal(asset:result.get(),source:source,
                     device:self.device,pipeline:pipeline,depth:depth)
                 self.gate.lock();self.loaded[family]=model;self.gate.unlock()
+                #if targetEnvironment(simulator)
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MODEL_READY \(index,privacy:.public) \(String(describing:source),privacy:.public)")
+                #endif
                 DispatchQueue.global(qos:.userInitiated).async{[weak self] in
                     self?.loadModel(at:index+1,pipeline:pipeline,depth:depth)
                 }
             }catch{
                 self.gate.lock();self.failure="\(source): \(error)";self.gate.unlock()
+                #if targetEnvironment(simulator)
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").error("NP1160_MODEL_FAILED \(String(describing:source),privacy:.public) \(String(describing:error),privacy:.public)")
+                #endif
             }
         }
     }
@@ -802,9 +822,21 @@ final class NP1160CombatPass {
 #if !targetEnvironment(simulator)
             if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
 #endif
+            #if targetEnvironment(simulator)
+            if !simulatorReportedSubmission{
+                simulatorReportedSubmission=true
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_FIRST_GPU_SUBMIT")
+                command.addCompletedHandler{ completed in
+                    Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_FIRST_GPU_COMPLETE status=\(completed.status.rawValue,privacy:.public) error=\(String(describing:completed.error),privacy:.public)")
+                }
+            }
+            #endif
             command.present(drawable);arena.completeFrame(command);command.commit();return true
         }catch{
             stopped=true
+            #if targetEnvironment(simulator)
+            Logger(subsystem:"com.synixad.nebulance",category:"verification").error("NP1160_DRAW_FAILED \(String(describing:error),privacy:.public)")
+            #endif
             sendStatus("NP1160 diagnostic stopped: \(error)");return false
         }
     }

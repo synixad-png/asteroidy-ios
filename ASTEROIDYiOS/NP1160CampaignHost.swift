@@ -56,7 +56,11 @@ final class NP1160CampaignOwner:ObservableObject{
             // CI screenshot mode selects the real current native mission, not
             // the old incomplete preview. Device IPA has no screenshot path.
             let captureMission=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"].flatMap{Int32($0)}
-            if let m=captureMission,(1...25).contains(m){c=try NP1160NativeSession(seed:1160,mission:m,difficulty:1)}
+            if let m=captureMission,(1...25).contains(m){
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_BEGIN mission=\(m,privacy:.public)")
+                c=try NP1160NativeSession(seed:1160,mission:m,difficulty:1)
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_READY mission=\(m,privacy:.public)")
+            }
             else{c=try NP1160NativeSession(campaignSeed:655,ship:1,difficulty:1)}
             #else
             c=try NP1160NativeSession(campaignSeed:Int32.random(in:1...Int32.max),ship:1,difficulty:1)
@@ -128,7 +132,13 @@ final class NP1160CampaignOwner:ObservableObject{
             try refresh()
         }catch{fail(String(describing:error))}
     }
-    func rendererReady(_ key:NP1160CampaignRoute.Key){guard route?.key==key else{return};readyKey=key;loaded=true;driver?.resetClock()}
+    func rendererReady(_ key:NP1160CampaignRoute.Key){
+        guard route?.key==key else{return}
+        #if targetEnvironment(simulator)
+        if readyKey != key{Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_RENDERER_READY \(String(describing:key),privacy:.public)")}
+        #endif
+        readyKey=key;loaded=true;driver?.resetClock()
+    }
     func rendererPresented(){
         #if targetEnvironment(simulator)
         if lastVerifiedKey != route?.key{lastVerifiedKey=route?.key;Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_RENDER_PRESENTED mission=\(self.route?.level ?? -1,privacy:.public) route=\(String(describing:self.route?.key.kind),privacy:.public)")}

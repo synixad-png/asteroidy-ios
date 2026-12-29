@@ -1,0 +1,5 @@
+# Stage62 actual simulator outcome and targeted diagnostics
+
+Build64 device IPA compiled and archive verified; released as TEST (not certified). Actual simulator run52603120481 artifact18182439007 SHA256 7fe129193049361d3ac1a233d9d57ed718b77ec0b172cbfda9c9b63e2da06f87: iPhone and iPad NP1160_HOME_TEXT_READY=1, iPhone cold music NP1160_AUDIO_READY=1. All six iPhone mission probes and iPad mission1 did not emit presentation marker, and per-mission logs were empty. Job cancelled after its 60 minute limit; no new game defect identified from those logs. Do not equate this with a successful mission.
+
+This isolated simulator-only follow-up adds stage markers for native core, each real GLB load, renderer readiness, first GPU completion and actual error. One mission only, time-bounded, reports actual process state/samples/crash logs instead of a long all-world repeat. Device code paths unchanged (all additions conditional on targetEnvironment(simulator)); no PC/native logic or resources changed.
