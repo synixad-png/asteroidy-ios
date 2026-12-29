@@ -1,4 +1,4 @@
-name: NP1160 Stage60 actual iOS and iPadOS game launch tests
+name: NP1160 Stage60 simulator GC linker fix and actual iOS and iPadOS game launch tests
 on:
   push:
     branches: [np1160-ios-test]
@@ -25,6 +25,10 @@ jobs:
           gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
           echo '99dfd712c3d3075b666b1c0f70ee0507edfcec3c6aef6d2a9d8f76c63356d778  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
+          echo '5795b74ef3564e46961ce81f72ad9a1009d9c23b90c716a0567ddf23d5980ccf  NativeNP1160/sim-vxsort-disabled.a' | shasum -a 256 -c
+          xcrun libtool -static -o NativeNP1160/libNP1160Support-fixed.a NativeNP1160/libNP1160Support.a NativeNP1160/sim-vxsort-disabled.a
+          mv NativeNP1160/libNP1160Support-fixed.a NativeNP1160/libNP1160Support.a
+          xcrun nm -gU NativeNP1160/libNP1160Support.a | grep -q '__Z14do_vxsort_avx2'
           mkdir -p sim-screens
           xcrun simctl list runtimes -j | tee sim-screens/runtimes.json
           xcrun simctl list devices available -j | tee sim-screens/devices.json
