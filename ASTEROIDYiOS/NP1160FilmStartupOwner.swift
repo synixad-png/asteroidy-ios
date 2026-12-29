@@ -10,7 +10,7 @@ final class NP1160FilmStartupOwner{
     private init(film:NP1160SolarFilmMetal,escorts:NP1160FilmEscorts,station:NP1160FilmStation,handoff:NP1160FilmHandoffMetal){
         self.film=film;self.escorts=escorts;self.station=station;self.handoff=handoff
     }
-    static func beginPrepare(device:MTLDevice,queue:MTLCommandQueue,format:MTLPixelFormat,width:Int,height:Int,completion:@escaping(Result<NP1160FilmStartupOwner,Error>)->Void){
+    static func beginPrepare(device:MTLDevice,queue:MTLCommandQueue,format:MTLPixelFormat,width:Int,height:Int,material:NP1160StaticGLBMetal.SourceMaterialSettings,completion:@escaping(Result<NP1160FilmStartupOwner,Error>)->Void){
         DispatchQueue.global(qos:.userInitiated).async{
             do{
                 let film=try NP1160SolarFilmMetal(device:device,queue:queue)
@@ -20,6 +20,7 @@ final class NP1160FilmStartupOwner{
                     DispatchQueue.global(qos:.userInitiated).async{
                         do{
                             let station=try result.get()
+                            station.setSourceMaterial(material)
                             let owner=NP1160FilmStartupOwner(film:film,escorts:escorts,station:station,handoff:handoff)
                             let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:max(1,width),height:max(1,height),mipmapped:false);d.storageMode = .private;d.usage=[.shaderRead,.renderTarget]
                             guard let target=device.makeTexture(descriptor:d)else{throw NP1160SolarFilmMetal.Failure.metal("film warm target")}

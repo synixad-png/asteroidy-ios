@@ -9,9 +9,10 @@ import GameController
 /// transfers the same audio engine and does not recreate music after the intro.
 struct NP1160NativeStartupHost:UIViewRepresentable{
     let audio:NP1160NativeAudioEngine
+    let core:NP1160NativeSession
     let completed:()->Void
     let failed:(String)->Void
-    func makeCoordinator()->Coordinator{Coordinator(audio:audio,completed:completed,failed:failed)}
+    func makeCoordinator()->Coordinator{Coordinator(audio:audio,core:core,completed:completed,failed:failed)}
     func makeUIView(context:Context)->MTKView{
         let view=MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
         view.colorPixelFormat = .bgra8Unorm;view.framebufferOnly=false;view.preferredFramesPerSecond=60
@@ -21,15 +22,18 @@ struct NP1160NativeStartupHost:UIViewRepresentable{
     func updateUIView(_ uiView:MTKView,context:Context){}
     static func dismantleUIView(_ uiView:MTKView,coordinator:Coordinator){uiView.isPaused=true;uiView.delegate=nil;coordinator.stop()}
     final class Coordinator:NSObject,MTKViewDelegate,UIGestureRecognizerDelegate{
+        private let core:NP1160NativeSession
         private let audio:NP1160NativeAudioEngine,completed:()->Void,failed:(String)->Void
         private let lock=NSLock()
+        private var material=NP1160StaticGLBMetal.SourceMaterialSettings()
         private var queue:MTLCommandQueue?,startup:NP1160StartupMetal?,film:NP1160FilmStartupOwner?,prepareError:String?
         private var preparing=false,stopped=false,filmAudioReady=false,filmStarted=false,filmDone=false,finished=false
         private var clock:Double?,frame:NP1160NativeStartupSequence.Frame?,actions:Int32=0
         private var x=0.0,y=0.0,scroll=0.0,oldAccept=false,oldEscort=false
-        init(audio:NP1160NativeAudioEngine,completed:@escaping()->Void,failed:@escaping(String)->Void){self.audio=audio;self.completed=completed;self.failed=failed}
+        init(audio:NP1160NativeAudioEngine,core:NP1160NativeSession,completed:@escaping()->Void,failed:@escaping(String)->Void){self.audio=audio;self.core=core;self.completed=completed;self.failed=failed}
         func configure(_ view:MTKView){
             do{
+                material=try NP1160StaticGLBMetal.SourceMaterialSettings(core:core)
                 guard let device=view.device,let q=device.makeCommandQueue()else{throw NP1160SolarFilmMetal.Failure.metal("startup device")}
                 queue=q;startup=try NP1160StartupMetal(device:device,queue:q)
                 try audio.core.control(.prepare);try audio.start()
@@ -42,7 +46,7 @@ struct NP1160NativeStartupHost:UIViewRepresentable{
         private func prepare(_ view:MTKView){
             guard !preparing,let device=view.device,let queue else{return};preparing=true
             let w=max(1,Int(view.drawableSize.width)),h=max(1,Int(view.drawableSize.height))
-            NP1160FilmStartupOwner.beginPrepare(device:device,queue:queue,format:view.colorPixelFormat,width:w,height:h){[weak self] result in
+            NP1160FilmStartupOwner.beginPrepare(device:device,queue:queue,format:view.colorPixelFormat,width:w,height:h,material:material){[weak self] result in
                 guard let self else{return}
                 do{
                     let f=try result.get()

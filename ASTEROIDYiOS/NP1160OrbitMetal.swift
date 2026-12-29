@@ -18,7 +18,9 @@ final class NP1160OrbitMetal {
     private let sources:[Source]=[.newHomeRocks,.cargo,.carrier,.station,.boreas]
     private var models=[Source:NP1160StaticGLBMetal](),belt:NP1160OrbitBeltMetal?,failure:Error?
     private let lock=NSLock()
+    private let palette:NP1160PaletteMetal
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,ship:Int32)throws{
+        palette=try NP1160PaletteMetal(device:device)
         self.driver=driver;self.queue=queue;self.device=device
         terrain=try NP1160HomeTerrainMetal.shared(device:device,queue:queue)
         sky=try NP1160FilmSkyMetal(device:device,queue:queue)
@@ -112,7 +114,9 @@ final class NP1160OrbitMetal {
             pilot.draw(encoder:e,frame:frame,matrices:matrices)
             exhaust.encode(e,matrices:matrices)
             _=try projectile.encode(e,core:driver.core,matrices:matrices,arena:arena)
-        }}catch{arena.abortFrame();throw error}
+        }
+        try palette.encode(command,drawable:drawable.texture,core:driver.core)
+        }catch{arena.abortFrame();throw error}
         if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
             command.present(drawable);arena.completeFrame(command);command.addCompletedHandler{c in
             DispatchQueue.main.async{if c.status == .completed{finished(.success(()))}else{finished(.failure(c.error ?? Failure.metal))}}

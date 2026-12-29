@@ -72,6 +72,10 @@ final class NP1160NativeSession {
         if !enabled{scene.clock=0}
         return (scene,enabled)
     }
+    func palette(for r:NP1160CampaignRoute)throws->Int{
+        NP1160PalettePolicy.active(choice:Int(try settings(.choice,id:18)),mode:r.mode.rawValue,scene:r.scene.rawValue,photo:photoActive,finale:r.finale)
+    }
+    func activePalette()throws->Int{try palette(for:campaignRoute())}
     private(set) var cachedHudRows=[Float]()
     func hudUIFrame(seconds:Double)throws->[Float]{
         var v=[Float](repeating:0,count:392)

@@ -7,26 +7,32 @@ import NP1160Core
 /// original rotating meshes. No screenshot panels, substitute spheres or game
 /// simulation are used. Only the currently visible planet family is owned.
 struct NP1160AtlasPlanetPreview:UIViewRepresentable{
-    let mission:Int32,failed:(String)->Void
-    func makeCoordinator()->Coordinator{Coordinator(mission:mission,failed:failed)}
+    let mission:Int32,core:NP1160NativeSession,failed:(String)->Void
+    func makeCoordinator()->Coordinator{Coordinator(mission:mission,core:core,failed:failed)}
     func makeUIView(context:Context)->MTKView{
         let view=MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
         view.isOpaque=false;view.backgroundColor = .clear;view.clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0)
         view.colorPixelFormat = .bgra8Unorm;view.depthStencilPixelFormat = .depth32Float;view.preferredFramesPerSecond=60
         context.coordinator.configure(view);return view
     }
-    func updateUIView(_ uiView:MTKView,context:Context){context.coordinator.select(mission)}
+    func updateUIView(_ uiView:MTKView,context:Context){context.coordinator.refreshMaterial();context.coordinator.select(mission)}
     final class Coordinator:NSObject,MTKViewDelegate{
         enum Planet{
             case home(NP1160HomeTerrainMetal),glb(NP1160StaticGLBMetal),aether(NP1160AetherMetal),amiga(NP1160LegacyRockMetal)
         }
+        private let core:NP1160NativeSession
         private let failed:(String)->Void,lock=NSLock()
         private var mission:Int32,loadedFamily:Int32 = -1,generation=0,planet:Planet?,queue:MTLCommandQueue?,device:MTLDevice?,sky:NP1160FilmSkyMetal?,shadow:NP1160HomeTerrainMetal.Shadow?
         private var loading=false
+        private var material=NP1160StaticGLBMetal.SourceMaterialSettings()
         private let start=ProcessInfo.processInfo.systemUptime
-        init(mission:Int32,failed:@escaping(String)->Void){self.mission=mission;self.failed=failed}
+        init(mission:Int32,core:NP1160NativeSession,failed:@escaping(String)->Void){self.mission=mission;self.core=core;self.failed=failed}
         private func family(_ n:Int32)->Int32{min(6,max(0,(n-1)/4))}
+        func refreshMaterial(){
+            do{let m=try NP1160StaticGLBMetal.SourceMaterialSettings(core:core);lock.lock();material=m;lock.unlock()}catch{failed(String(describing:error))}
+        }
         func configure(_ view:MTKView){
+            refreshMaterial()
             guard let d=view.device,let q=d.makeCommandQueue()else{return}
             device=d;queue=q
             let td=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:1,height:1,mipmapped:false);td.storageMode = .private;td.usage=[.shaderRead,.renderTarget]
@@ -64,7 +70,7 @@ struct NP1160AtlasPlanetPreview:UIViewRepresentable{
         private func report(_ e:Error,id:Int){lock.lock();let current=generation==id;if current{loading=false};lock.unlock();if current{DispatchQueue.main.async{self.failed(String(describing:e))}}}
         func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
         func draw(in view:MTKView){
-            lock.lock();let m=planet,l=mission,s=sky,sh=shadow,id=generation;lock.unlock()
+            lock.lock();let m=planet,l=mission,s=sky,sh=shadow,id=generation,material=self.material;lock.unlock()
             guard let m,let s,let sh,let queue,let pass=view.currentRenderPassDescriptor,let drawable=view.currentDrawable,let c=queue.makeCommandBuffer(),let e=c.makeRenderCommandEncoder(descriptor:pass)else{return}
             let t=Float(ProcessInfo.processInfo.systemUptime-start),aspect:Float=550/309.375
             func rot(_ x:Float,_ axis:SIMD3<Float>)->simd_float4x4{simd_float4x4(simd_quatf(angle:x*Float.pi/180,axis:axis))}
@@ -78,6 +84,7 @@ struct NP1160AtlasPlanetPreview:UIViewRepresentable{
                     let sc:Float=0.78/1.4419674
                     home.encode(e,frame:frame,matrices:base,lavaPower:1,shadow:nil,atlasModel:rotation*simd_float4x4(diagonal:SIMD4(sc,sc,sc,1)))
                 case .glb(let glb):
+                    glb.sourceMaterial=material
                     try glb.prepare(seconds:t)
                     guard let model=glb.modelMatrix(radius:0.78)else{throw NP1160StaticGLBMetal.Failure.malformed("atlas planet radius")}
                     _=glb.encode(e,frame:frame,matrices:base,instances:nil,offset:0,count:1,variant:nil,shadow:sh,environment:s.environment(),atlasMatrix:rotation*model)

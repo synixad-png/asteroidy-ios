@@ -10,6 +10,7 @@ final class NP1160MissionArrivalMetal {
     enum Failure:Error{case metal,asset(String)}
     private let mission:Int32,ship:Int32,device:MTLDevice,queue:MTLCommandQueue
     private let film:NP1160SolarFilmMetal,craft:[SourceHomeVanguard431]
+    private let palette:NP1160PaletteMetal
     private let aether:NP1160AetherMetal?,legacy:NP1160LegacyRockMetal?,triangle:NP1160TriangleRockMetal?,mirror:NP1160MirrorRockMetal?,atmosphere:NP1160AtmosphereMetal?
     private let traffic:NP1160NativeTraffic,exhaust:NP1160EnemyExhaustMetal
     private let cargoEnvironment,cargoBrdf,neutralCube:MTLTexture
@@ -20,6 +21,7 @@ final class NP1160MissionArrivalMetal {
     private var preparedCube=false
     private typealias Source=NP1160NativeAssets.Source
     init(device:MTLDevice,queue:MTLCommandQueue,mission:Int32,ship:Int32)throws{
+        palette=try NP1160PaletteMetal(device:device)
         self.device=device;self.queue=queue;self.mission=mission;self.ship=ship
         let format=MTLPixelFormat.rgba16Float
         film=try NP1160SolarFilmMetal(device:device,queue:queue,arrivalMission:mission)
@@ -156,6 +158,7 @@ final class NP1160MissionArrivalMetal {
                 // plume; its two jets are the original film finish shader.
                 try craft[Int(ship)].encodeSolarEscort(e,projection:project,model:matrix(f.columns(64)),light:light,time:f.time,power:0)
             },exhaust:{e,_ in _=exhaust.encode(e,matrices:matrices)})
+            try palette.encode(command,drawable:drawable.texture,core:core)
             command.addCompletedHandler{cb in
                 let result:Result<Void,Error>=cb.status == .completed ? .success(()):.failure(cb.error ?? Failure.metal)
                 DispatchQueue.main.async{finished(result)}

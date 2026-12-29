@@ -20,9 +20,9 @@ final class NP1160StaticGLBMetal {
         var maps1=SIMD4<Float>(repeating:0)
     }
     struct SourceMaterialSettings{
-        var ferro=SIMD4<Float>(0.38,0.65,0.65,0.20),env:Float=0.40
+        var ferro=SIMD4<Float>(0.38,0.65,0.65,0.20),env:Float=0.40,gloss:Float=0.40
         init(){}
-        init(core:NP1160NativeSession)throws{ferro=SIMD4(Float(try core.settings(.raw,id:85))*0.01,Float(try core.settings(.raw,id:86))*0.01,Float(try core.settings(.raw,id:87))*0.01,Float(try core.settings(.raw,id:88))*0.01);env=Float(try core.settings(.raw,id:89))*0.01}
+        init(core:NP1160NativeSession)throws{ferro=SIMD4(Float(try core.settings(.raw,id:85))*0.01,Float(try core.settings(.raw,id:86))*0.01,Float(try core.settings(.raw,id:87))*0.01,Float(try core.settings(.raw,id:88))*0.01);env=Float(try core.settings(.raw,id:89))*0.01;gloss=Float(try core.settings(.raw,id:47))*0.01}
     }
     var sourceMaterial=SourceMaterialSettings()
     private struct Frame {
@@ -122,12 +122,12 @@ final class NP1160StaticGLBMetal {
                     out.coatPolish.x=cc.clearcoatFactor
                     out.coatPolish.y=cc.clearcoatRoughnessFactor
                 }
-                let rock=source == .newHomeRocks || source == .eclipseRocks || source == .ferrofluidRocks
-                out.coatPolish.z=rock || source == .mirror || source == .cargo || source == .carrier || source == .station || out.emission.x+out.emission.y+out.emission.z>0.25 ? 0 : 0.4
+                out.coatPolish.z=NP1160GLBGlossPolicy.eligible(source:source,blended:input.alphaMode == .blend,emission:out.emission.x+out.emission.y+out.emission.z) ? 1:0
                 // MirrorChrome source material name selects the true reflecting panel.
                 out.maps1.y=(input.name ?? "").uppercased().hasPrefix("MIRROR_CHROME") ? 1:0
                 return (out,maps,input.isDoubleSided)
             }
+            out.coatPolish.z=NP1160GLBGlossPolicy.eligible(source:source,blended:false,emission:0) ? 1:0
             return (out,maps,false)
         }
         func floats(_ accessor:GLTFAccessor,components:Int)throws->[Float] {
@@ -404,6 +404,8 @@ final class NP1160StaticGLBMetal {
                 if k<robotPose.endIndex && robotPose[k]==2{uniforms.walker.x=1}
             }
             var material=p.material
+            // Material stores source eligibility. Set the live value before encoding.
+            material.coatPolish.z*=sourceMaterial.gloss
             if ghostMatrix != nil{
                 // Source RenderDraw ghost alpha and shell emission override.
                 material.color.w=max(0,min(1,ghostAlpha*material.color.w))

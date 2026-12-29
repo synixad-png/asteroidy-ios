@@ -25,6 +25,7 @@ final class NP1160CombatPass {
     private let skyObjects:NP1160SkyObjectsMetal
     private let filmSky:NP1160FilmSkyMetal
     private let solarPost:NP1160SolarPostMetal
+    private let palette:NP1160PaletteMetal
     private let atmosphere:NP1160AtmosphereMetal?
     private let vortex:NP1160VortexMetal?
     private let volcano:NP1160VolcanoMetal?
@@ -84,6 +85,7 @@ final class NP1160CombatPass {
 
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,
          input:@escaping()->NPFrameInput,status:@escaping(String)->Void)throws {
+        palette=try NP1160PaletteMetal(device:device)
         self.device=device;self.queue=queue;self.driver=driver;self.input=input;self.status=status
         let state=try driver.core.gameState()
         guard (1...25).contains(state.level) else{throw Failure.unsupportedMission(state.level)}
@@ -371,6 +373,8 @@ final class NP1160CombatPass {
                     var frame=snapshot
                     let enemyVisualScale=Float(try driver.core.settings(.raw,id:142))*0.01
                     guard frame.level==mission else{throw Failure.unsupportedMission(frame.level)}
+                    let materialSettings=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
+                    for model in models.values{model.sourceMaterial=materialSettings}
                     let policy=try driver.core.transitionPolicy()
                     if policy.finale{
                         if finale==nil{
@@ -469,14 +473,12 @@ final class NP1160CombatPass {
                     try exhaust.prepare(frame:frame,matrices:matrices,actors:actors,arena:arena,
                         cargoModel:trafficIndices[.orbitCargo].map{instances[$0]},traffic:traffic,core:driver.core,
                         relayJets:relayJets,plans:planar?.plans ?? [])
-                    filmSky.disc.advance(clock:frame.clock,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z))
+                    filmSky.disc.advance(clock:weatherFrame.clock,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z))
                     guard let skyBoreas=models[(5...8).contains(frame.level) ? .planetSurface:.skyBoreas]else{throw Failure.metal}
                     var skySettings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core)
                     skySettings.animated=animatedBackground
                     let lavaStrength=Float(try driver.core.settings(.choice,id:45))*0.05
                     let pickupFill=Float(try driver.core.settings(.choice,id:148))*0.0065
-                    let materialSettings=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
-                    for model in models.values{model.sourceMaterial=materialSettings}
                     let skyShadow=NP1160HomeTerrainMetal.Shadow(map:solarDepth.map,viewProjection:simd_float4x4(diagonal:SIMD4<Float>.zero))
                     if (9...12).contains(frame.level){try filmSky.captureCube(command,frame:weatherFrame,objects:skyObjects,boreas:skyBoreas,shadow:skyShadow,source:skySettings)}
                     try skyObjects.prepare(command,frame:weatherFrame,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),cube:false,boreas:skyBoreas,shadow:skyShadow,environment:filmSky.environment())
@@ -782,6 +784,7 @@ final class NP1160CombatPass {
                     trophyWorld?.commitOrbit(matrices,portal:portalRows,approach:approach)
                 }
             }catch{arena.abortFrame();throw error}
+            try palette.encode(command,drawable:drawable.texture,core:driver.core)
             if driver.core.photoActive && driver.core.photoCapturePending && !view.framebufferOnly{
                 driver.core.photoCapturePending=false
                 try NP1160PhotoCapture.encode(command:command,drawable:drawable.texture,mission:mission,core:driver.core)

@@ -27,6 +27,7 @@ final class NP1160FilmStation{
         environment=NP1160FilmSkyMetal.Environment(panorama:space,cube:cube,objects:space,mirrorReady:false,objectsReady:false,cargoEnvironment:env,cargoBrdf:brdf)
         let z=SIMD4<Float>(repeating:0),zero=simd_float4x4(columns:(z,z,z,z));shadow=NP1160HomeTerrainMetal.Shadow(map:depth,viewProjection:zero)
     }
+    func setSourceMaterial(_ value:NP1160StaticGLBMetal.SourceMaterialSettings){model.sourceMaterial=value}
     func encode(_ e:MTLRenderCommandEncoder,_ frame:NP1160NativeSolarFilm.Frame)throws{
         let r=frame.rows;guard r[11]>0 else{return}
         try model.prepare(seconds:r[389])

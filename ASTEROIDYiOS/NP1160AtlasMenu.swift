@@ -85,7 +85,7 @@ struct NP1160AtlasMenu: View {
                         text(labels[45],300,680,0,muted)
                     }.frame(width:1280,height:720)
                     if launch && preview.width > 0 {
-                        NP1160AtlasPlanetPreview(mission:Int32(r[2]),failed:failed)
+                        NP1160AtlasPlanetPreview(mission:Int32(r[2]),core:core,failed:failed)
                             .frame(width:preview.width,height:preview.height)
                             .position(x:preview.midX,y:preview.midY)
                             .allowsHitTesting(false)

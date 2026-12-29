@@ -33,6 +33,8 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var photoActive=false
     @Published private(set) var displayReading=""
     @Published private(set) var retroLines=false
+    @Published private(set) var paletteIndex=0
+    var paletteTint:Color{let q=NP1160PalettePolicy.color(paletteIndex);return Color(red:Double(q.x)/255,green:Double(q.y)/255,blue:Double(q.z)/255)}
     @Published private(set) var physicalPad=false
     private var meter=NP1160PresentationMeter()
     private var showCounter=true
@@ -130,6 +132,7 @@ final class NP1160CampaignOwner:ObservableObject{
         guard let c=core else{return}
         let r=try c.campaignRoute(),state=try c.campaignState();try refreshDisplay()
         if photoActive && !r.paused{closePhoto()}
+        let tint=try c.palette(for:r);if paletteIndex != tint{paletteIndex=tint}
         if (route?.paused==true || route?.lost==true) && !r.paused && !r.lost{_ = try c.pauseFrame(seconds:ProcessInfo.processInfo.systemUptime)}
         if route?.key != r.key{readyKey=nil;loaded=false;presented=false;meter.reset();displayReading="";driver?.resetClock()}
         if route != r{route=r}
@@ -240,7 +243,7 @@ struct NP1160CampaignHost:View{
             Color.black
             if let core=owner.core,let audio=owner.audio,let driver=owner.driver{
                 switch owner.page{
-                case .startup:NP1160NativeStartupHost(audio:audio,completed:owner.startDone,failed:owner.fail)
+                case .startup:NP1160NativeStartupHost(audio:audio,core:core,completed:owner.startDone,failed:owner.fail)
                 case .home:NP1160HomeMenu(core:core,audio:audio,choose:owner.choose,failed:owner.fail)
                 case .newGame:NP1160NewGameMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
                 case .atlas:NP1160AtlasMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,scores:owner.ranking,failed:owner.fail,resumeFromScores:owner.atlasFromRanking)
@@ -256,10 +259,10 @@ struct NP1160CampaignHost:View{
                                 NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
-                                if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels,radar:owner.hudRadarRows)}
-                                if route.bossArrival || route.scene == .tunnel || route.trophy{NP1160CinematicHUD(core:core,skip:{owner.command(.skipCinematic)},paused:route.paused,failed:owner.fail)}
-                                if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels)}
-                                if !owner.wheelRows.isEmpty{NP1160WheelOverlay(rows:owner.wheelRows,labels:owner.wheelLabels,failed:owner.fail)}
+                                if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels,radar:owner.hudRadarRows).colorMultiply(owner.paletteTint)}
+                                if route.bossArrival || route.scene == .tunnel || route.trophy{NP1160CinematicHUD(core:core,skip:{owner.command(.skipCinematic)},paused:route.paused,failed:owner.fail).colorMultiply(owner.paletteTint)}
+                                if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels).colorMultiply(owner.paletteTint)}
+                                if !owner.wheelRows.isEmpty{NP1160WheelOverlay(rows:owner.wheelRows,labels:owner.wheelLabels,failed:owner.fail).colorMultiply(owner.paletteTint)}
 
                                 if !route.paused && !route.lost && owner.loaded && !owner.physicalPad && !route.summary && !route.finale{touchControls(route)}
                             case .orbit:
@@ -267,13 +270,13 @@ struct NP1160CampaignHost:View{
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{
                                     if !owner.physicalPad{touchControls(route)}
-                                    NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)})
+                                    NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)}).colorMultiply(owner.paletteTint)
                                 }
                             case .arrival:
                                 NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
-                                else if !route.paused{NP1160ArrivalHUD(mission:Int(route.level),time:owner.introTime,language:Int(owner.language),skip:{owner.command(.skipCinematic)})}
+                                else if !route.paused{NP1160ArrivalHUD(mission:Int(route.level),time:owner.introTime,language:Int(owner.language),skip:{owner.command(.skipCinematic)}).colorMultiply(owner.paletteTint)}
                             case .jump:
                                 NP1160JumpOverlay(rows:owner.jumpRows,labels:owner.jumpLabels)
                                     .onAppear{owner.rendererReady(route.key)}
@@ -287,7 +290,7 @@ struct NP1160CampaignHost:View{
                                     .foregroundStyle(.white);Button("Return to menu"){owner.command(.returnMenu)}}
                             }
                             if !owner.photoActive && !route.summary && (route.key.kind == .combat || route.key.kind == .orbit || route.key.kind == .arrival){
-                                NP1160DisplayOverlay(retro:owner.retroLines,reading:owner.displayReading,orbit:route.key.kind == .orbit,combat:route.key.kind == .combat && !route.bossArrival && route.scene != .tunnel)
+                                NP1160DisplayOverlay(retro:owner.retroLines,reading:owner.displayReading,orbit:route.key.kind == .orbit,combat:route.key.kind == .combat && !route.bossArrival && route.scene != .tunnel).colorMultiply(owner.paletteTint)
                             }
                             if owner.photoActive{
                                 NP1160PhotoControls(core:core,close:owner.closePhoto,failed:owner.fail)
