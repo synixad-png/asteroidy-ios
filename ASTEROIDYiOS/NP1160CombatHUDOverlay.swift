@@ -3,7 +3,7 @@ import SwiftUI
 /// Source flat HUD layer. Original rotating status meshes and countdown
 /// heartbeat are drawn by the separate native Metal pass beneath this layer.
 struct NP1160CombatHUDOverlay:View{
-    let rows:[Float],labels:[String]
+    let rows:[Float],labels:[String],radar:[Float]
     private let pearl=Color(red:244/255,green:240/255,blue:232/255)
     private func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{Color(red:r/255,green:g/255,blue:b/255).opacity(a/255)}
     private func energyWave(_ x:Float,_ time:Double,_ seed:Float)->Float{
@@ -65,6 +65,41 @@ struct NP1160CombatHUDOverlay:View{
                         poly(c,[CGPoint(x:CGFloat(xx-1.6),y:CGFloat(edge)),CGPoint(x:CGFloat(xx+0.8),y:CGFloat(tip)),CGPoint(x:CGFloat(xx+4.4),y:CGFloat(edge+0.4*(upper ? 1:-1)))],tint(style,2))
                     }
                     c.fill(Path(ellipseIn:CGRect(x:CGFloat(left+length-1.65),y:CGFloat(y+2.9),width:2.8,height:3.2)),with:.color(tint(style,4).opacity(90/235)))
+                }
+                widget(5){c in
+                    let cx:CGFloat=91,cy:CGFloat=612,r:CGFloat=69
+                    func arc(_ radius:CGFloat,_ start:Double,_ sweep:Double,_ color:Color,_ width:CGFloat,_ offset:CGFloat=0){
+                        var p=Path();let steps=max(8,Int(ceil(abs(sweep)/4)))
+                        for i in 0...steps{
+                            let a=(start+sweep*Double(i)/Double(steps))*Double.pi/180
+                            let pt=CGPoint(x:cx+radius*CGFloat(cos(a)),y:cy+offset+radius*CGFloat(sin(a)))
+                            if i==0{p.move(to:pt)}else{p.addLine(to:pt)}
+                        }
+                        c.stroke(p,with:.color(color),lineWidth:width)
+                    }
+                    arc(r+4,0,360,col(3,12,19,130),3.2,1.8)
+                    arc(r+3,128,234,col(134,162,171,148),1.7)
+                    arc(r+3,-52,128,col(27,167,186,180),1.9)
+                    arc(r-2,0,360,col(19,121,141,117),0.9)
+                    arc(r-24,0,360,col(17,111,128,78),0.85)
+                    arc(r-42,0,360,col(18,106,122,48),0.7)
+                    for i in 0..<32{
+                        let angle=Double(i)*Double.pi/16,l:CGFloat=i%8==0 ? 7:(i%4==0 ? 4:2)
+                        let x=CGFloat(cos(angle)),y=CGFloat(sin(angle))
+                        line(c,cx+(r-2)*x,cy+(r-2)*y,cx+(r-2-l)*x,cy+(r-2-l)*y,i%8==0 ? col(72,192,205,191):col(62,127,140,77),i%8==0 ? 1.2:0.7)
+                    }
+                    line(c,cx-r+8,cy,cx+r-8,cy,col(28,104,116,30),0.7)
+                    line(c,cx,cy-r+8,cx,cy+r-8,col(28,104,116,30),0.7)
+                    for i in stride(from:0,to:radar.count,by:7){
+                        guard i+6<radar.count else{break}
+                        let x=CGFloat(radar[i]),y=CGFloat(radar[i+1]),d=CGFloat(radar[i+2])
+                        c.fill(Path(ellipseIn:CGRect(x:x-d-1,y:y-d-1,width:2*d+2,height:2*d+2)),with:.color(col(3,11,17,150)))
+                        c.fill(Path(ellipseIn:CGRect(x:x-d,y:y-d,width:2*d,height:2*d)),with:.color(Color(red:Double(radar[i+3]),green:Double(radar[i+4]),blue:Double(radar[i+5])).opacity(Double(radar[i+6]))))
+                    }
+                    poly(c,[CGPoint(x:cx,y:cy-14),CGPoint(x:cx-11,y:cy+10),CGPoint(x:cx,y:cy+5),CGPoint(x:cx+11,y:cy+10)],col(1,15,21,170))
+                    poly(c,[CGPoint(x:cx,y:cy-13),CGPoint(x:cx-8,y:cy+8),CGPoint(x:cx,y:cy+3),CGPoint(x:cx+8,y:cy+8)],col(65,205,212))
+                    text(c,"N",cx-4,cy-r-22,0,20);text(c,"S",cx-4,cy+r+4,0,20)
+                    text(c,"W",cx-r-18,cy-9,0,19);text(c,"E",cx+r+8,cy-9,0,19)
                 }
                 let xs:[CGFloat]=[777,936,1050,1195],ws:[CGFloat]=[151,106,147,82]
                 for i in 0..<4{widget(i){c in text(c,labels[i],xs[i]+32,14,7,ws[i]-34);text(c,labels[4+i],xs[i]+32,27,5,ws[i]-34)}}

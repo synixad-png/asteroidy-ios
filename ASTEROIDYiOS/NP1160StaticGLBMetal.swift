@@ -251,6 +251,16 @@ final class NP1160StaticGLBMetal {
         guard let b=tunnelCoinPose?.bounds,b.w>0 else{throw Failure.malformed("transition coin bound")}
         return SIMD4(b.x,b.y,b.z,b.w+0.001)
     }
+    private var hudIconBound:SIMD4<Float>?
+    func hudIconMatrix(radius:Float)throws->simd_float4x4{
+        if hudIconBound==nil{
+            let sourcePose=try NP1160NativePlanetPose(source:source.rawValue)
+            hudIconBound=sourcePose.bounds
+        }
+        guard let b=hudIconBound,b.w>0 else{throw Failure.malformed("HUD icon bound")}
+        let scale=radius/b.w
+        return simd_float4x4(columns:(SIMD4(scale,0,0,0),SIMD4(0,scale,0,0),SIMD4(0,0,scale,0),SIMD4(-b.x*scale,-b.y*scale,-b.z*scale,1)))
+    }
     func modelMatrix(radius:Float)->simd_float4x4?{
         guard isPlanet,let b=pose?.bounds,b.w>0 else{return nil}
         let scale=radius/b.w
@@ -318,7 +328,7 @@ final class NP1160StaticGLBMetal {
     @discardableResult
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 instances:MTLBuffer?,offset:Int,count:Int,variant:Int?,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
-                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false) -> Int{
+                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false,hudIcon:Bool=false) -> Int{
         guard count>0 else{return 0}
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder);searchlights.bind(encoder)
         encoder.setRenderPipelineState(reflected?.0 ?? skyPipeline ?? pipeline);encoder.setDepthStencilState(reflected?.1 ?? depth)
@@ -356,14 +366,14 @@ final class NP1160StaticGLBMetal {
                                morph0:resolved.2,morph1:resolved.3)
             uniforms.materialControls=sourceMaterial.ferro;uniforms.materialEnv.x=sourceMaterial.env
             if skyMatrix != nil{uniforms.walker.y=1}
-            if tunnel{uniforms.walker.z=1;uniforms.settings.y=0;uniforms.settings.z=0;uniforms.flags.w=0}
+            if tunnel || hudIcon{uniforms.walker.z=1;uniforms.settings.y=0;uniforms.settings.z=0;uniforms.flags.w=0}
             if source == .walker629,let robotPose,let walkerCurve,walkerCurve.count==63{
                 let k=robotPose.startIndex+draw.node*17+16
                 if k<robotPose.endIndex && robotPose[k]==2{uniforms.walker.x=1}
             }
             var material=p.material
             if isOrbital{material.coatPolish.w=source == .cargo ? 1 : source == .carrier ? 0.44:(film ? 0.64:0.58)}
-            encoder.setCullMode((tunnel || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back);encoder.setFrontFacing(reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise)
+            encoder.setCullMode((tunnel || hudIcon || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back);encoder.setFrontFacing(reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise)
             encoder.setVertexBuffer(p.vertices,offset:0,index:0)
             encoder.setVertexBuffer(p.morphDeltas,offset:0,index:4)
             encoder.setVertexBytes(&uniforms,length:MemoryLayout<Frame>.stride,index:1)

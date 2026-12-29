@@ -23,9 +23,19 @@ final class HudPlanetariumMetal600 {
     private let solidDepth:MTLDepthStencilState
     private let transparentDepth:MTLDepthStencilState
 
-    init(device:MTLDevice,originalURL:URL?) throws {
+    convenience init(device:MTLDevice,originalURL:URL?) throws {
         guard let originalURL else{throw Failure.missingOriginal}
-        original=try HudPlanetariumOriginal600(originalURL:originalURL,device:device)
+        try self.init(device:device,asset:HudPlanetariumOriginal600(originalURL:originalURL,device:device))
+    }
+    #if NP1160_NATIVE_CORE
+    convenience init(device:MTLDevice,nativeSource:Bool)throws {
+        guard nativeSource else{throw Failure.missingOriginal}
+        let asset=try NP1160NativeAssets.withData(.hudPlanetarium){try HudPlanetariumOriginal600(data:$0,device:device)}
+        try self.init(device:device,asset:asset)
+    }
+    #endif
+    private init(device:MTLDevice,asset:HudPlanetariumOriginal600)throws{
+        original=asset
         guard let lib=device.makeDefaultLibrary(),
               let vertex=lib.makeFunction(name:"hudPlanetariumVertex600"),
               let fragment=lib.makeFunction(name:"hudPlanetariumFragment600")
@@ -150,7 +160,6 @@ final class HudPlanetariumMetal600 {
         else{return}
         encoder.label="PC602_Original_Animated_HUD_Planetarium"
         encoder.setCullMode(.none)
-        let frame=original.sample(at:seconds,capsules:capsules)
         // A single visual HUD transform (same as plasma bars) stops
         // differential rotation/sway. Each child still has its OWN
         // F6 coordinates: moving the planetarium or any gauge never
@@ -169,6 +178,35 @@ final class HudPlanetariumMetal600 {
                 width:viewport.width,height:viewport.height,
                 widget:widget,pose:pose)
 
+        encode(encoder,hud:hud,seconds:seconds,capsules:capsules)
+        encoder.endEncoding()
+    }
+
+    #if NP1160_NATIVE_CORE
+    func renderNative(command:MTLCommandBuffer,drawable:MTLTexture,depthTexture:MTLTexture,model:[Float],seconds:Double)throws{
+        guard model.count==66,model[48]>0 else{return}
+        let aspect=Float(drawable.width)/Float(drawable.height),source:Float=16/9
+        let fit=SIMD2(min(1,source/aspect),min(1,aspect/source))
+        var ortho=matrix_identity_float4x4
+        ortho.columns.0.x=fit.x/640;ortho.columns.1.y = -fit.y/360
+        ortho.columns.2.z = -1/4000
+        ortho.columns.3=SIMD4(-fit.x,fit.y,0.5,1)
+        let yaw=simd_float4x4(simd_quatf(angle:model[52]*Float.pi/180,axis:SIMD3<Float>(0,1,0)))
+        let pitch=simd_float4x4(simd_quatf(angle:model[53]*Float.pi/180,axis:SIMD3<Float>(1,0,0)))
+        let roll=simd_float4x4(simd_quatf(angle:model[54]*Float.pi/180,axis:SIMD3<Float>(0,0,1)))
+        let pixels=model[51]/Float(HudPlanetariumAsset600.pc602ModelRadius)
+        let hud=ortho * Self.translate(model[49],model[50],0) * yaw*pitch*roll * Self.scale(pixels,-pixels,pixels) * Self.translate(-HudPlanetariumAsset600.pc602ModelCenterX,-HudPlanetariumAsset600.pc602ModelCenterY,-HudPlanetariumAsset600.pc602ModelCenterZ)
+        let caps=HudCapsuleController600.Snapshot(levels:Array(model[60..<63]),flashes:Array(model[63..<66]))
+        let pass=MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture=drawable;pass.colorAttachments[0].loadAction = .load;pass.colorAttachments[0].storeAction = .store
+        pass.depthAttachment.texture=depthTexture;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.storeAction = .dontCare;pass.depthAttachment.clearDepth=1
+        guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.invalidPipeline}
+        e.label="NP1160 source animated HUD planetarium";e.setCullMode(.none)
+        encode(e,hud:hud,seconds:seconds,capsules:caps);e.endEncoding()
+    }
+    #endif
+    private func encode(_ encoder:MTLRenderCommandEncoder,hud:simd_float4x4,seconds:Double,capsules:HudCapsuleController600.Snapshot){
+        let frame=original.sample(at:seconds,capsules:capsules)
         for mode in 0...1 {
             encoder.setRenderPipelineState(mode==0 ? opaque:translucent)
             encoder.setDepthStencilState(mode==0 ? solidDepth:transparentDepth)
@@ -187,6 +225,5 @@ final class HudPlanetariumMetal600 {
                 }
             }
         }
-        encoder.endEncoding()
     }
 }

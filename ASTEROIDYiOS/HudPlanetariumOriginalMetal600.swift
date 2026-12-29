@@ -140,8 +140,11 @@ final class HudPlanetariumOriginal600 {
         }
     }
 
-    init(originalURL:URL,device:MTLDevice) throws {
-        let raw=try Data(contentsOf:originalURL)
+    convenience init(originalURL:URL,device:MTLDevice) throws {
+        try self.init(data:Data(contentsOf:originalURL),device:device)
+    }
+
+    init(data raw:Data,device:MTLDevice) throws {
         try HudPlanetariumAsset600.validate(raw)
         guard raw.count>=28 else{throw Failure.invalidAsset}
         func u32(_ p:Int)->Int {

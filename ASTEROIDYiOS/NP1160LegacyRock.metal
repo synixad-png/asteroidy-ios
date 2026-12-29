@@ -7,7 +7,7 @@ struct LegacyU{float4x4 view,projection,shadowProjection,model;float4 sun,settin
 struct LegacyV{float4 position [[position]];float3 normal,eye;float4 color,shadow;};
 vertex LegacyV np1160LegacyVertex(uint id [[vertex_id]],uint inst [[instance_id]],const device float *data [[buffer(0)]],constant LegacyU &u [[buffer(1)]],const device float4x4 *world [[buffer(2)]]){
     const device float *v=data+id*10;
-    float4x4 m=u.settings.w>0.5f?world[inst]:u.model;
+    float4x4 m=u.model; if(u.settings.w>0.5f) m=world[inst];
     float4 p=m*float4(v[0],v[1],v[2],1),eye=u.view*p;
     LegacyV o;o.position=u.projection*eye;o.normal=normalize((u.view*m*float4(v[3],v[4],v[5],0)).xyz);
     o.eye=eye.xyz;o.color=float4(v[6],v[7],v[8],v[9]);o.shadow=u.shadowProjection*p;return o;

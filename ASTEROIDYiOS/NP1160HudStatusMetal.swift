@@ -1,6 +1,7 @@
 #if NP1160_NATIVE_CORE
 import MetalKit
 import simd
+import NP1160Core
 /// Depth tested original tetrahedron stream on drawable after world post.
 /// Isolated HUD depth, no effect on game render depth/physics.
 final class NP1160HudStatusMetal{
@@ -8,6 +9,8 @@ final class NP1160HudStatusMetal{
     private let device:MTLDevice,mesh,pulse:MTLRenderPipelineState
     private let depth,flatDepth:MTLDepthStencilState
     private var target:MTLTexture?
+    private var planetarium:HudPlanetariumMetal600?
+    private var iconsPipeline:(MTLRenderPipelineState,MTLDepthStencilState)?
     init(device:MTLDevice)throws{
         self.device=device
         let l=try device.makeDefaultLibrary(bundle:.main)
@@ -24,7 +27,7 @@ final class NP1160HudStatusMetal{
         ds.depthCompareFunction = .always;ds.isDepthWriteEnabled=false
         guard let fd=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal};flatDepth=fd
     }
-    func encode(_ command:MTLCommandBuffer,drawable:MTLTexture,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568)throws{
+    func encode(_ command:MTLCommandBuffer,drawable:MTLTexture,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,frame:NPRenderFrame,icons:[NP1160ActorBatchPlan.Family:NP1160StaticGLBMetal],shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment)throws{
         let r=core.cachedHudRows
         guard r.count==392,r[0]>0 else{return}
         if target?.width != drawable.width || target?.height != drawable.height{
@@ -34,6 +37,7 @@ final class NP1160HudStatusMetal{
         guard let target else{throw Failure.metal}
         let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=drawable;pass.colorAttachments[0].loadAction = .load;pass.colorAttachments[0].storeAction = .store
         pass.depthAttachment.texture=target;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .dontCare
+        do{
         guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal};defer{e.endEncoding()}
         e.setCullMode(.none)
         if r[14]>0{
@@ -48,6 +52,33 @@ final class NP1160HudStatusMetal{
             var fit=SIMD2(min(1,source/aspect),min(1,aspect/source))
             e.setRenderPipelineState(mesh);e.setDepthStencilState(depth);e.setVertexBuffer(stream,offset:0,index:0)
             e.setVertexBytes(&fit,length:8,index:1);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:a.count/7)
+        }
+        }
+        let models=try core.hudModels()
+        // The four HUD icons reuse the world pickup GPU buffers and materials.
+        // Screen-space projection, original source icon pose, isolated depth.
+        let families:[NP1160ActorBatchPlan.Family]=[.energy,.bomb,.shield,.boost]
+        let aspect=Float(drawable.width)/Float(drawable.height),source:Float=16/9
+        let fit=SIMD2(min(1,source/aspect),min(1,aspect/source))
+        let ortho=simd_float4x4(columns:(SIMD4(fit.x/640,0,0,0),SIMD4(0,-fit.y/360,0,0),SIMD4(0,0,-1/4000,0),SIMD4(-fit.x,fit.y,0.5,1)))
+        let matrices=NP1160FrameMatrices(view:matrix_identity_float4x4,projection:ortho,pilot:matrix_identity_float4x4)
+        let fill=Float(try core.settings(.choice,id:148))*0.0065
+        func rot(_ x:Float,_ axis:SIMD3<Float>)->simd_float4x4{simd_float4x4(simd_quatf(angle:x*Float.pi/180,axis:axis))}
+        for i in families.indices{
+            let o=i*12
+            guard models[o]>0,let icon=icons[families[i]]else{continue}
+            if iconsPipeline==nil{iconsPipeline=try NP1160StaticGLBMetal.makePipeline(device:device)}
+            guard let pipeline=iconsPipeline else{throw Failure.metal}
+            let normalization=try icon.hudIconMatrix(radius:models[o+3])
+            var translation=matrix_identity_float4x4;translation.columns.3=SIMD4(models[o+1],models[o+2],0,1)
+            let model=translation*rot(models[o+4],SIMD3(0,1,0))*rot(models[o+5],SIMD3(1,0,0))*rot(models[o+6],SIMD3(0,0,1))*simd_float4x4(diagonal:SIMD4(1,-1,1,1))*normalization
+            guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
+            _=icon.encode(e,frame:frame,matrices:matrices,instances:nil,offset:0,count:1,variant:nil,shadow:shadow,environment:environment,reflected:pipeline,itemFill:fill,atlasMatrix:model,hudIcon:true)
+            e.endEncoding()
+        }
+        if models[48]>0{
+            if planetarium==nil{planetarium=try HudPlanetariumMetal600(device:device,nativeSource:true)}
+            try planetarium?.renderNative(command:command,drawable:drawable,depthTexture:target,model:models,seconds:Double(r[32]))
         }
     }
 }
