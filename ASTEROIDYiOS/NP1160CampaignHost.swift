@@ -12,7 +12,7 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var route:NP1160CampaignRoute?
     @Published private(set) var black:Float=0,loaded=false,introTime:Float=0
     @Published private(set) var language:Int32=0
-    @Published private(set) var summary=[Float](),summaryLabels=[String](),orbitRows=[Float](),jumpRows=[Float](),jumpLabels=[String](),wheelRows=[Float](),wheelLabels=[String]()
+    @Published private(set) var summary=[Float](),summaryLabels=[String](),orbitRows=[Float](),jumpRows=[Float](),jumpLabels=[String](),wheelRows=[Float](),wheelLabels=[String](),hudRows=[Float](),hudLabels=[String]()
     @Published var error:String?,notice:String?
     var core:NP1160NativeSession?,driver:NP1160FrameDriver?,audio:NP1160NativeAudioEngine?
     var settingsBack:Page = .home
@@ -162,6 +162,12 @@ final class NP1160CampaignOwner:ObservableObject{
                 })
                 try refresh()
             }else{d.resetClock()}
+            if page == .campaign && route?.key.kind == .combat{
+                let next=try c.hudUIFrame(seconds:now)
+                let labels=next[0]>0 ? try (0..<32).map{try c.hudUIText(Int32($0))}:[]
+                hudRows=next;if hudLabels != labels{hudLabels=labels}
+            }else if !hudRows.isEmpty{hudRows=[];hudLabels=[]}
+
         }catch{fail(String(describing:error))}
     }
     func background(_ isActive:Bool){
@@ -194,6 +200,7 @@ struct NP1160CampaignHost:View{
                                 NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail)
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
+                                if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels)}
                                 if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels)}
                                 if !owner.wheelRows.isEmpty{NP1160WheelOverlay(rows:owner.wheelRows,labels:owner.wheelLabels,failed:owner.fail)}
 

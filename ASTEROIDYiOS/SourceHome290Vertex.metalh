@@ -20,7 +20,7 @@ struct W3Home290Output {
 };
 
 static inline W3Home290Output sourceHome290Vertex(
-    uint id,device const float *mesh,constant W3Home290Uniforms& u)
+    uint id,device const float *mesh,W3Home290Uniforms u)
 {
     const uint i=id*12u;
     float3 position=float3(mesh[i],mesh[i+1u],mesh[i+2u]);

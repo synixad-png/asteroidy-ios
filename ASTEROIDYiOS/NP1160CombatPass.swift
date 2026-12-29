@@ -34,7 +34,7 @@ final class NP1160CombatPass {
     private var trophyWorld:NP1160TrophyMetal?
     private var transitionWorld:NP1160TransitionMetal?,transitionObjects:NP1160TransitionObjectsMetal?
     private var transitionGeneration:Int32?
-    private var finale:NP1160FinaleMetal?
+    private var finale:NP1160FinaleMetal?,hudStatus:NP1160HudStatusMetal?
     private let special:NP1160SpecialMetal
     private let defense:NP1160DefenseMetal
     private let dome:NP1160DomeMetal
@@ -727,6 +727,10 @@ final class NP1160CombatPass {
                             try portalShaft.warp(command,rows:portalRows,matrices:matrices,scene:scene,sceneDepth:depth,trophy:trophyWorld,approach:approach)
                         }
                     })
+                    if presentationOnly && !approach && !driver.core.cachedHudRows.isEmpty{
+                        if hudStatus==nil{hudStatus=try NP1160HudStatusMetal(device:device)}
+                        try hudStatus?.encode(command,drawable:drawable.texture,core:driver.core,arena:arena)
+                    }
                     trophyWorld?.commitOrbit(matrices,portal:portalRows,approach:approach)
                 }
             }catch{arena.abortFrame();throw error}

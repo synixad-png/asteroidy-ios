@@ -65,6 +65,27 @@ final class NP1160NativeSession {
         guard n >= 0 || ((action == .choice || action == .raw) && n == -1) else{throw Failure.command(n)}
         return n
     }
+    private(set) var cachedHudRows=[Float]()
+    func hudUIFrame(seconds:Double)throws->[Float]{
+        var v=[Float](repeating:0,count:392)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_hud_frame(handle,seconds,$0.baseAddress,392)}
+        guard n==392,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        cachedHudRows=v;return v
+    }
+    private var hudStatusBuffer=[Float](repeating:0,count:32768)
+    func withHudStatus<R>(_ body:(UnsafeBufferPointer<Float>)throws->R)throws->R{
+        let n=hudStatusBuffer.withUnsafeMutableBufferPointer{np_ui_hud_status(handle,$0.baseAddress,Int32($0.count))}
+        guard n>=0,n<=hudStatusBuffer.count,n%21==0 else{throw Failure.command(n)}
+        return try hudStatusBuffer.withUnsafeBufferPointer{buf in try body(UnsafeBufferPointer(start:buf.baseAddress,count:Int(n)))}
+    }
+    func hudUIText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_hud_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        if n==1 && p.load(as:UInt8.self)==0{return ""}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
     func wheelUIFrame()throws->[Float]{
         var v=[Float](repeating:0,count:726)
         let n=v.withUnsafeMutableBufferPointer{np_ui_wheel_frame(handle,$0.baseAddress,726)}
