@@ -1,0 +1,28 @@
+Synth Gravity Ascent: 2.23 s
+MISSION_MUSIC_SWITCH_WEAPON before=45056 minAfter=45056 revision=8->9 reset=False
+ROUTE_AUDIO_PASS m=1 track=1 frame=45056 nonzero=66656 prep=00:00:00.8927668 ticks=102
+ROUTE_AUDIO_PASS m=2 track=2 frame=45056 nonzero=90040 prep=00:00:00.7143880 ticks=135
+ROUTE_AUDIO_PASS m=3 track=3 frame=45056 nonzero=90050 prep=00:00:00.7127385 ticks=135
+ROUTE_AUDIO_PASS m=4 track=4 frame=45056 nonzero=90042 prep=00:00:00.7300864 ticks=135
+ROUTE_AUDIO_PASS m=5 track=5 frame=45056 nonzero=90049 prep=00:00:00.7140513 ticks=135
+ROUTE_AUDIO_PASS m=6 track=6 frame=45056 nonzero=90024 prep=00:00:00.7208622 ticks=135
+ROUTE_AUDIO_PASS m=7 track=7 frame=45056 nonzero=88018 prep=00:00:00.7152315 ticks=132
+ROUTE_AUDIO_PASS m=8 track=8 frame=45056 nonzero=90039 prep=00:00:00.7152618 ticks=135
+ROUTE_AUDIO_PASS m=9 track=9 frame=45056 nonzero=88017 prep=00:00:00.7036224 ticks=132
+ROUTE_AUDIO_PASS m=10 track=10 frame=45056 nonzero=90051 prep=00:00:00.7162306 ticks=135
+ROUTE_AUDIO_PASS m=11 track=11 frame=45056 nonzero=90050 prep=00:00:00.7151641 ticks=135
+ROUTE_AUDIO_PASS m=12 track=12 frame=45056 nonzero=90037 prep=00:00:00.7201200 ticks=135
+ROUTE_AUDIO_PASS m=13 track=13 frame=45056 nonzero=90062 prep=00:00:00.7186872 ticks=135
+ROUTE_AUDIO_PASS m=14 track=14 frame=45056 nonzero=90060 prep=00:00:00.7151886 ticks=135
+ROUTE_AUDIO_PASS m=15 track=1 frame=45056 nonzero=90061 prep=00:00:00.7166709 ticks=135
+ROUTE_AUDIO_PASS m=16 track=2 frame=45056 nonzero=90057 prep=00:00:00.7170732 ticks=135
+ROUTE_AUDIO_PASS m=17 track=3 frame=45056 nonzero=90065 prep=00:00:00.7150814 ticks=135
+ROUTE_AUDIO_PASS m=18 track=4 frame=45056 nonzero=90053 prep=00:00:00.7334339 ticks=135
+ROUTE_AUDIO_PASS m=19 track=5 frame=45056 nonzero=90055 prep=00:00:00.7168263 ticks=135
+ROUTE_AUDIO_PASS m=20 track=6 frame=45056 nonzero=90061 prep=00:00:00.7172592 ticks=135
+ROUTE_AUDIO_PASS m=21 track=7 frame=45056 nonzero=90042 prep=00:00:00.7218319 ticks=135
+ROUTE_AUDIO_PASS m=22 track=8 frame=45056 nonzero=90070 prep=00:00:00.7216238 ticks=135
+ROUTE_AUDIO_PASS m=23 track=9 frame=45056 nonzero=90061 prep=00:00:00.7208026 ticks=135
+ROUTE_AUDIO_PASS m=24 track=10 frame=45056 nonzero=90037 prep=00:00:00.7238938 ticks=135
+ROUTE_AUDIO_ALL_PASS routes=24 checks=146 elapsed=00:00:20.8945302
+Audio queue: reserve=12288 frames; detected empty=0; sampled minimum=10240; largest refill=7 ms; stopped=True

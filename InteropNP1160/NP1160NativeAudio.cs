@@ -63,7 +63,9 @@ namespace Nebulance.IOS{
   }
   public void Volumes(float m,float e){music=Math.Max(0,Math.Min(.8f,m));effect=Math.Max(0,Math.Min(1,e));var w=worker;if(w!=null)w.SetVolumes(music,effect);}
   public int Pull(IntPtr output,int frames){return sink.Pull(output,frames);}
-  public void Update(CoreSession core,bool presented,int preview,int revision){if(core==null)return;float m,e;if(core.NativeSettingsGains1160(out m,out e)&&(m!=music||e!=effect))Volumes(m,e);if(phoneDeferred&&preview>=0)DemandTrack(preview);if(failed!=0)throw new InvalidOperationException(FailureDescription);if(worker==null)return;core.UpdateNativeAudio(worker,presented,preview,revision);}
+  public void Update(CoreSession core,bool presented,int preview,int revision){if(core==null)return;float m,e;if(core.NativeSettingsGains1160(out m,out e)&&(m!=music||e!=effect))Volumes(m,e);if(phoneDeferred&&preview>=0)DemandTrack(preview);if(failed!=0)throw new InvalidOperationException(FailureDescription);if(worker==null)return;// PC uses the music library revision, never the game HUD revision.
+   // The iOS host passes a general UI revision outside the library; do not restart an unchanged track when the player equips a weapon or gains score.
+   core.UpdateNativeAudio(worker,presented,preview,preview==-1?0:revision);}
   public void EnableEffects(bool enabled){soundOn=enabled;if(worker!=null)worker.Enabled=enabled;}
   public void EnableMusic(bool enabled){musicOn=enabled;if(worker!=null)worker.MusicEnabled=enabled;}
   public void MenuCue(){if(worker!=null)worker.RequestMenu914();}
@@ -94,3 +96,4 @@ namespace Nebulance.IOS{
   }
  }
 }
+

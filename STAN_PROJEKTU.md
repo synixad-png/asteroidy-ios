@@ -8,3 +8,10 @@
 - Normalna kampania Linux: 11 kolejnych misji i dwa tunele bossów, bez DEV; porażka na bossie 12 to wynik pilota testowego. Osobno 24/24 misje (wszystkie sześć planet i bossowie) dotarły do podsumowania przy istniejących uprawnieniach DEV, z rzeczywistymi wejściami gracza; 3154 kontrole HUD/stanu. Nie jest to pełne zwycięstwo zwykłej kampanii ani test graficzny Apple.
 - iPad simulator build 67: menu, wybór statku, nawigacja orbit i misja 1 z realnym GPU/tickami PASS. Test iPhone simulator nadal wymaga potwierdzenia podglądu audio. Test build 68 obejmuje wszystkie 19 podglądów rzeczywistym interfejsem na symulatorze (tylko ścieżka diagnostyczna simulator, bez zmian realnego sterowania).
 - AOT ARM64 device i x64 simulator: 135 eksportów, archiwa zrekonstruowane 1:1 z delta patch. Xcode build68 i test symulatora oczekują wyników CI. Żadna wersja nie jest zatwierdzana produkcyjnie automatycznie.
+
+
+
+## Stage67 / build 69 — 30.12.2026 00:47 CET
+- Build68: rzeczywisty Xcode PASS, IPA ARM64 rodziny 1/2, CRC i zgodne SHA/UUID, wydany. Symulatory build68 nadal weryfikują.
+- Znaleziono i odtworzono dodatkowy błąd: aktualizacja ogólnej rewizji HUD w iOS restartowała niezmieniony utwór misji (po rzeczywistej zmianie broni frame 45056 spadał do 1024). Źródło PC przekazuje rewizję biblioteki muzycznej, nie HUD. Minimalna poprawka iOS używa 0 dla preview==-1 (zwykłe granie); rewizja biblioteki pozostaje oryginalna.
+- Natywny test Linux: zmiana broni 45056→45056, brak resetu; 24/24 audio tras z pauzą/wznowieniem, 146 kontroli, 19/19 podglądów z cache. AOT device i simulator zbudowane i delty zweryfikowane 1:1, bez zmian PC/main. Nie potwierdzono fizycznego Apple.
