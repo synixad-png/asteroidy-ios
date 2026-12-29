@@ -14,6 +14,7 @@ final class NP1160EnemyHullMetal {
     private let pipeline:MTLRenderPipelineState
     private let depth:MTLDepthStencilState
     var searchlights=NP1160SearchlightUniforms()
+    var sourceLighting=NP1160SourceLightingSettings(),sourceSun=SIMD4<Float>(0,0,0,0)
     init(device:MTLDevice,kind:NP1160NativeShipSource.Kind,
          pipeline:MTLRenderPipelineState,depth:MTLDepthStencilState)throws {
         self.pipeline=pipeline;self.depth=depth
@@ -48,6 +49,8 @@ final class NP1160EnemyHullMetal {
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setVertexBuffer(instances,offset:offset,index:2)
         var progress=relayProgress;e.setFragmentBytes(&progress,length:4,index:3)
+        var lightOptions=sourceLighting.uniform;var sun=matrices.view*SIMD4(sourceSun.x,sourceSun.y,sourceSun.z,0);sun.w=sourceSun.w
+        e.setFragmentBytes(&lightOptions,length:16,index:15);e.setFragmentBytes(&sun,length:16,index:16)
         searchlights.bind(e);e.setFragmentTexture(texture,index:0)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count,instanceCount:instanceCount)
     }

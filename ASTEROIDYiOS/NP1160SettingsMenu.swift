@@ -20,6 +20,8 @@ struct NP1160SettingsMenu:View{
     @State private var values=[Int:Int]()
     @State private var counts=[Int:Int]()
     @State private var rawPercent=[Int:Int]()
+    @State private var rawPreview=[Int:Int]()
+    @State private var previewEpoch=Date(),explosionEpoch=Date()
     @State private var lang=0
     @State private var category=0
     @State private var rowFocus = -1
@@ -46,6 +48,9 @@ struct NP1160SettingsMenu:View{
         let index=values[row.id] ?? row.defaultIndex
         return row.choices.indices.contains(index) ? local(row.choices[index]):local(row.defaultValue)
     }
+    private var goldPreview:Bool{rows.contains{$0.id==103}}
+    private var explosionPreview:Bool{rows.contains{$0.id==113}}
+    private var showPreview:Bool{goldPreview||explosionPreview}
     private func supported(_ row:NP1160SettingsRow)->Bool{row.id==16 || row.id==14 || (counts[row.id] ?? 0)>0}
     var body:some View {
         GeometryReader{g in
@@ -85,7 +90,7 @@ struct NP1160SettingsMenu:View{
                                                 Text(local(r.label)).font(NP1160UIFont.size(0)).foregroundColor(rowFocus==i ? pearl:ink)
                                                 Text(supported(r) ? local(r.hint):t("Not yet connected","Jeszcze niepodłączone","Noch nicht verbunden","Пока не подключено")).font(.system(size:10)).foregroundColor(muted).lineLimit(1)
                                             }.frame(width:470,alignment:.leading)
-                                            if r.id==16 || r.id==14{Button{if r.id==16{musicOpen=true}else{controlsOpen=true}}label:{HStack{Text(value(r));Spacer();Image(systemName:"arrow.right")}.font(NP1160UIFont.size(0)).foregroundColor(ink)}.buttonStyle(.plain)}else if supported(r),r.sliderSteps>0{
+                                            if r.id==124{Button{detonate()}label:{HStack{Text(value(r));Spacer();Image(systemName:"arrow.clockwise")}.font(NP1160UIFont.size(0)).foregroundColor(ink)}.buttonStyle(.plain)}else if r.id==16 || r.id==14{Button{if r.id==16{musicOpen=true}else{controlsOpen=true}}label:{HStack{Text(value(r));Spacer();Image(systemName:"arrow.right")}.font(NP1160UIFont.size(0)).foregroundColor(ink)}.buttonStyle(.plain)}else if supported(r),r.sliderSteps>0{
                                                 Slider(value:Binding(get:{Double(values[r.id] ?? r.defaultIndex)},set:{change(r,Int($0.rounded()))}),in:0...Double(max(1,(counts[r.id] ?? 1)-1)),step:1).tint(pearl)
                                                 Text(value(r)).font(NP1160UIFont.size(0)).foregroundColor(ink).frame(width:84,alignment:.trailing)
                                             }else if supported(r){
@@ -102,7 +107,11 @@ struct NP1160SettingsMenu:View{
                                     }
                                 }
                             }.defaultScrollAnchor(.top).onChange(of:rowFocus){_ in if rowFocus>=0{proxy.scrollTo(rowFocus,anchor:.center)}}.onChange(of:category){_ in proxy.scrollTo(0,anchor:.top)}
-                        }.frame(width:893,height:368).position(x:793.5,y:393)
+                        }.frame(width:893,height:showPreview ? 244:368).position(x:793.5,y:showPreview ? 331:393)
+                        if showPreview{
+                            NP1160EffectPreview(gold:goldPreview,values:rawPreview,choices:values,epoch:previewEpoch,explosionEpoch:explosionEpoch,language:lang)
+                                .frame(width:732,height:199).position(x:742,y:560)
+                        }
                     }
                     Button{reset()}label:{action(t("RESET","RESET","ZURÜCKSETZEN","СБРОС"),134.5)}.buttonStyle(.plain).position(x:107.25,y:605)
                     Button{confirm=true;yes=true}label:{action(t("APPLY","ZATWIERDŹ","ANWENDEN","ПРИМЕНИТЬ"),134.5)}.buttonStyle(.plain).position(x:247.75,y:605)
@@ -133,6 +142,7 @@ struct NP1160SettingsMenu:View{
             categories=try JSONDecoder().decode([NP1160SettingsCategory].self,from:Data(contentsOf:schema))
             guard try core.settings(.begin)==1 else{throw NP1160NativeSession.Failure.command(-1)}
             logo=try NP1160MenuLogo.load()
+            previewEpoch=Date();explosionEpoch=previewEpoch
             try refresh()
         }catch{failed(String(describing:error))}
     }
@@ -142,7 +152,7 @@ struct NP1160SettingsMenu:View{
             var n=Int(try core.settings(.count,id:Int32(r.id)))
             if r.id==7, MTLCreateSystemDefaultDevice().map({NP1160MSAA2.supported($0)}) != true{n=0}
             counts[r.id]=n
-            if n>0{values[r.id]=Int(try core.settings(.choice,id:Int32(r.id)));if (85...89).contains(r.id){rawPercent[r.id]=Int(try core.settings(.raw,id:Int32(r.id)))}}
+            if n>0{values[r.id]=Int(try core.settings(.choice,id:Int32(r.id)));if (85...89).contains(r.id){rawPercent[r.id]=Int(try core.settings(.raw,id:Int32(r.id)))};if (103...110).contains(r.id)||(115...122).contains(r.id){rawPreview[r.id]=Int(try core.settings(.raw,id:Int32(r.id)))}}
         }}
         try applyVolumes()
     }
@@ -150,11 +160,12 @@ struct NP1160SettingsMenu:View{
         let m=Float(try core.settings(.choice,id:8))*0.04,e=Float(try core.settings(.choice,id:9))*0.05
         try audio.core.volumes(music:m,effects:e)
     }
+    private func detonate(){do{guard try core.settings(.change,id:124,value:0)==1 else{throw NP1160NativeSession.Failure.command(-1)};explosionEpoch=Date();try refresh()}catch{failed(String(describing:error))}}
     private func change(_ row:NP1160SettingsRow,_ value:Int){
         guard row.id != 16,supported(row),value>=0,value<(counts[row.id] ?? 0),(value != values[row.id] || rawPercent[row.id].map{$0 != value*5} == true) else{return}
-        do{guard try core.settings(.change,id:Int32(row.id),value:Int32(value))==1 else{throw NP1160NativeSession.Failure.command(-1)};dirty=true;try refresh()}catch{failed(String(describing:error))}
+        do{guard try core.settings(.change,id:Int32(row.id),value:Int32(value))==1 else{throw NP1160NativeSession.Failure.command(-1)};dirty=true;if row.id==113{explosionEpoch=Date()};try refresh()}catch{failed(String(describing:error))}
     }
-    private func reset(){do{guard try core.settings(.reset)==1 else{throw NP1160NativeSession.Failure.command(-1)};dirty=true;try refresh()}catch{failed(String(describing:error))}}
+    private func reset(){do{guard try core.settings(.reset)==1 else{throw NP1160NativeSession.Failure.command(-1)};dirty=true;explosionEpoch=Date();try refresh()}catch{failed(String(describing:error))}}
     private func requestBack(){if dirty{confirm=true;yes=false}else{finish(save:false)}}
     private func finish(save:Bool){
         do{guard try core.settings(save ? .commit:.cancel)==1 else{throw NP1160NativeSession.Failure.command(-1)};try applyVolumes();finished=true;completed()}catch{failed(String(describing:error))}
@@ -175,7 +186,7 @@ struct NP1160SettingsMenu:View{
             if d==38{rowFocus=max(-1,rowFocus-1)}else if d==40{rowFocus=min(max(0,rows.count-1),rowFocus+1)}
             else if rows.indices.contains(rowFocus){let item=rows[rowFocus];if supported(item){let n=counts[item.id] ?? 0;change(item,max(0,min(n-1,(values[item.id] ?? item.defaultIndex)+(d==39 ? 1:-1))))}}
         }
-        if a && !lastA&&rows.indices.contains(rowFocus){let item=rows[rowFocus];if item.id==16{musicOpen=true;return};if item.id==14{controlsOpen=true;return};let n=counts[item.id] ?? 0;if n>0, item.sliderSteps==0{change(item,((values[item.id] ?? 0)+1)%n)}}
+        if a && !lastA&&rows.indices.contains(rowFocus){let item=rows[rowFocus];if item.id==16{musicOpen=true;return};if item.id==14{controlsOpen=true;return};if item.id==124{detonate();return};let n=counts[item.id] ?? 0;if n>0, item.sliderSteps==0{change(item,((values[item.id] ?? 0)+1)%n)}}
     }
 }
 #endif

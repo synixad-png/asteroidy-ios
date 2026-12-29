@@ -375,6 +375,9 @@ final class NP1160CombatPass {
                     var frame=snapshot
                     let enemyVisualScale=Float(try driver.core.settings(.raw,id:142))*0.01
                     let antiAlias=try driver.core.settings(.choice,id:7)>0
+                    let sourceLighting=try NP1160SourceLightingSettings(core:driver.core)
+                    pilot.sourceLighting=sourceLighting;enemy.sourceLighting=sourceLighting;enemy.sourceSun=SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,1)
+                    terrain?.sourceLighting=sourceLighting;legacy?.sourceLighting=sourceLighting
                     guard frame.level==mission else{throw Failure.unsupportedMission(frame.level)}
                     let materialSettings=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
                     for model in models.values{model.sourceMaterial=materialSettings}

@@ -9,6 +9,7 @@ import NP1160Core
 /// MORPH's short-lived fragments. A single immutable buffer per needed bank.
 final class NP1160LegacyRockMetal {
     enum Failure:Error {case malformed,metal}
+    var sourceLighting=NP1160SourceLightingSettings()
     private struct Uniforms{var view,projection,shadowProjection,model:simd_float4x4;var sun,settings:SIMD4<Float>}
     private let terrain,amiga,legacy:MTLBuffer?
     private let pipeline,shadowPipeline:MTLRenderPipelineState
@@ -49,6 +50,7 @@ final class NP1160LegacyRockMetal {
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         if let instances{e.setVertexBuffer(instances,offset:offset,index:2)}
         else{var identity=matrix_identity_float4x4;e.setVertexBytes(&identity,length:64,index:2)}
+        var lightOptions=sourceLighting.uniform;e.setFragmentBytes(&lightOptions,length:16,index:15)
         e.setFragmentTexture(shadow.map,index:5);e.setFragmentTexture(environment.panorama,index:6)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:vertices,instanceCount:count)
         e.setCullMode(.none)

@@ -503,26 +503,20 @@ vertex FighterSourceRaster431 np1160EnemyHullVertex(
 // Portal approach calls DrawCraftHull (metallic1096=false), NOT
 // DrawPlayerFighter1095. Reuse the same authored mesh, original texture and
 // source default GpuToon60 material branches with TrophyBossFill893 lights.
+#include "NP1160SourceLighting.metalh"
 struct PortalCraftU1160{float4x4 shadowModel;float4 centerRadius,settings;};
 constexpr sampler portalCraftCompare1160(address::clamp_to_edge,filter::linear,compare_func::less_equal);
 fragment float4 np1160PortalCraftFragment(FighterSourceRaster431 in [[stage_in]],
   texture2d<float> originalBaseColor [[texture(0)]],depth2d<float> shadowMap [[texture(1)]],
-  constant PortalCraftU1160& u [[buffer(2)]],constant float4* searchlights [[buffer(13)]]){
+  constant PortalCraftU1160& u [[buffer(2)]],constant float4* searchlights [[buffer(13)]],constant float4& sourceLighting [[buffer(15)]]){
     constexpr sampler tex(address::clamp_to_edge,filter::linear);
     float4 base=in.color*originalBaseColor.sample(tex,in.uv);float3 n=normalize(in.eyeNormal),view=normalize(-in.eyePosition);
     float3 l=normalize(float3(-.38f,.62f,1.f)),fill=normalize(float3(.65f,-.2f,.8f));
     float ndl=max(0.f,dot(n,l)),ndv=max(.001f,dot(n,view));
-    float band=u.settings.x>0.f?.54f+.62f*ndl:.25f+.78f*ndl;
+    float band=np1160SourceBand60(ndl,u.settings.x>0.f,sourceLighting);
     float rim=.10f*smoothstep(.72f,.86f,1.f-max(0.f,dot(n,view)))*smoothstep(.10f,.30f,ndl);
     float3 ink=base.rgb*(band+rim)+float3(.36f,.025f,.01f)*u.settings.w;
-    // Source default materialPbr106 and materialRim106, not SolarFlare texture bake.
-    float3 h=normalize(l+view);float ndh=max(.001f,dot(n,h)),vdh=max(0.f,dot(view,h));
-    const float rough=.46f,metallic=.55f,alpha=rough*rough,aa=alpha*alpha,k=(rough+1.f)*(rough+1.f)/8.f;
-    float den=ndh*ndh*(aa-1.f)+1.f,dist=aa/(3.1415927f*den*den+.0001f);
-    float geo=(ndl/(ndl*(1.f-k)+k))*(ndv/(ndv*(1.f-k)+k));
-    float3 F0=mix(float3(.04f),base.rgb,metallic),fres=F0+(1.f-F0)*pow(1.f-vdh,5.f);
-    ink+=clamp(dist*geo*fres/(4.f*ndl*ndv+.001f),0.f,1.f)*ndl*.45f*.28f;
-    ink+=float3(.34f,.70f,1.f)*pow(1.f-max(0.f,dot(n,view)),3.4f)*.45f*.20f;
+    ink+=np1160SourceExtra106(base.rgb,n,l,view,sourceLighting);
     if(u.settings.x>0.f){
         float3 delta=u.centerRadius.xyz-in.eyePosition;float ahead=dot(delta,l),radius=u.centerRadius.w;
         if(ahead>0.f&&length(delta)>radius+1.5f){
@@ -557,8 +551,13 @@ float np1160RelayNoise(float3 p){
         mix(np1160RelayHash(i+float3(0,1,1)),np1160RelayHash(i+float3(1,1,1)),f.x),f.y),f.z);
 }
 fragment float4 np1160EnemyHullFragment(FighterSourceRaster431 in [[stage_in]],
-    texture2d<float> originalBaseColor [[texture(0)]],constant float &relayProgress [[buffer(3)]],constant float4* searchlights [[buffer(13)]]){
-    float4 color=np1160SourceFighterShade(in,originalBaseColor);
+    texture2d<float> originalBaseColor [[texture(0)]],constant float &relayProgress [[buffer(3)]],constant float4* searchlights [[buffer(13)]],constant float4& sourceLighting [[buffer(15)]],constant float4& sourceSun [[buffer(16)]]){
+    constexpr sampler originalSampler(address::clamp_to_edge,filter::linear);
+    float4 base=in.color*originalBaseColor.sample(originalSampler,in.uv);float3 n=normalize(in.eyeNormal),view=normalize(-in.eyePosition);
+    float3 light=length(sourceSun.xyz)>.001f?normalize(sourceSun.xyz):normalize(float3(-.6f,.8f,1.4f));
+    float d=max(0.f,dot(n,light)),band=np1160SourceBand60(d,sourceSun.w>.5f,sourceLighting);
+    float rim=.10f*smoothstep(.72f,.86f,1.f-max(0.f,dot(n,view)))*smoothstep(.10f,.30f,d);
+    float4 color=float4(clamp(base.rgb*(band+rim)+np1160SourceExtra106(base.rgb,n,light,view,sourceLighting),0.f,1.f),base.a);
     if(searchlights[0].w>.5f){constexpr sampler smp(address::clamp_to_edge,filter::linear);
         float3 material=max((in.color*originalBaseColor.sample(smp,in.uv)).rgb,float3(.13f));
         color.rgb=clamp(color.rgb+np1160SearchlightRadiance(searchlights,in.eyePosition,normalize(in.eyeNormal),normalize(-in.eyePosition),material),0.f,1.f);}

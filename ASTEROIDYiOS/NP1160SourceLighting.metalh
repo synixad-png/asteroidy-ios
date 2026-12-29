@@ -1,0 +1,24 @@
+#ifndef NP1160_SOURCE_LIGHTING
+#define NP1160_SOURCE_LIGHTING
+#include <metal_stdlib>
+using namespace metal;
+// Original GpuToon60 smooth65 / solarLight720 band and MaterialUniforms106.
+inline float np1160SourceBand60(float d,bool solar,float4 style){
+    if(solar)return .54f+.62f*d;
+    if(style.x<.5f)return .25f+.78f*d;
+    return .25f+.33f*smoothstep(.30f,.32f,d)+.40f*smoothstep(.70f,.72f,d);
+}
+inline float3 np1160SourceExtra106(float3 base,float3 n,float3 l,float3 view,float4 style,float sunFactor=1.f,bool basalt=false,bool boss=false){
+    float3 ink=float3(0.f);
+    if(style.y>0.f && !boss){
+        float3 h=normalize(l+view);float ndv=max(.001f,dot(n,view)),ndl=max(0.f,dot(n,l)),ndh=max(.001f,dot(n,h)),vdh=max(0.f,dot(view,h));
+        float rough=basalt?.92f:.46f,metallic=basalt?0.f:.55f,alpha=rough*rough,aa=alpha*alpha;
+        float den=ndh*ndh*(aa-1.f)+1.f,dist=aa/(3.1415927f*den*den+.0001f),k=(rough+1.f)*(rough+1.f)/8.f;
+        float geo=(ndl/(ndl*(1.f-k)+k))*(ndv/(ndv*(1.f-k)+k));
+        float3 F0=mix(float3(.04f),base,metallic),fres=F0+(1.f-F0)*pow(1.f-vdh,5.f);
+        ink+=clamp(dist*geo*fres/(4.f*ndl*ndv+.001f),0.f,1.f)*ndl*style.y*.28f*sunFactor;
+    }
+    if(style.z>0.f)ink+=float3(.34f,.70f,1.f)*pow(1.f-max(0.f,dot(n,view)),3.4f)*style.z*.20f*sunFactor;
+    return ink;
+}
+#endif

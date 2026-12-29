@@ -120,7 +120,7 @@ fragment float4 np1160HomeTerrainFragment(NPHomeTerrainRaster in [[stage_in]],
     constant NPHomeTerrainUniforms& u [[buffer(1)]],
     texture2d<float> baseMap [[texture(0)]],texture2d<float> glowMap [[texture(1)]],
     texture2d<float> stoneMap [[texture(2)]],texture2d<float> normalMap [[texture(3)]],
-    depth2d<float> shadowMap [[texture(4)]],constant float4* relayLights [[buffer(11)]],constant float4* burrow [[buffer(12)]],constant float4* portal [[buffer(14)]]) {
+    depth2d<float> shadowMap [[texture(4)]],constant float4* relayLights [[buffer(11)]],constant float4* burrow [[buffer(12)]],constant float4* portal [[buffer(14)]],constant float4& sourceLighting [[buffer(15)]]) {
     if(np1160PortalCut(in.eyePosition,portal)||burrowCut1078(in.eyePosition,burrow))discard_fragment();
     bool rock=u.state.z<.5f;
     float4 base=in.color;
@@ -129,7 +129,7 @@ fragment float4 np1160HomeTerrainFragment(NPHomeTerrainRaster in [[stage_in]],
     float d=max(0.f,dot(n,l));
     float band=.54f+.62f*d;
     float rim=.10f*smoothstep(.72f,.86f,1.f-max(0.f,dot(n,v)))*smoothstep(.1f,.3f,d);
-    float3 ink=base.rgb*(band+rim);
+    float3 ink=base.rgb*(band+rim)+np1160SourceExtra106(base.rgb,n,l,v,sourceLighting);
     float3 emission=float3(0);
     if(rock) {
         float3 dx=dfdx(in.eyePosition),dy=-dfdy(in.eyePosition),X=cross(dy,n),Y=cross(n,dx);

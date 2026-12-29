@@ -1,6 +1,7 @@
 #if NP1160_NATIVE_CORE
 #include <metal_stdlib>
 #include "NP1160PlanetFilm.metalh"
+#include "NP1160SourceLighting.metalh"
 using namespace metal;
 #include "NP1160BurrowCut.metalh"
 struct LegacyU{float4x4 view,projection,shadowProjection,model;float4 sun,settings;};
@@ -15,12 +16,12 @@ vertex LegacyV np1160LegacyVertex(uint id [[vertex_id]],uint inst [[instance_id]
 vertex float4 np1160LegacyShadow(uint id [[vertex_id]],uint inst [[instance_id]],const device float *data [[buffer(0)]],constant float4x4 &vp [[buffer(1)]],const device float4x4 *world [[buffer(2)]]){
     const device float *v=data+id*10;return vp*world[inst]*float4(v[0],v[1],v[2],1);
 }
-fragment float4 np1160LegacyFragment(LegacyV v [[stage_in]],constant LegacyU &u [[buffer(1)]],depth2d<float> depthMap [[texture(5)]],texture2d<float> panorama [[texture(6)]],constant float4* burrow [[buffer(12)]]){
+fragment float4 np1160LegacyFragment(LegacyV v [[stage_in]],constant LegacyU &u [[buffer(1)]],depth2d<float> depthMap [[texture(5)]],texture2d<float> panorama [[texture(6)]],constant float4* burrow [[buffer(12)]],constant float4& sourceLighting [[buffer(15)]]){
     if(burrowCut1078(v.eye,burrow))discard_fragment();
     float3 n=normalize(v.normal),L=normalize(u.sun.xyz),V=normalize(-v.eye);
     float d=max(0.0f,dot(n,L)),band=.54f+.62f*d;
     float rim=.10f*smoothstep(.72f,.86f,1.0f-max(0.0f,dot(n,V)))*smoothstep(.1f,.3f,d);
-    float3 ink=v.color.rgb*(band+rim);
+    float3 ink=v.color.rgb*(band+rim)+np1160SourceExtra106(v.color.rgb,n,L,V,sourceLighting);
     float3 center=u.view[3].xyz;
     if(u.settings.y>0.5f){
         float ndv=clamp(dot(n,V),0.0f,1.0f),sheen=pow(max(0.0f,dot(n,normalize(L+V))),38.0f)*d;

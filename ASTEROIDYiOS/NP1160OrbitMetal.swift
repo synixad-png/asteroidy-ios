@@ -98,6 +98,7 @@ final class NP1160OrbitMetal {
             let matrices=NP1160FrameMatrices(frame,aspect:width/height)
             let focal=SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y)
             let material=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
+            let lighting=try NP1160SourceLightingSettings(core:driver.core);terrain.sourceLighting=lighting;pilot.sourceLighting=lighting
             for m in models.values{try m.prepare(seconds:frame.clock);m.sourceMaterial=material}
             let cargo=models[.cargo]!,carrier=models[.carrier]!,station=models[.station]!,rocks=models[.newHomeRocks]!
             try traffic.update(time:frame.clock,mission:1,surface:NP1160NativeOrbits.sourceRadius(1),cargoBound:cargo.sourceBound)

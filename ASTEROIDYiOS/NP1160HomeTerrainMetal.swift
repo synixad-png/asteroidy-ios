@@ -15,6 +15,7 @@ final class NP1160HomeTerrainMetal {
         let map:MTLTexture
         let viewProjection:simd_float4x4
     }
+    var sourceLighting=NP1160SourceLightingSettings()
     private struct Uniforms {
         var viewProjection,modelView,model,shadowViewProjection:simd_float4x4
         var sunEye,state:SIMD4<Float>
@@ -135,6 +136,7 @@ final class NP1160HomeTerrainMetal {
         let model=atlasModel ?? simd_float4x4(diagonal:SIMD4<Float>(scale,scale,scale,1))
         let direction=view*SIMD4<Float>(frame.sun_x,frame.sun_y,frame.sun_z,0)
         let phase=max(0,frame.clock).truncatingRemainder(dividingBy:8)/8
+        var lightOptions=sourceLighting.uniform;encoder.setFragmentBytes(&lightOptions,length:16,index:15)
         var u=Uniforms(viewProjection:projection*view,modelView:view*model,model:model,
                        shadowViewProjection:shadow?.viewProjection ?? matrix_identity_float4x4,
                        sunEye:SIMD4(direction.x,direction.y,direction.z,lavaPower),

@@ -47,6 +47,9 @@ final class SourceHomeVanguard431 {
     private var nativePBR:NP1160PilotMetal?
     private var reflectedPlasma,tunnelPlasma:MTLRenderPipelineState?
     private var portalHull,portalMirrorHull,portalTunnelHull,startupHull:MTLRenderPipelineState?
+    #if NP1160_NATIVE_CORE
+    var sourceLighting=NP1160SourceLightingSettings()
+    #endif
     private struct PortalCraftU{var shadowModel:simd_float4x4;var centerRadius,settings:SIMD4<Float>}
     var nativeRock:MTLTexture?{nativePBR?.rock}
     #endif
@@ -270,6 +273,7 @@ final class SourceHomeVanguard431 {
         e.npSetRenderPipelineState(pipe);e.setDepthStencilState(reflectedDepth ?? depth);e.setCullMode(.none)
         e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&geometry,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentBytes(&style,length:MemoryLayout<PortalCraftU>.stride,index:2)
+        var lightOptions=sourceLighting.uniform;e.setFragmentBytes(&lightOptions,length:16,index:15)
         searchlights.bind(e);e.setFragmentTexture(texture,index:0);e.setFragmentTexture(shadow.map,index:1)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count)
     }
