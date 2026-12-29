@@ -33,7 +33,7 @@ vertex MissionStarRaster np1160MissionStarVertex(uint id [[vertex_id]],const dev
     o.pointSize=clamp((2.3f+size*2.7f)*u.settings.w,1.0f,24.0f*u.settings.w);
     o.color=clamp(mix(float3(dot(color,float3(.2126f,.7152f,.0722f))),color,u.settings.z),0.0f,1.0f);
     float pulse=1.0f+.065f*smoothstep(.72f,1.0f,meta.w)*sin(clock*.49f+dot(p,float3(73,29,51)));
-    o.lum=min(2.35f,pow(max(.001f,meta.y),.72f)*2.45f*u.starExposure.x)*pulse;o.halo=meta.w;
+    o.lum=min(2.35f,pow(max(.001f,meta.y),.72f)*2.45f*u.starExposure.x)*pulse*mix(.65f,1.0f,u.starExposure.y);o.halo=meta.w*u.starExposure.y;
     return o;
 }
 fragment float4 np1160MissionStarFragment(MissionStarRaster in [[stage_in]],float2 pc [[point_coord]]){

@@ -105,10 +105,10 @@ final class NP1160OrbitMetal {
             for (i,m) in [cargo,carrier,station].enumerated(){
                 _=m.encode(e,frame:frame,matrices:matrices,instances:buffer,offset:i*64,count:1,variant:nil,shadow:shadow,environment:env)
             }
-            atmosphere.encode(e,frame:frame,matrices:matrices)
+            if settings.glow{atmosphere.encode(e,frame:frame,matrices:matrices)}
             belt.encode(e,frame:frame,matrices:matrices)
             wreck.drawOrbit(e,frame:frame,matrices:matrices,position:SIMD3(rows[12],rows[13],rows[14]),scale:rows[15])
-            try markers.encode(e,rows:rows,matrices:matrices,arena:arena)
+            if settings.glow{try markers.encode(e,rows:rows,matrices:matrices,arena:arena)}
             pilot.draw(encoder:e,frame:frame,matrices:matrices)
             exhaust.encode(e,matrices:matrices)
             _=try projectile.encode(e,core:driver.core,matrices:matrices,arena:arena)

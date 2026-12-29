@@ -129,8 +129,10 @@ final class NP1160HomeTerrainMetal {
                 lavaPower:Float,shadow:Shadow?,relayLight:NP1160RelayLight=NP1160RelayLight(),burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),atlasModel:simd_float4x4?=nil,orbit:Bool=false) {
         let view=matrices.view,projection=matrices.projection
         // GpuPlanet.DrawMissionHomePlanet612 cancels the previous outer
-        // terrain normalization: actual imported Home mesh receives 100x.
-        let model=atlasModel ?? simd_float4x4(diagonal:SIMD4<Float>(100,100,100,1))
+        // terrain normalization: source mission planet scale multiplies the
+        // authored 100x Home mesh. HOME and atlas supply their own model.
+        let scale=(frame.shell_radius-15)/144.19674*100
+        let model=atlasModel ?? simd_float4x4(diagonal:SIMD4<Float>(scale,scale,scale,1))
         let direction=view*SIMD4<Float>(frame.sun_x,frame.sun_y,frame.sun_z,0)
         let phase=max(0,frame.clock).truncatingRemainder(dividingBy:8)/8
         var u=Uniforms(viewProjection:projection*view,modelView:view*model,model:model,

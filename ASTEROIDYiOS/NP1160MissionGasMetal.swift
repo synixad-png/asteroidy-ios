@@ -43,7 +43,7 @@ final class NP1160MissionGasMetal{
         guard p>0 || warm else{return}
         if warm{warmed=true;lastWidth=scene.width;lastHeight=scene.height}
         let inv=simd_inverse(matrices.view),eye=inv.columns.3,center=SIMD4(frame.pilot12,frame.pilot13,frame.pilot14,1)
-        let outer=frame.shell_radius-15,ship=simd_normalize(SIMD3(center.x,center.y,center.z))*(frame.shell_radius/outer)
+        let outer=frame.shell_radius-15,ship=simd_normalize(SIMD3(center.x,center.y,center.z))*(frame.shell_radius/144.19674)
         var u=Uniforms(inverseView:inv,eyeRadius:SIMD4(eye.x,eye.y,eye.z,outer),
             sunTime:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,NP1160GasTiming.shaderClock(frame.clock,motion:motion,warm:warm)),
             shipPresence:SIMD4(ship.x,ship.y,ship.z,warm ? 0.125:p),

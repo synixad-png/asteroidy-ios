@@ -181,7 +181,7 @@ final class NP1160TrophyMetal{
     }
     func sampleFlight(core:NP1160NativeSession,portal:[Float],normal:NP1160FrameMatrices)throws->NP1160PortalFlightFrame?{
         let input=flightHistory.inputs(current:portal,normalCamera:normal.cameraRows)
-        guard let rows=try source.flight(core:core,portal:input.portal,previous:input.previous,camera:input.camera,aspect:MissionViewportFraming568.sourceAspect,shipScale:Float(try core.settings(.raw,id:100))*0.01)else{return nil}
+        guard let rows=try source.flight(core:core,portal:input.portal,previous:input.previous,camera:input.camera,aspect:MissionViewportFraming568.sourceAspect,planetScale:Float(try core.settings(.raw,id:141))*0.01,shipScale:Float(try core.settings(.raw,id:100))*0.01)else{return nil}
         approachStarted=true
         return try NP1160PortalFlightFrame(rows)
     }
