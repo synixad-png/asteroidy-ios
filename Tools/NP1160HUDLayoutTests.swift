@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 @main struct HUDLayoutTests{
  static func main(){
     var count=0

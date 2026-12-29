@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Uniform source-font/mesh scale with explicit edge anchors in the actual
 /// safe screen. One geometry for SwiftUI Canvas, Metal and touch targets.
@@ -38,7 +41,7 @@ struct NP1160HUDViewport{
     }
     func pixelRect(_ anchor:Anchor,pixelWidth:Double,pixelHeight:Double)->CGRect{
         let o=origin(anchor),sx=pixelWidth/width,sy=pixelHeight/height
-        return CGRect(x:Double(o.x)*sx,y:Double(o.y)*sy,width:designWidth*sx,height:designHeight*sy)
+        return CGRect(origin:CGPoint(x:CGFloat(Double(o.x)*sx),y:CGFloat(Double(o.y)*sy)),size:CGSize(width:CGFloat(designWidth*sx),height:CGFloat(designHeight*sy)))
     }
     // Keep an eight-column atlas readable and tappable on long, short
     // phones. On tablets this resolves to the original scaled source grid.
