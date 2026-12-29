@@ -40,7 +40,7 @@ final class NP1160BurrowMetal {
         d.vertexFunction=l.makeFunction(name:"np1160BurrowRockVertex")
         d.fragmentFunction=l.makeFunction(name:"np1160BurrowRockFragment")
         d.colorAttachments[0].pixelFormat = format;d.depthAttachmentPixelFormat = .depth32Float
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
         guard let depth=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal}
         self.depth=depth
@@ -71,7 +71,7 @@ final class NP1160BurrowMetal {
         guard let buffer,header.count==32,header[1]>0 else{return}
         var u=Uniforms(view:matrices.view,projection:matrices.projection,
             sun:matrices.view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0),settings:SIMD4(header[2],0,0,0))
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(buffer,offset:0,index:0)
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)

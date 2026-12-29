@@ -24,7 +24,7 @@ final class NP1160DefenseMetal{
             let d=MTLRenderPipelineDescriptor();d.vertexFunction=l.makeFunction(name:vertex);d.fragmentFunction=l.makeFunction(name:fragment)
             d.colorAttachments[0].pixelFormat=format;d.depthAttachmentPixelFormat = .depth32Float
             let a=d.colorAttachments[0]!;a.isBlendingEnabled=true;a.sourceRGBBlendFactor = .sourceAlpha;a.destinationRGBBlendFactor = .one
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         fill=try pipeline("np1160DefenseFillVertex");edge=try pipeline("np1160DefenseEdgeVertex")
         impact=try pipeline("np1160DefenseImpactVertex");arc=try pipeline("np1160DefenseArcVertex")
@@ -44,19 +44,19 @@ final class NP1160DefenseMetal{
                     e.setVertexBuffer(mesh,offset:0,index:0)
                     for pass in 0...1{
                         u.resPass.z=Float(pass)
-                        e.setRenderPipelineState(fill);bind();e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:540*3)
-                        e.setRenderPipelineState(edge);bind();e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:540*6)
+                        e.npSetRenderPipelineState(fill);bind();e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:540*3)
+                        e.npSetRenderPipelineState(edge);bind();e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:540*6)
                     }
                 }
                 func ring(_ start:Float,_ end:Float,_ radius:Float,_ pixelWidth:Float,_ tint:SIMD4<Float>){
                     guard end>start,tint.w>0 else{return}
                     var a=Arc(range:SIMD4(start,end,radius,pixelWidth),color:tint)
-                    e.setRenderPipelineState(arc);bind();e.setVertexBytes(&a,length:MemoryLayout<Arc>.stride,index:2)
+                    e.npSetRenderPipelineState(arc);bind();e.setVertexBytes(&a,length:MemoryLayout<Arc>.stride,index:2)
                     e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:max(1,Int(ceil((end-start)*96)))*6)
                 }
                 let flash=u.flashFuelBurnPilot.x,fuel=u.flashFuelBurnPilot.y,burn=u.flashFuelBurnPilot.z>0.5,radius=u.centerRadius.w
                 if flash>0{
-                    e.setRenderPipelineState(impact);bind();e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:4*96*6)
+                    e.npSetRenderPipelineState(impact);bind();e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:4*96*6)
                     ring(0,1,radius*(1+0.14*(1-flash)),1.5+3*flash*flash,SIMD4(0.92,1,1,flash*0.85))
                 }
                 if fuel>0{
@@ -66,7 +66,7 @@ final class NP1160DefenseMetal{
                     ring(0,fuel,r,1.5,SIMD4(240/255,205/255,82/255,0.32*(burn ? 1:0.8)))
                     if burn{
                         ring(max(0,fuel-0.14/(2*Float.pi)),fuel,r,2.2,SIMD4(1,0.68,0.27,0.64*0.7))
-                        e.setRenderPipelineState(sparks);bind();e.drawPrimitives(type:.point,vertexStart:0,vertexCount:14)
+                        e.npSetRenderPipelineState(sparks);bind();e.drawPrimitives(type:.point,vertexStart:0,vertexCount:14)
                     }
                 }
             }

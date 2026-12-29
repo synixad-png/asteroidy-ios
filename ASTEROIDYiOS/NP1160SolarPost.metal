@@ -2,10 +2,20 @@
 #include <metal_stdlib>
 using namespace metal;
 #include "NP1160FilmFinish.metalh"
+// A compatible no-write pipeline is used ONLY to safely abort an invalid
+// sample-variant frame. The command owner checks the error before committing.
+struct MSAAAbortV{float4 position [[position]];float pointSize [[point_size]];};
+vertex MSAAAbortV np1160MSAAAbortVertex(uint id [[vertex_id]]){return {float4(2.f,2.f,2.f,1.f),1.f};}
+fragment float4 np1160MSAAAbortFragment(){discard_fragment();return float4(0.f);}
 struct SolarQuad{float4 position [[position]];float2 uv;};
 vertex SolarQuad np1160SolarQuad(uint id [[vertex_id]]){
     float2 uv=float2((id<<1u)&2u,id&2u);
     return {float4(uv.x*2.f-1.f,1.f-uv.y*2.f,0,1),uv};
+}
+// Copy the actual source sky into the 2x world target before tunnel geometry.
+// All samples retain the exact single-sample background pixel, no second grade.
+fragment float4 np1160MSAABackgroundFragment(SolarQuad in [[stage_in]],texture2d<float> source [[texture(0)]]){
+    return source.read(uint2(in.position.xy));
 }
 struct SolarDiscU{float4 viewportSun,style;float4 clockSize;};
 inline float sunHash21(float2 p){p=fract(p*float2(123.34f,345.45f));p+=dot(p,p+34.345f);return fract(p.x*p.y);}

@@ -31,7 +31,7 @@ final class NP1160LegacyRockMetal {
             if !shadow{d.fragmentFunction=library.makeFunction(name:"np1160LegacyFragment");d.colorAttachments[0].pixelFormat = format}
             guard d.vertexFunction != nil,shadow || d.fragmentFunction != nil else{throw Failure.metal}
             d.depthAttachmentPixelFormat = .depth32Float
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         pipeline=try make(false);shadowPipeline=try make(true)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
@@ -44,7 +44,7 @@ final class NP1160LegacyRockMetal {
         var u=Uniforms(view:matrices.view,projection:matrices.projection,shadowProjection:shadow.viewProjection,model:model,
                        sun:matrices.view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0),
                        settings:SIMD4(frame.clock,coat ? 1:0,frame.shell_radius-15,instances == nil ? 0:1))
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.back);e.setFrontFacing(film ? .clockwise:.counterClockwise)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.back);e.setFrontFacing(film ? .clockwise:.counterClockwise)
         e.setVertexBuffer(mesh,offset:meshOffset,index:0)
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         if let instances{e.setVertexBuffer(instances,offset:offset,index:2)}
@@ -75,7 +75,7 @@ final class NP1160LegacyRockMetal {
     func shadow(_ e:MTLRenderCommandEncoder,vp:simd_float4x4,instances:MTLBuffer,offset:Int,count:Int,
                 family:NP1160ActorBatchPlan.Family,variant:Int){
         guard let (mesh,o,n)=rockMesh(family,variant),count>0 else{return}
-        var m=vp;e.setRenderPipelineState(shadowPipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        var m=vp;e.npSetRenderPipelineState(shadowPipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(mesh,offset:o,index:0);e.setVertexBytes(&m,length:64,index:1);e.setVertexBuffer(instances,offset:offset,index:2)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:n,instanceCount:count)
     }

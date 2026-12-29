@@ -33,7 +33,7 @@ final class NP1160PortalBirthMetal{
             d.colorAttachments[0].pixelFormat=format;d.depthAttachmentPixelFormat = .depth32Float
             let a=d.colorAttachments[0]!;a.isBlendingEnabled=additive
             if additive{a.sourceRGBBlendFactor = .sourceAlpha;a.destinationRGBBlendFactor = .one}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         ribbonPipe=try pipeline("np1160PortalBirthVertex","np1160PortalBirthFragment",true)
         debrisPipe=try pipeline("np1160PortalBirthVertex","np1160PortalBirthFragment",false)
@@ -65,16 +65,16 @@ final class NP1160PortalBirthMetal{
         // Original ordering: solid debris first, luminous inbound ribbons,
         // then the original 611 spawn points. No added particles.
         if rows[11]>=1.42{
-            u.normalMode.w=1;e.setRenderPipelineState(debrisPipe);e.setDepthStencilState(writeDepth)
+            u.normalMode.w=1;e.npSetRenderPipelineState(debrisPipe);e.setDepthStencilState(writeDepth)
             e.setVertexBuffer(debris,offset:0,index:0);bind();e.setFragmentBytes(&u,length:MemoryLayout<U>.stride,index:1)
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:debrisN)
         }
         if rows[11]<1.48{
-            u.normalMode.w=0;e.setRenderPipelineState(ribbonPipe);e.setDepthStencilState(readDepth)
+            u.normalMode.w=0;e.npSetRenderPipelineState(ribbonPipe);e.setDepthStencilState(readDepth)
             e.setVertexBuffer(ribbon,offset:0,index:0);bind();e.setFragmentBytes(&u,length:MemoryLayout<U>.stride,index:1)
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:ribbonN)
         }
-        e.setRenderPipelineState(spawnPipe);e.setDepthStencilState(readDepth);e.setVertexBuffer(spawn,offset:0,index:0);bind()
+        e.npSetRenderPipelineState(spawnPipe);e.setDepthStencilState(readDepth);e.setVertexBuffer(spawn,offset:0,index:0);bind()
         e.drawPrimitives(type:.point,vertexStart:0,vertexCount:spawnN)
     }
 }

@@ -31,7 +31,7 @@ final class NP1160MirrorRockMetal {
             guard d.vertexFunction != nil,shadow || d.fragmentFunction != nil else{throw Failure.metal}
             d.depthAttachmentPixelFormat = reflection ? .depth32Float_stencil8:.depth32Float
             if reflection{d.stencilAttachmentPixelFormat = .depth32Float_stencil8}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         colorPipeline=try pipeline(false,false);reflectionPipeline=try pipeline(true,false);shadowPipeline=try pipeline(false,true)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
@@ -43,7 +43,7 @@ final class NP1160MirrorRockMetal {
         guard mesh.indices.contains(variant),count>0 else{return}
         let m=mesh[variant];var u=Uniforms(view:matrices.view,projection:matrices.projection,
                                           settings:SIMD4(environment.mirrorReady ? 1:0,0,0,0))
-        e.setRenderPipelineState(reflectedDepth==nil ? colorPipeline:reflectionPipeline)
+        e.npSetRenderPipelineState(reflectedDepth==nil ? colorPipeline:reflectionPipeline)
         e.setDepthStencilState(reflectedDepth ?? depth)
         e.setFrontFacing(reflectedDepth==nil && !film ? .counterClockwise:.clockwise);e.setCullMode(tunnel ? .none:.back)
         e.setVertexBuffer(m.buffer,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
@@ -55,7 +55,7 @@ final class NP1160MirrorRockMetal {
     func shadow(_ e:MTLRenderCommandEncoder,vp:simd_float4x4,instances:MTLBuffer,offset:Int,count:Int,variant:Int){
         guard mesh.indices.contains(variant),count>0 else{return}
         let m=mesh[variant];var u=vp
-        e.setRenderPipelineState(shadowPipeline);e.setVertexBuffer(m.buffer,offset:0,index:0)
+        e.npSetRenderPipelineState(shadowPipeline);e.setVertexBuffer(m.buffer,offset:0,index:0)
         e.setVertexBytes(&u,length:64,index:1);e.setVertexBuffer(instances,offset:offset,index:2)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:m.count,instanceCount:count)
     }

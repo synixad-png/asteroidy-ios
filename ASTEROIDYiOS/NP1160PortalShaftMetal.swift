@@ -80,7 +80,7 @@ final class NP1160PortalShaftMetal{
             d.colorAttachments[0].pixelFormat=color
             if preserveAlpha{d.colorAttachments[0].writeMask=[.red,.green,.blue]}
             if useDepth{d.depthAttachmentPixelFormat = .depth32Float}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         shaftPipeline=try pipeline("np1160PortalShaftVertex","np1160PortalShaftFragment",format,true)
         rimPipeline=try pipeline("np1160PortalRimVertex","np1160PortalShaftFragment",format,true)
@@ -113,12 +113,12 @@ final class NP1160PortalShaftMetal{
         e.setFragmentTexture(destination,index:0)
         for i in 0..<3{e.setFragmentTexture(rimTextures[i],index:i+1)}
         func bind(){e.setVertexBytes(&u,length:MemoryLayout<U>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<U>.stride,index:1)}
-        e.setRenderPipelineState(shaftPipeline)
+        e.npSetRenderPipelineState(shaftPipeline)
         for p in parts{
             u.normalKind.w=p.kind;e.setVertexBuffer(p.buffer,offset:0,index:0);bind()
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:p.count)
         }
-        u.normalKind.w=9;e.setRenderPipelineState(rimPipeline)
+        u.normalKind.w=9;e.npSetRenderPipelineState(rimPipeline)
         e.setVertexBuffer(rimP,offset:0,index:0);e.setVertexBuffer(rimN,offset:0,index:2);e.setVertexBuffer(rimUV,offset:0,index:3);bind()
         e.drawIndexedPrimitives(type:.triangle,indexCount:rimCount,indexType:.uint16,indexBuffer:rimIndex,indexBufferOffset:0)
         drewShaft=true
@@ -145,11 +145,11 @@ final class NP1160PortalShaftMetal{
                 eyeClock:SIMD4(u.eyeClock.x,u.eyeClock.y,u.eyeClock.z,rows[18]+rows[19]),
                 rightAmount:SIMD4(r.x,r.y,r.z,state.x),upInside:SIMD4(up.x,up.y,up.z,1),
                 forwardBirth:SIMD4(f.x,f.y,f.z,-1),planeRadiusExact:SIMD4(-rows[7]*0.0345,0.177*max(0.0001,rows[15]),0,0))
-            e.setRenderPipelineState(transitPipeline)
+            e.npSetRenderPipelineState(transitPipeline)
             // Coverage is unused on this exact source branch; bind a valid
             // existing texture rather than allocate dummy offscreen storage.
             e.setFragmentTexture(source,index:1);e.setFragmentBytes(&wu,length:MemoryLayout<WarpU>.stride,index:0)
-        }else{e.setRenderPipelineState(copyPipeline)}
+        }else{e.npSetRenderPipelineState(copyPipeline)}
         e.setFragmentTexture(source,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
     }
     /// After opaque/effect scene rendering, before existing solar post.
@@ -169,11 +169,11 @@ final class NP1160PortalShaftMetal{
             if let depth{d.depthAttachment.texture=depth;d.depthAttachment.loadAction = .load;d.depthAttachment.storeAction = .store}
             guard let e=command.makeRenderCommandEncoder(descriptor:d)else{throw Failure.metal};e.setCullMode(.none);return e
         }
-        let copy=try pass(scratch,.dontCare);copy.setRenderPipelineState(copyPipeline);copy.setFragmentTexture(scene,index:0);copy.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);copy.endEncoding()
+        let copy=try pass(scratch,.dontCare);copy.npSetRenderPipelineState(copyPipeline);copy.setFragmentTexture(scene,index:0);copy.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);copy.endEncoding()
         var u=uniforms(rows:rows,matrices:matrices,width:w,height:h,approach:approach)
         if state.w>0 && state.z<0{
             guard let disc=parts.first(where:{$0.kind==4})else{throw Failure.source}
-            let m=try pass(mask,.clear,depth:sceneDepth);m.setRenderPipelineState(maskPipeline);m.setDepthStencilState(maskDepth)
+            let m=try pass(mask,.clear,depth:sceneDepth);m.npSetRenderPipelineState(maskPipeline);m.setDepthStencilState(maskDepth)
             u.normalKind.w=4;m.setVertexBuffer(disc.buffer,offset:0,index:0);m.setVertexBytes(&u,length:MemoryLayout<U>.stride,index:1)
             m.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:disc.count);m.endEncoding()
         }
@@ -184,7 +184,7 @@ final class NP1160PortalShaftMetal{
                      eyeClock:SIMD4(u.eyeClock.x,u.eyeClock.y,u.eyeClock.z,rows[18]+(inside ? rows[19]:0)),
                      rightAmount:SIMD4(r.x,r.y,r.z,state.x),upInside:SIMD4(up.x,up.y,up.z,state.y),
                      forwardBirth:SIMD4(f.x,f.y,f.z,state.z),planeRadiusExact:SIMD4(plane,radius*max(0.0001,rows[15]),state.w,0))
-        let out=try pass(scene,.load);out.setRenderPipelineState(warpPipeline);out.setFragmentTexture(scratch,index:0);out.setFragmentTexture(mask,index:1)
+        let out=try pass(scene,.load);out.npSetRenderPipelineState(warpPipeline);out.setFragmentTexture(scratch,index:0);out.setFragmentTexture(mask,index:1)
         out.setFragmentBytes(&wu,length:MemoryLayout<WarpU>.stride,index:0);out.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);out.endEncoding()
     }
 }

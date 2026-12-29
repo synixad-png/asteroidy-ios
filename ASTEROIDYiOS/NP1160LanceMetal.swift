@@ -22,7 +22,7 @@ final class NP1160LanceMetal {
         d.fragmentFunction=lib.makeFunction(name:"np1160LanceFragment")
         guard d.vertexFunction != nil,d.fragmentFunction != nil else{throw Failure.metal}
         d.depthAttachmentPixelFormat = .depth32Float;d.colorAttachments[0].pixelFormat = format
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
         guard let state=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal};depth=state
     }
@@ -33,7 +33,7 @@ final class NP1160LanceMetal {
             let count=Int(a[0]),clouds=Int(a[1]);e.setCullMode(.none)
             if count>0{
                 var u=Uniforms(view:matrices.view,projection:matrices.projection,light:matrices.view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0))
-                e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth)
+                e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth)
                 e.setVertexBuffer(mesh,offset:0,index:0);e.setVertexBuffer(stream,offset:16,index:2)
                 e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
                 e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
@@ -41,7 +41,7 @@ final class NP1160LanceMetal {
             }
             if clouds>0{
                 var u=(matrices.view,matrices.projection,SIMD4<Float>(a[2],0,0,0))
-                e.setRenderPipelineState(cloudPipe);e.setDepthStencilState(cloudDepth)
+                e.npSetRenderPipelineState(cloudPipe);e.setDepthStencilState(cloudDepth)
                 e.setVertexBuffer(stream,offset:(4+count*16)*4,index:0)
                 e.setVertexBytes(&u,length:144,index:1)
                 e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:6,instanceCount:clouds)

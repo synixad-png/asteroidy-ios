@@ -22,7 +22,7 @@ final class NP1160DepthSpritesMetal{
         rp.depthAttachmentPixelFormat = .depth32Float;rp.colorAttachments[0].pixelFormat = format
         rp.colorAttachments[0].isBlendingEnabled=true;rp.colorAttachments[0].sourceRGBBlendFactor = .one
         rp.colorAttachments[0].destinationRGBBlendFactor = .one
-        pipeline=try device.makeRenderPipelineState(descriptor:rp)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:rp)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=false
         guard let state=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal};depth=state
     }
@@ -31,7 +31,7 @@ final class NP1160DepthSpritesMetal{
             if a.isEmpty{return}
             guard a.allSatisfy({$0.isFinite}),let stream=arena.upload(a,as:.depthSpriteRows) else{throw Failure.malformed}
             var vp=matrices.projection*matrices.view
-            e.setCullMode(.none);e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setFragmentTexture(texture,index:0)
+            e.setCullMode(.none);e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setFragmentTexture(texture,index:0)
             e.setVertexBuffer(stream,offset:0,index:0);e.setVertexBytes(&vp,length:64,index:1)
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:a.count/9)
         }

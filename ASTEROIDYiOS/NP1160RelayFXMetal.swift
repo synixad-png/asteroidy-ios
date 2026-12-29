@@ -23,7 +23,7 @@ final class NP1160RelayFXMetal {
             d.colorAttachments[0].destinationRGBBlendFactor = .one
             d.colorAttachments[0].sourceAlphaBlendFactor = .sourceAlpha
             d.colorAttachments[0].destinationAlphaBlendFactor = .one
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         pipeline=try make(false);reflectedPipeline=reflection ? try make(true):nil
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=false
@@ -58,8 +58,8 @@ final class NP1160RelayFXMetal {
         guard let buffer,let range=ranges[pane],!range.isEmpty else{return}
         if reflectedDepth != nil{
             guard let reflectedPipeline else{return}
-            e.setRenderPipelineState(reflectedPipeline);e.setDepthStencilState(reflectedDepth!)
-        }else{e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth)}
+            e.npSetRenderPipelineState(reflectedPipeline);e.setDepthStencilState(reflectedDepth!)
+        }else{e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth)}
         var vp=matrices.projection*matrices.view
         e.setCullMode(.none)
         e.setVertexBuffer(buffer,offset:range.lowerBound*4,index:0)

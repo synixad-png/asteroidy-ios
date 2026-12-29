@@ -61,7 +61,7 @@ final class SourceCombatWreck214 {
             d.depthAttachmentPixelFormat = .depth32Float
             // Original DrawCombatResearchWreck214 disables blending.
             d.colorAttachments[0].isBlendingEnabled=false
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         trianglePipeline=try make("combatWreckTriangleVertex214",
                                   "combatWreckTriangleFragment214")
@@ -171,13 +171,13 @@ final class SourceCombatWreck214 {
                                        sourceSun.z,time))
         encoder.setCullMode(.none)
         encoder.setDepthStencilState(depth)
-        encoder.setRenderPipelineState(trianglePipeline)
+        encoder.npSetRenderPipelineState(trianglePipeline)
         encoder.setVertexBuffer(triangles,offset:0,index:0)
         encoder.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         encoder.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         encoder.drawPrimitives(type:.triangle,vertexStart:0,
                                vertexCount:triangleCount)
-        encoder.setRenderPipelineState(linePipeline)
+        encoder.npSetRenderPipelineState(linePipeline)
         encoder.setVertexBuffer(lines,offset:0,index:0)
         encoder.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         encoder.drawPrimitives(type:.line,vertexStart:0,

@@ -75,7 +75,7 @@ final class SourceShieldShell145 {
         spec.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
         spec.colorAttachments[0].sourceAlphaBlendFactor = .one
         spec.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        pipeline=try device.makeRenderPipelineState(descriptor:spec)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:spec)
         bounds=b
     }
 
@@ -92,7 +92,7 @@ final class SourceShieldShell145 {
             cameraTime:SIMD4(cameraEye.x,cameraEye.y,cameraEye.z,time),
             state:SIMD4(min(1,max(0,energy/SourceTarcza145.maximum)),
                         min(0.37,max(0,flash)),0,0))
-        encoder.setRenderPipelineState(pipeline)
+        encoder.npSetRenderPipelineState(pipeline)
         encoder.setCullMode(.none)
         encoder.setVertexBytes(&uniform,
             length:MemoryLayout<Uniforms>.stride,index:0)

@@ -36,7 +36,7 @@ final class NP1160TriangleRockMetal {
                 if blend{c.sourceRGBBlendFactor = .sourceAlpha;c.destinationRGBBlendFactor = .oneMinusSourceAlpha
                     c.sourceAlphaBlendFactor = .one;c.destinationAlphaBlendFactor = .oneMinusSourceAlpha}
             }
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         opaque=try pipeline(false,false);overlay=try pipeline(true,false);shadowPipeline=try pipeline(false,true)
         func ds(_ write:Bool)throws->MTLDepthStencilState{
@@ -50,7 +50,7 @@ final class NP1160TriangleRockMetal {
         guard count>0,bank.meshes.indices.contains(index) else{return}
         let mesh=bank.meshes[index]
         var u=Uniforms(view:matrices.view,projection:matrices.projection,settings:SIMD4(time,Float(pass),0,1))
-        e.setRenderPipelineState(pass==0 ? opaque:overlay);e.setDepthStencilState(pass==0 ? depth:noDepth)
+        e.npSetRenderPipelineState(pass==0 ? opaque:overlay);e.setDepthStencilState(pass==0 ? depth:noDepth)
         e.setCullMode(.none)
         e.setVertexBuffer(bank.buffer,offset:mesh.byteRange.lowerBound,index:0)
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
@@ -68,7 +68,7 @@ final class NP1160TriangleRockMetal {
         guard count>0,bodies.meshes.indices.contains(variant) else{return}
         let mesh=bodies.meshes[variant]
         var u=Uniforms(view:matrix_identity_float4x4,projection:vp,settings:SIMD4(time,0,0,1))
-        e.setRenderPipelineState(shadowPipeline);e.setDepthStencilState(depth)
+        e.npSetRenderPipelineState(shadowPipeline);e.setDepthStencilState(depth)
         e.setCullMode(.none);e.setVertexBuffer(bodies.buffer,offset:mesh.byteRange.lowerBound,index:0)
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setVertexBuffer(instances,offset:offset,index:2)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:mesh.vertices,instanceCount:count)

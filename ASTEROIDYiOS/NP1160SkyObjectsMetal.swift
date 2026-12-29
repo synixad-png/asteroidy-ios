@@ -22,7 +22,7 @@ final class NP1160SkyObjectsMetal {
             let d=MTLRenderPipelineDescriptor();d.vertexFunction=l.makeFunction(name:vertex);d.fragmentFunction=l.makeFunction(name:fragment)
             d.colorAttachments[0].pixelFormat = blend ? format:.bgra8Unorm;d.depthAttachmentPixelFormat = .depth32Float
             if blend{let a=d.colorAttachments[0]!;a.isBlendingEnabled=true;a.sourceRGBBlendFactor = .one;a.destinationRGBBlendFactor = .oneMinusSourceAlpha;a.sourceAlphaBlendFactor = .one;a.destinationAlphaBlendFactor = .oneMinusSourceAlpha}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         skyBoreasPipeline=format == .bgra8Unorm ? nil:try NP1160StaticGLBMetal.makePipeline(device:device).0
         homePipeline=try pipeline("np1160SkyHomeVertex","np1160SkyHomeFragment",false)
@@ -78,7 +78,7 @@ final class NP1160SkyObjectsMetal {
                 _=boreas.encode(e,frame:sf,matrices:matrices,instances:nil,offset:0,count:1,variant:nil,shadow:shadow,environment:environment,skyMatrix:rotation*normalize,skyPipeline:skyBoreasPipeline)
             }else{
                 let mv=skyView*rotation*simd_float4x4(diagonal:SIMD4(100,100,100,1))
-                e.setRenderPipelineState(homePipeline);e.setDepthStencilState(solidDepth);e.setCullMode(.back);e.setFrontFacing(.counterClockwise)
+                e.npSetRenderPipelineState(homePipeline);e.setDepthStencilState(solidDepth);e.setCullMode(.back);e.setFrontFacing(.counterClockwise)
                 e.setVertexBuffer(home.vertices,offset:0,index:0);e.setFragmentTexture(home.base,index:0);e.setFragmentTexture(home.glow,index:1)
                 for material in 0...1{
                     var u=HomeUniforms(mvp:projection*mv,model:mv,sun:sun,settings:SIMD4(Float(material),1.8,0,0))
@@ -90,7 +90,7 @@ final class NP1160SkyObjectsMetal {
         }
     }
     func draw(_ e:MTLRenderCommandEncoder){
-        e.setCullMode(.none);e.setDepthStencilState(spriteDepth);e.setRenderPipelineState(spritePipeline)
+        e.setCullMode(.none);e.setDepthStencilState(spriteDepth);e.npSetRenderPipelineState(spritePipeline)
         for (r,t) in stamps{var rect=r;e.setVertexBytes(&rect,length:16,index:0);e.setFragmentTexture(t,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:6)}
     }
 }

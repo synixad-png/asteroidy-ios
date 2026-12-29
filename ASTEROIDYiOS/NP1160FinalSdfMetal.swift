@@ -16,7 +16,7 @@ final class NP1160FinalSdfMetal {
         d.fragmentFunction=lib.makeFunction(name:"np1160FinalSdfFragment")
         guard d.vertexFunction != nil,d.fragmentFunction != nil else{throw Failure.metal}
         d.colorAttachments[0].pixelFormat = .bgra8Unorm;d.depthAttachmentPixelFormat = .depth32Float
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
         guard let state=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal};depth=state
     }
@@ -36,7 +36,7 @@ final class NP1160FinalSdfMetal {
         var u=Uniforms(vp:vp,inverseVP:simd_inverse(vp),inverseView:simd_inverse(view),view:view)
         var lighting=lights
         e.setFragmentBytes(&lighting,length:MemoryLayout<NP1160TrophyBossLights>.stride,index:6)
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:0)
         e.setFragmentBuffer(frameBuffer,offset:0,index:1)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)

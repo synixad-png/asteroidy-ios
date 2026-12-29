@@ -20,13 +20,15 @@ final class NP1160OrbitMetal {
     private let lock=NSLock()
     private let palette:NP1160PaletteMetal
     private let bloom:NP1160FilmBloomMetal,composite:MTLRenderPipelineState
+    private let msaaTargets:NP1160MultisampleTargets
     private var orbitScene,orbitDepth:MTLTexture?
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,ship:Int32)throws{
         palette=try NP1160PaletteMetal(device:device)
+        msaaTargets=try NP1160MultisampleTargets(device:device)
         bloom=try NP1160FilmBloomMetal(device:device,format:.bgra8Unorm)
         let library=try device.makeDefaultLibrary(bundle:.main),cp=MTLRenderPipelineDescriptor()
         cp.vertexFunction=library.makeFunction(name:"np1160SolarQuad");cp.fragmentFunction=library.makeFunction(name:"np1160OrbitBloomComposite");cp.colorAttachments[0].pixelFormat = .bgra8Unorm
-        composite=try device.makeRenderPipelineState(descriptor:cp)
+        composite=try device.npMakeRenderPipelineState(descriptor:cp)
         self.driver=driver;self.queue=queue;self.device=device
         terrain=try NP1160HomeTerrainMetal.shared(device:device,queue:queue)
         sky=try NP1160FilmSkyMetal(device:device,queue:queue)
@@ -115,7 +117,9 @@ final class NP1160OrbitMetal {
             let shadow=NP1160HomeTerrainMetal.Shadow(map:neutralDepth,viewProjection:simd_float4x4(diagonal:SIMD4<Float>.zero))
             let settings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core),env=sky.environment(modernGalaxy:settings.modern)
             try skyObjects.prepare(command,frame:frame,view:matrices.view,focal:focal,cube:false,boreas:models[.boreas]!,shadow:shadow,environment:env)
-            guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal};defer{e.endEncoding()}
+            let msaaEnabled=try msaaTargets.configure(pass,requested:driver.core.settings(.choice,id:7)>0)
+            guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
+            try NP1160MSAA2.enter(e,enabled:msaaEnabled,abort:msaaTargets.abort,device:device);defer{NP1160MSAA2.exit();e.endEncoding()}
             sky.draw(e,view:matrices.view,focal:focal,time:frame.clock,height:height,source:settings);skyObjects.draw(e)
             sky.finishLegacy(e,view:matrices.view,focal:focal,height:height,source:settings)
             sky.disc.draw(e,view:matrices.view,focal:focal,sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z),clock:frame.clock,width:width,height:height)
@@ -136,11 +140,12 @@ final class NP1160OrbitMetal {
             exhaust.encode(e,matrices:matrices)
             _=try projectile.encode(e,core:driver.core,matrices:matrices,arena:arena)
         }
+        try NP1160MSAA2.check()
         if bloomOn{
             guard let scene=orbitScene else{throw Failure.metal}
             let bright=try bloom.encode(command,scene:scene,quality:quality,enabled:true,hdr:false)
             let out=MTLRenderPassDescriptor();out.colorAttachments[0].texture=drawable.texture;out.colorAttachments[0].loadAction = .dontCare;out.colorAttachments[0].storeAction = .store
-            guard let e=command.makeRenderCommandEncoder(descriptor:out)else{throw Failure.metal};e.setCullMode(.none);e.setRenderPipelineState(composite)
+            guard let e=command.makeRenderCommandEncoder(descriptor:out)else{throw Failure.metal};e.setCullMode(.none);e.npSetRenderPipelineState(composite)
             var finish=NP1160BloomFinish(lensSun:.zero,settings:SIMD4<Float>(0,bloomStrength,0,0));e.setFragmentBytes(&finish,length:MemoryLayout<NP1160BloomFinish>.stride,index:2);e.setFragmentTexture(scene,index:0);e.setFragmentTexture(bright,index:3);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
         }
         try palette.encode(command,drawable:drawable.texture,core:driver.core)

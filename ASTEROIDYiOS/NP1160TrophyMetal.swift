@@ -18,6 +18,7 @@ final class NP1160TrophyMetal{
     private struct Contact{var sizeLens,amountStyle:SIMD4<Float>}
     private struct Orb{var eye,right,up,forward,lensRadius,lightPos,lightRGB:SIMD4<Float>}
     private let device:MTLDevice,source:NP1160NativeTrophy,style:Int32
+    private let msaaTargets:NP1160MultisampleTargets
     private let parts:[Part],alloy:MTLTexture,core:MTLTexture,mirror:MTLTexture
     private let triPipe,pointPipe,trailPipe,trailTrianglePipe,orbPipe,contactPipe,fallbackPipe:MTLRenderPipelineState
     private let opaqueDepth,translucentDepth:MTLDepthStencilState
@@ -28,7 +29,7 @@ final class NP1160TrophyMetal{
     private(set) var destination:MTLTexture?
     private(set) var submitted=0
     init(device:MTLDevice,style:Int32)throws{
-        self.device=device;self.style=style
+        self.device=device;self.style=style;msaaTargets=try NP1160MultisampleTargets(device:device)
         let src=try NP1160NativeTrophy(style:style)
         source=src
         var built=[Part]()
@@ -82,7 +83,7 @@ final class NP1160TrophyMetal{
             d.colorAttachments[0].pixelFormat = .bgra8Unorm
             if useDepth{d.depthAttachmentPixelFormat = .depth32Float}
             if add{let a=d.colorAttachments[0]!;a.isBlendingEnabled=true;a.sourceRGBBlendFactor = .sourceAlpha;a.destinationRGBBlendFactor = .one}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         triPipe=try pipe("np1160TrophyVertex","np1160TrophyFragment",true,false)
         pointPipe=try pipe("np1160TrophyVertex","np1160TrophyPointFragment",true,false)
@@ -119,7 +120,7 @@ final class NP1160TrophyMetal{
             forward:Self.xyz(u.forward),right:Self.xyz(u.right),up:Self.xyz(u.up),
             lens:SIMD2(u.lensViewport.x,u.lensViewport.y),viewport:SIMD2(u.lensViewport.z,u.lensViewport.w),extra:extra,draw)
     }
-    private func renderRows(_ command:MTLCommandBuffer,rows:[Float],clock:Float,lens:SIMD2<Float>,width:Int,height:Int,linked:Bool,portalMask:Bool?=nil,backdrop:Float=0,callback:((MTLRenderCommandEncoder)throws->Void)?=nil)throws->MTLTexture{
+    private func renderRows(_ command:MTLCommandBuffer,rows:[Float],clock:Float,lens:SIMD2<Float>,width:Int,height:Int,linked:Bool,portalMask:Bool?=nil,backdrop:Float=0,antiAlias:Bool=false,callback:((MTLRenderCommandEncoder)throws->Void)?=nil)throws->MTLTexture{
         guard rows.count==38 else{throw Failure.source}
         try targets(width:width,height:height)
         guard let scene,let depth,let output else{throw Failure.metal}
@@ -127,7 +128,9 @@ final class NP1160TrophyMetal{
         pass.colorAttachments[0].texture=scene;pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].storeAction = .store;pass.colorAttachments[0].clearColor=MTLClearColor(red:0.012,green:0.02,blue:0.034,alpha:1)
         pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .store
+        let msaa=try msaaTargets.configure(pass,requested:antiAlias)
         guard let enc=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
+        try NP1160MSAA2.enter(enc,enabled:msaa,abort:msaaTargets.abort,device:device)
         enc.setCullMode(.none)
         let b=source.basis,p=source.entrance,mirrorEnabled=source.info[3]>0&&source.info[4]>0
         let outside=simd_dot(Self.xyz(Self.v(rows,0)-Self.v(p,0)),Self.xyz(Self.v(p,9)))<0
@@ -144,7 +147,7 @@ final class NP1160TrophyMetal{
         func drawMeshes(trail:Bool,extra:Float){
             enc.setDepthStencilState(trail ? translucentDepth:opaqueDepth)
             for part in parts{
-                enc.setRenderPipelineState(trail ? (part.point ? trailPipe:trailTrianglePipe):(part.point ? pointPipe:triPipe))
+                enc.npSetRenderPipelineState(trail ? (part.point ? trailPipe:trailTrianglePipe):(part.point ? pointPipe:triPipe))
                 u.settings1.w=part.hall ? 1:0;u.hasNeon.x=part.neon ? 1:0
                 for (i,b) in part.buffers.enumerated(){enc.setVertexBuffer(b,offset:0,index:i)}
                 enc.setVertexBytes(&u,length:MemoryLayout<U>.stride,index:5);enc.setFragmentBytes(&u,length:MemoryLayout<U>.stride,index:5)
@@ -162,8 +165,8 @@ final class NP1160TrophyMetal{
                 u.settings1.z=0.21*exp(-age/1.31);u.settings1.x=clock-age;u.settings1.y=8.25;drawMeshes(trail:true,extra:32*age)
             }
         }
-        do{try callback?(enc)}catch{enc.endEncoding();throw error}
-        enc.setRenderPipelineState(orbPipe);enc.setDepthStencilState(translucentDepth);enc.setCullMode(.none)
+        do{try callback?(enc)}catch{NP1160MSAA2.exit();enc.endEncoding();throw error}
+        enc.npSetRenderPipelineState(orbPipe);enc.setDepthStencilState(translucentDepth);enc.setCullMode(.none)
         for j in 0..<3{
             let k=12+8*j
             var o=Orb(eye:u.eye,right:u.right,up:u.up,forward:u.forward,lensRadius:SIMD4(lens.x,lens.y,rows[k+7],0),
@@ -171,11 +174,11 @@ final class NP1160TrophyMetal{
             enc.setVertexBytes(&o,length:MemoryLayout<Orb>.stride,index:0);enc.setFragmentBytes(&o,length:MemoryLayout<Orb>.stride,index:0)
             enc.drawPrimitives(type:.triangleStrip,vertexStart:0,vertexCount:4)
         }
-        enc.endEncoding()
+        NP1160MSAA2.exit();enc.endEncoding();try NP1160MSAA2.check()
         let post=MTLRenderPassDescriptor();post.colorAttachments[0].texture=output;post.colorAttachments[0].loadAction = .dontCare;post.colorAttachments[0].storeAction = .store
         guard let e=command.makeRenderCommandEncoder(descriptor:post)else{throw Failure.metal}
         var contact=Contact(sizeLens:SIMD4(Float(width),Float(height),lens.x,lens.y),amountStyle:SIMD4(0.75,Float(style),0,0))
-        e.setRenderPipelineState(contactPipe);e.setFragmentBytes(&contact,length:MemoryLayout<Contact>.stride,index:0)
+        e.npSetRenderPipelineState(contactPipe);e.setFragmentBytes(&contact,length:MemoryLayout<Contact>.stride,index:0)
         e.setFragmentTexture(scene,index:0);e.setFragmentTexture(depth,index:1);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
         return output
     }
@@ -192,11 +195,11 @@ final class NP1160TrophyMetal{
     func crossPortal(){flightHistory.cross()}
     var frozenOrbit:NP1160FrameMatrices?{lastOrbit}
     func transitRows(current:[Float])->[Float]{flightHistory.transitRows(current:current)}
-    func renderFlight(_ command:MTLCommandBuffer,flight:NP1160PortalFlightFrame,aspect:Float,width:Int,height:Int)throws->MTLTexture{
+    func renderFlight(_ command:MTLCommandBuffer,flight:NP1160PortalFlightFrame,aspect:Float,width:Int,height:Int,antiAlias:Bool=false)throws->MTLTexture{
         guard flight.side==2 else{throw Failure.source}
         destination=nil
         return try renderRows(command,rows:flight.linkedRoute,clock:0,
-          lens:NP1160FrameMatrices.adaptedLens(flight.orbitCamera.lens,aspect:aspect),width:width,height:height,linked:true)
+          lens:NP1160FrameMatrices.adaptedLens(flight.orbitCamera.lens,aspect:aspect),width:width,height:height,linked:true,antiAlias:antiAlias)
     }
     func prepareLinked(_ command:MTLCommandBuffer,portal:[Float],matrices:NP1160FrameMatrices,width:Int,height:Int,side:Int=0)throws{
         destination=nil
@@ -224,18 +227,18 @@ final class NP1160TrophyMetal{
         return try NP1160TrophyBossFrame(rows,style:style)
     }
     func renderSequence(_ command:MTLCommandBuffer,sequence:NP1160TrophySequenceFrame,frame:NPRenderFrame,pilot:SourceHomeVanguard431,
-                        shadow:NP1160HomeTerrainMetal.Shadow,arena:CarbonisFXStreamingBuffers568,aspect:Float,width:Int,height:Int,
+                        shadow:NP1160HomeTerrainMetal.Shadow,arena:CarbonisFXStreamingBuffers568,aspect:Float,width:Int,height:Int,antiAlias:Bool=false,
                         hallCallback:((MTLRenderCommandEncoder,NP1160FrameMatrices)throws->Void)?=nil)throws->MTLTexture{
         destination=nil
         let fit=MissionViewportFraming568.focals(aspect:aspect,sourceVerticalFocal:1/Float(tan(79*Double.pi/360)))
         let lens=SIMD2(fit.horizontal,fit.vertical),v=sequence.viewColumns,h=sequence.hullColumns
         let view=simd_float4x4(columns:(v[0],v[1],v[2],v[3])),model=simd_float4x4(columns:(h[0],h[1],h[2],h[3]))
         let matrices=NP1160FrameMatrices(view:view,projection:NP1160FrameMatrices.projection(lens:lens,near:0.09,far:750),pilot:model)
-        return try renderRows(command,rows:sequence.route,clock:sequence.worldTime,lens:lens,width:width,height:height,linked:false,portalMask:sequence.mask,backdrop:sequence.backdrop){e in
+        return try renderRows(command,rows:sequence.route,clock:sequence.worldTime,lens:lens,width:width,height:height,linked:false,portalMask:sequence.mask,backdrop:sequence.backdrop,antiAlias:antiAlias){e in
             if sequence.legacy{
                 guard let buffer=arena.upload(sequence.fallback,as:.trophyFallback)else{throw Failure.metal}
                 var vp=matrices.projection*matrices.view
-                e.setRenderPipelineState(self.fallbackPipe);e.setDepthStencilState(self.translucentDepth);e.setCullMode(.none)
+                e.npSetRenderPipelineState(self.fallbackPipe);e.setDepthStencilState(self.translucentDepth);e.setCullMode(.none)
                 e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&vp,length:64,index:1)
                 if sequence.points>0{e.drawPrimitives(type:.point,vertexStart:0,vertexCount:sequence.points)}
                 e.drawPrimitives(type:.triangle,vertexStart:sequence.points,vertexCount:sequence.triangles)

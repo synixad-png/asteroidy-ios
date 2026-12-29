@@ -34,7 +34,7 @@ final class NP1160EnemyExhaustMetal {
         d.colorAttachments[0].isBlendingEnabled=true
         d.colorAttachments[0].sourceRGBBlendFactor = .one
         d.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
-        return try device.makeRenderPipelineState(descriptor:d)
+        return try device.npMakeRenderPipelineState(descriptor:d)
         }
         pipeline=try make(false);reflectedPipeline=reflection ? try make(true):nil
         let stencil=MTLDepthStencilDescriptor()
@@ -219,8 +219,8 @@ final class NP1160EnemyExhaustMetal {
         guard let buffer,let range=ranges[pane],!range.isEmpty else{return 0}
         var projection=matrices.projection
         if let reflectedDepth,let reflectedPipeline{
-            e.setRenderPipelineState(reflectedPipeline);e.setDepthStencilState(reflectedDepth)
-        }else{e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth)}
+            e.npSetRenderPipelineState(reflectedPipeline);e.setDepthStencilState(reflectedDepth)
+        }else{e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth)}
         e.setCullMode(.none)
         let offset=range.lowerBound*MemoryLayout<Jet>.stride
         e.setVertexBuffer(buffer,offset:offset,index:0)

@@ -36,7 +36,7 @@ final class SourceHomeShots292 {
         descriptor.colorAttachments[0].destinationRGBBlendFactor = .one
         descriptor.colorAttachments[0].sourceAlphaBlendFactor = .one
         descriptor.colorAttachments[0].destinationAlphaBlendFactor = .one
-        pipeline=try device.makeRenderPipelineState(descriptor:descriptor)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:descriptor)
         let discs=MTLRenderPipelineDescriptor()
         discs.vertexFunction=vertex
         discs.fragmentFunction=fragment
@@ -49,7 +49,7 @@ final class SourceHomeShots292 {
         discs.colorAttachments[0].destinationRGBBlendFactor = .one
         discs.colorAttachments[0].sourceAlphaBlendFactor = .one
         discs.colorAttachments[0].destinationAlphaBlendFactor = .one
-        discPipeline=try device.makeRenderPipelineState(descriptor:discs)
+        discPipeline=try device.npMakeRenderPipelineState(descriptor:discs)
         let ds=MTLDepthStencilDescriptor()
         ds.depthCompareFunction = .lessEqual
         ds.isDepthWriteEnabled=false
@@ -99,7 +99,7 @@ final class SourceHomeShots292 {
         }
         command.addCompletedHandler { [slots = self.slots] _ in slots.signal() }
         var matrix=mvp
-        encoder.setRenderPipelineState(pipeline)
+        encoder.npSetRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depth)
         encoder.setCullMode(.none)
         encoder.setVertexBuffer(buffer,offset:0,index:0)
@@ -111,7 +111,7 @@ final class SourceHomeShots292 {
         }
         let all=scratch.count/PC602HomeShotGeometry292.floatsPerVertex
         if all>ribbonVertices {
-            encoder.setRenderPipelineState(discPipeline)
+            encoder.npSetRenderPipelineState(discPipeline)
             encoder.drawPrimitives(type:.triangle,
                 vertexStart:ribbonVertices,vertexCount:all-ribbonVertices)
         }

@@ -65,7 +65,7 @@ final class NP1160BossGalleryMetal {
             d.colorAttachments[0].pixelFormat = reflection || hall ? .bgra8Unorm:NP1160SceneFormat.main(level)
             d.depthAttachmentPixelFormat = reflection ? .depth32Float_stencil8:.depth32Float
             if reflection{d.stencilAttachmentPixelFormat = .depth32Float_stencil8}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         color=try pipeline(false);reflected=try pipeline(true);trophy=level<=4 ? try pipeline(false,true):color
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
@@ -111,7 +111,7 @@ final class NP1160BossGalleryMetal {
                        settings:SIMD4(Float(count),frame.level>=9 && frame.level<=12 ? 0.48:0.36,0,0))
         var lighting=lights
         if lighting.enabled.x>0{u.sun=SIMD4(-0.38,0.62,1,0);u.settings.y=0}
-        e.setRenderPipelineState(lighting.enabled.x>0 ? trophy:(reflectedDepth==nil ? color:reflected))
+        e.npSetRenderPipelineState(lighting.enabled.x>0 ? trophy:(reflectedDepth==nil ? color:reflected))
         e.setFragmentBytes(&lighting,length:MemoryLayout<NP1160TrophyBossLights>.stride,index:6)
         e.setDepthStencilState(reflectedDepth ?? depth)
         e.setFrontFacing(reflectedDepth==nil ? .counterClockwise:.clockwise)

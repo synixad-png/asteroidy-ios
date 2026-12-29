@@ -24,7 +24,7 @@ final class NP1160OrbitBeltMetal {
         let l=try device.makeDefaultLibrary(bundle:.main)
         let d=MTLRenderPipelineDescriptor();d.vertexFunction=l.makeFunction(name:"pc602Belt51Vertex");d.fragmentFunction=l.makeFunction(name:"pc602Belt51Fragment")
         d.colorAttachments[0].pixelFormat = .bgra8Unorm;d.depthAttachmentPixelFormat = .depth32Float
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
         guard let depth=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal};self.depth=depth
     }
@@ -32,7 +32,7 @@ final class NP1160OrbitBeltMetal {
         let model=simd_float4x4(diagonal:SIMD4<Float>(3.2,3.2,3.2,1))
         let mv=matrices.view*model
         var u=Uniforms(mvp:matrices.projection*mv,modelView:mv,sourceLightEye:matrices.view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0))
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(mesh,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         let lx=1/matrices.projection.columns.0.x,ly=1/matrices.projection.columns.1.y
         for stone in stones{

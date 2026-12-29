@@ -134,7 +134,7 @@ final class SourceHomeVanguard431 {
         descriptor.colorAttachments[0].pixelFormat = nativeFormat
         descriptor.depthAttachmentPixelFormat = .depth32Float
         descriptor.colorAttachments[0].isBlendingEnabled=false
-        pipeline=try device.makeRenderPipelineState(descriptor:descriptor)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:descriptor)
         guard let plasmaVertex=library.makeFunction(
                 name:"pc602HomePlasmaVertex491"),
               let plasmaFragment=library.makeFunction(
@@ -150,7 +150,7 @@ final class SourceHomeVanguard431 {
         exhaust.colorAttachments[0].destinationRGBBlendFactor = .one
         exhaust.colorAttachments[0].sourceAlphaBlendFactor = .one
         exhaust.colorAttachments[0].destinationAlphaBlendFactor = .one
-        plasmaPipeline=try device.makeRenderPipelineState(descriptor:exhaust)
+        plasmaPipeline=try device.npMakeRenderPipelineState(descriptor:exhaust)
         let noWrite=MTLDepthStencilDescriptor()
         noWrite.depthCompareFunction = .lessEqual
         noWrite.isDepthWriteEnabled=false
@@ -171,22 +171,22 @@ final class SourceHomeVanguard431 {
                 let p=MTLRenderPipelineDescriptor();p.vertexFunction=vert;p.fragmentFunction=library.makeFunction(name:"np1160PortalCraftFragment")
                 p.colorAttachments[0].pixelFormat=format;p.depthAttachmentPixelFormat=reflected ? .depth32Float_stencil8:.depth32Float
                 if reflected{p.stencilAttachmentPixelFormat = .depth32Float_stencil8}
-                return try device.makeRenderPipelineState(descriptor:p)
+                return try device.npMakeRenderPipelineState(descriptor:p)
             }
             let startup=MTLRenderPipelineDescriptor()
             startup.vertexFunction=library.makeFunction(name:"np1160StartupCraftVertex");startup.fragmentFunction=library.makeFunction(name:"np1160StartupCraftFragment")
             startup.colorAttachments[0].pixelFormat = nativeFormat;startup.depthAttachmentPixelFormat = .depth32Float
-            startupHull=try device.makeRenderPipelineState(descriptor:startup)
+            startupHull=try device.npMakeRenderPipelineState(descriptor:startup)
             let nativePortal=try portal(nativeFormat,false);portalHull=nativePortal
             portalTunnelHull=nativeFormat == .bgra8Unorm ? nativePortal:try portal(.bgra8Unorm,false)
             if nativeFormat == .bgra8Unorm{tunnelPlasma=plasmaPipeline}
-            else{exhaust.colorAttachments[0].pixelFormat = .bgra8Unorm;tunnelPlasma=try device.makeRenderPipelineState(descriptor:exhaust)}
+            else{exhaust.colorAttachments[0].pixelFormat = .bgra8Unorm;tunnelPlasma=try device.npMakeRenderPipelineState(descriptor:exhaust)}
             if nativeReflection{
                 portalMirrorHull=try portal(.bgra8Unorm,true)
                 exhaust.colorAttachments[0].pixelFormat = .bgra8Unorm
                 exhaust.depthAttachmentPixelFormat = .depth32Float_stencil8
                 exhaust.stencilAttachmentPixelFormat = .depth32Float_stencil8
-                reflectedPlasma=try device.makeRenderPipelineState(descriptor:exhaust)
+                reflectedPlasma=try device.npMakeRenderPipelineState(descriptor:exhaust)
             }
         }
         #endif
@@ -267,7 +267,7 @@ final class SourceHomeVanguard431 {
         var style=PortalCraftU(shadowModel:shadow.viewProjection*matrices.pilot,
             centerRadius:SIMD4(center.x,center.y,center.z,frame.shell_radius-15),
             settings:SIMD4(tunnel ? 0:1,tunnel ? 0:1,reflectedDepth==nil ? 0.36:0.48,hit ? 1:0))
-        e.setRenderPipelineState(pipe);e.setDepthStencilState(reflectedDepth ?? depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipe);e.setDepthStencilState(reflectedDepth ?? depth);e.setCullMode(.none)
         e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&geometry,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentBytes(&style,length:MemoryLayout<PortalCraftU>.stride,index:2)
         searchlights.bind(e);e.setFragmentTexture(texture,index:0);e.setFragmentTexture(shadow.map,index:1)
@@ -282,7 +282,7 @@ final class SourceHomeVanguard431 {
         var warmEngine=engine0;warmEngine.w=1
         var u=PlasmaUniforms491(mvp:matrices.projection*matrices.view*matrices.pilot,engine0:warmEngine,engine1:engine1,
             timePowerSideSize:SIMD4(time,boost ? 1.3:1,0,1.06))
-        e.setRenderPipelineState(tunnelPlasma);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(tunnelPlasma);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
         e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
     }
@@ -292,12 +292,12 @@ final class SourceHomeVanguard431 {
                             light:SIMD4<Float>,time:Float,power:Float)throws{
         guard let startupHull,let tunnelPlasma else{throw SourceError.metal}
         var geometry=Uniforms(mvp:projection*model,model:model,eyeView:matrix_identity_float4x4),key=light
-        e.setRenderPipelineState(startupHull);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(startupHull);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&geometry,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setVertexBytes(&key,length:16,index:2);e.setFragmentTexture(texture,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count)
         var warmEngine=engine0;warmEngine.w=1
         var u=PlasmaUniforms491(mvp:projection*model,engine0:warmEngine,engine1:engine1,timePowerSideSize:SIMD4(time,power,0,1.06))
-        e.setRenderPipelineState(tunnelPlasma);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(tunnelPlasma);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
         e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
     }
     /// Solar Flare uses the existing original craft geometry/material and 3D
@@ -307,12 +307,12 @@ final class SourceHomeVanguard431 {
                            light:SIMD4<Float>,time:Float,power:Float)throws{
         guard let startupHull else{throw SourceError.metal}
         var geometry=Uniforms(mvp:projection*model,model:model,eyeView:matrix_identity_float4x4),key=light
-        e.setRenderPipelineState(startupHull);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(startupHull);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&geometry,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setVertexBytes(&key,length:16,index:2);e.setFragmentTexture(texture,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count)
         if power>0{
             var u=PlasmaUniforms491(mvp:projection*model,engine0:engine0,engine1:engine1,timePowerSideSize:SIMD4(time,power,0,-1.06))
-            e.setRenderPipelineState(plasmaPipeline);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
+            e.npSetRenderPipelineState(plasmaPipeline);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
             e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
         }
     }
@@ -320,14 +320,14 @@ final class SourceHomeVanguard431 {
         guard let pipeline:MTLRenderPipelineState=reflectedDepth==nil ? plasmaPipeline:reflectedPlasma else{return}
         var u=PlasmaUniforms491(mvp:matrices.projection*matrices.view*matrices.pilot,engine0:engine0,engine1:engine1,
             timePowerSideSize:SIMD4(frame.clock,frame.pilot_flame_power,0,-1.06))
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(reflectedDepth ?? plasmaDepth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(reflectedDepth ?? plasmaDepth);e.setCullMode(.none)
         e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
     }
     func encodeDepth(_ e:MTLRenderCommandEncoder,pipeline:MTLRenderPipelineState,
                      vp:simd_float4x4,instance:MTLBuffer,offset:Int) {
         var uniforms=(vp,matrix_identity_float4x4)
-        e.setRenderPipelineState(pipeline)
+        e.npSetRenderPipelineState(pipeline)
         e.setVertexBuffer(buffer,offset:0,index:0)
         e.setVertexBytes(&uniforms,length:MemoryLayout.size(ofValue:uniforms),index:1)
         e.setVertexBuffer(instance,offset:offset,index:2)
@@ -339,7 +339,7 @@ final class SourceHomeVanguard431 {
                         time:Float,power:Float,sideThrust:Float) {
         var data=Uniforms(mvp:projection*view*model,model:model,
                           eyeView:view)
-        encoder.setRenderPipelineState(pipeline)
+        encoder.npSetRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depth)
         encoder.setCullMode(.none)
         encoder.setVertexBuffer(buffer,offset:0,index:0)
@@ -358,7 +358,7 @@ final class SourceHomeVanguard431 {
             mvp:projection*view*model,
             engine0:engine0,engine1:engine1,
             timePowerSideSize:SIMD4(time,power,sideThrust,1.06))
-        encoder.setRenderPipelineState(plasmaPipeline)
+        encoder.npSetRenderPipelineState(plasmaPipeline)
         encoder.setDepthStencilState(plasmaDepth)
         encoder.setVertexBytes(&plasma,
             length:MemoryLayout<PlasmaUniforms491>.stride,index:0)

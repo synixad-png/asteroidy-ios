@@ -151,7 +151,7 @@ final class CarbonisExplosion524Renderer {
         desc.colorAttachments[0].sourceAlphaBlendFactor = .sourceAlpha
         desc.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
         desc.depthAttachmentPixelFormat = .depth32Float
-        pipeline=try device.makeRenderPipelineState(descriptor:desc)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:desc)
 #if NP1160_NATIVE_CORE
         let shard=MTLRenderPipelineDescriptor()
         shard.vertexFunction=library.makeFunction(name:"np1160ProjectileVertex")
@@ -162,7 +162,7 @@ final class CarbonisExplosion524Renderer {
         shard.colorAttachments[0].isBlendingEnabled=true
         shard.colorAttachments[0].sourceRGBBlendFactor = .one
         shard.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
-        nativeShardPipeline=try device.makeRenderPipelineState(descriptor:shard)
+        nativeShardPipeline=try device.npMakeRenderPipelineState(descriptor:shard)
 #endif
 
         // Xcode 16.4: MTLTextureDescriptor provides texture2DDescriptor,
@@ -224,7 +224,7 @@ final class CarbonisExplosion524Renderer {
         let visibilityFrame=aspect.map { _ in
             SphereCameraView556(camera:camera)
         }
-        encoder.setRenderPipelineState(pipeline)
+        encoder.npSetRenderPipelineState(pipeline)
         encoder.setDepthStencilState(noDepthWrite)
         encoder.setCullMode(.none)
         encoder.setFragmentTexture(noise,index:0)
@@ -294,12 +294,12 @@ final class CarbonisExplosion524Renderer {
         try core.withExplosionMesh{a in
             if a.isEmpty{return 0}
             guard a.allSatisfy({$0.isFinite}),let stream=arena.upload(a,as:.explosionRows) else{throw NP1160ProjectileMetal.Failure.metal}
-            encoder.setRenderPipelineState(pipeline)
+            encoder.npSetRenderPipelineState(pipeline)
             encoder.setDepthStencilState(noDepthWrite);encoder.setCullMode(.none)
             encoder.setFragmentTexture(noise,index:0)
             encoder.setVertexBuffer(discVertexBuffer,offset:0,index:0)
             for k in stride(from:0,to:a.count,by:1702){
-                encoder.setRenderPipelineState(pipeline)
+                encoder.npSetRenderPipelineState(pipeline)
                 encoder.setVertexBuffer(discVertexBuffer,offset:0,index:0)
                 var params=Parameters(mvp:vp,centerExtent:SIMD4(a[k],a[k+1],a[k+2],a[k+3]),
                     right:SIMD4(a[k+4],a[k+5],a[k+6],a[k+7]),
@@ -315,7 +315,7 @@ final class CarbonisExplosion524Renderer {
                 guard shardCount>=0,shardCount<=210,shardCount%3==0 else{throw NP1160ProjectileMetal.Failure.metal}
                 if shardCount>0{
                     var transform=vp
-                    encoder.setRenderPipelineState(nativeShardPipeline)
+                    encoder.npSetRenderPipelineState(nativeShardPipeline)
                     encoder.setVertexBuffer(stream,offset:(k+232)*4,index:0)
                     encoder.setVertexBytes(&transform,length:64,index:1)
                     encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:shardCount)

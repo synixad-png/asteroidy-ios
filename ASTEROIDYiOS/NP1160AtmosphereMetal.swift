@@ -43,7 +43,7 @@ final class NP1160AtmosphereMetal{
         desc.colorAttachments[0].pixelFormat = format ?? NP1160SceneFormat.main(mission);desc.depthAttachmentPixelFormat = .depth32Float
         desc.colorAttachments[0].isBlendingEnabled=true;desc.colorAttachments[0].sourceRGBBlendFactor = .one;desc.colorAttachments[0].destinationRGBBlendFactor = .one
         desc.colorAttachments[0].sourceAlphaBlendFactor = .one;desc.colorAttachments[0].destinationAlphaBlendFactor = .one
-        pipeline=try device.makeRenderPipelineState(descriptor:desc)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:desc)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=false
         guard let depth=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal};self.depth=depth
     }
@@ -58,7 +58,7 @@ final class NP1160AtmosphereMetal{
         let sun=filmModel == nil ? SIMD3(frame.sun_x,frame.sun_y,frame.sun_z):simd_normalize(SIMD3(localSun.x,localSun.y,localSun.z))
         var u=Uniforms(vp:matrices.projection*matrices.view*model,eyeTime:SIMD4(local.x,local.y,local.z,frame.clock),sun:SIMD4(sun.x,sun.y,sun.z,0),
             shape:shape,tint:tint,key:SIMD4(1,0.93,0.83,1),bounds:bounds)
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(proxy,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentTexture(relief,index:0)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:64*128*6)

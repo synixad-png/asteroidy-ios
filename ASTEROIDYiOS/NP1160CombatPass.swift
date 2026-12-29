@@ -25,6 +25,7 @@ final class NP1160CombatPass {
     private let skyObjects:NP1160SkyObjectsMetal
     private let filmSky:NP1160FilmSkyMetal
     private let solarPost:NP1160SolarPostMetal
+    private let msaaTargets:NP1160MultisampleTargets
     private let palette:NP1160PaletteMetal
     private let atmosphere:NP1160AtmosphereMetal?
     private let vortex:NP1160VortexMetal?
@@ -86,6 +87,7 @@ final class NP1160CombatPass {
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,
          input:@escaping()->NPFrameInput,status:@escaping(String)->Void)throws {
         palette=try NP1160PaletteMetal(device:device)
+        msaaTargets=try NP1160MultisampleTargets(device:device)
         self.device=device;self.queue=queue;self.driver=driver;self.input=input;self.status=status
         let state=try driver.core.gameState()
         guard (1...25).contains(state.level) else{throw Failure.unsupportedMission(state.level)}
@@ -372,6 +374,7 @@ final class NP1160CombatPass {
                 try driver.present{snapshot,actors in
                     var frame=snapshot
                     let enemyVisualScale=Float(try driver.core.settings(.raw,id:142))*0.01
+                    let antiAlias=try driver.core.settings(.choice,id:7)>0
                     guard frame.level==mission else{throw Failure.unsupportedMission(frame.level)}
                     let materialSettings=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
                     for model in models.values{model.sourceMaterial=materialSettings}
@@ -394,7 +397,7 @@ final class NP1160CombatPass {
                               let tunnel=try world.sample(core:driver.core,phase:driver.core.presentedPhase)else{throw Failure.metal}
                         let shadow=NP1160HomeTerrainMetal.Shadow(map:solarDepth.map,viewProjection:matrix_identity_float4x4)
                         let environment=filmSky.environment()
-                        let scene=try world.render(command,frame:tunnel,arena:arena,width:Int(view.drawableSize.width),height:Int(view.drawableSize.height)){e,m in
+                        let scene=try world.render(command,frame:tunnel,arena:arena,width:Int(view.drawableSize.width),height:Int(view.drawableSize.height),antiAlias:antiAlias){e,m in
                             try objects.encode(e,frame:tunnel,renderFrame:frame,matrices:m,arena:arena,shadow:shadow,environment:environment)
                         }
                         try portalShaft.presentTunnel(command,source:scene,drawable:drawable.texture,rows:[],frozen:nil,aspect:aspect)
@@ -411,7 +414,7 @@ final class NP1160CombatPass {
                     // run the orbital world, sun, dust or tone-map it again.
                     if let flight,flight.side==2,let trophyWorld,let portalShaft{
                         trophyWorld.crossPortal()
-                        let scene=try trophyWorld.renderFlight(command,flight:flight,aspect:aspect,width:width,height:height)
+                        let scene=try trophyWorld.renderFlight(command,flight:flight,aspect:aspect,width:width,height:height,antiAlias:antiAlias)
                         try portalShaft.presentTunnel(command,source:scene,drawable:drawable.texture,
                             rows:trophyWorld.transitRows(current:portalRows),frozen:trophyWorld.frozenOrbit,aspect:aspect)
                         return
@@ -429,7 +432,7 @@ final class NP1160CombatPass {
                         }
                         let lights=NP1160TrophyBossLights(sequence:sequence)
                         let scene=try trophyWorld.renderSequence(command,sequence:sequence,frame:frame,pilot:pilot,
-                            shadow:inactiveShadow,arena:arena,aspect:aspect,width:width,height:height){e,m in
+                            shadow:inactiveShadow,arena:arena,aspect:aspect,width:width,height:height,antiAlias:antiAlias){e,m in
                             guard let boss else{return}
                             self.galleryBoss?.encode(e,frame:frame,matrices:m,shadow:inactiveShadow,lights:lights)
                             self.astralBoss?.encode(e,matrices:m,lights:lights)
@@ -610,9 +613,11 @@ final class NP1160CombatPass {
                         environment=filmSky.environment(objects:atlas,modernGalaxy:skySettings.modern)
                     }
                     let pass=try solarPost.scenePass(width:width,height:height)
+                    let msaaEnabled=try msaaTargets.configure(pass,requested:antiAlias)
                     guard let encoder=command.makeRenderCommandEncoder(descriptor:pass) else{throw Failure.metal}
                     do {
-                    defer{encoder.endEncoding()}
+                    try NP1160MSAA2.enter(encoder,enabled:msaaEnabled,abort:msaaTargets.abort,device:device)
+                    defer{NP1160MSAA2.exit();encoder.endEncoding()}
                     filmSky.draw(encoder,view:matrices.view,
                         focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),
                         time:weatherFrame.clock,height:Float(view.drawableSize.height),source:skySettings)
@@ -773,6 +778,7 @@ final class NP1160CombatPass {
                         sendStatus("NP1160 diagnostic M\(frame.level) | \(drawn) submitted actors | \(missing) outside static pass | \(shotVertices/3) shot triangles | \(nozzles) jets")
                     }
                     }
+                    try NP1160MSAA2.check()
                     try solarPost.encode(command,drawable:drawable.texture,frame:frame,matrices:matrices,shadow:shadow,core:driver.core,arena:arena,allowGas:!approach,portalWarp:{scene,depth in
                         if let portalShaft=self.portalShaft,let trophyWorld=self.trophyWorld{
                             try portalShaft.warp(command,rows:portalRows,matrices:matrices,scene:scene,sceneDepth:depth,trophy:trophyWorld,approach:approach)

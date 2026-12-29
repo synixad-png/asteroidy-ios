@@ -326,7 +326,7 @@ final class NP1160StaticGLBMetal {
             desc.colorAttachments[0].destinationRGBBlendFactor = .one
             desc.colorAttachments[0].writeMask = [.red,.green,.blue]
         }
-        let state=try device.makeRenderPipelineState(descriptor:desc)
+        let state=try device.npMakeRenderPipelineState(descriptor:desc)
         let d=MTLDepthStencilDescriptor();d.depthCompareFunction = .lessEqual;d.isDepthWriteEnabled = !additiveTrail
         guard let depth=device.makeDepthStencilState(descriptor:d) else{throw Failure.metal}
         return(state,depth)
@@ -334,7 +334,7 @@ final class NP1160StaticGLBMetal {
     func encodeDepth(_ encoder:MTLRenderCommandEncoder,pipeline:MTLRenderPipelineState,
                      vp:simd_float4x4,instances:MTLBuffer,offset:Int,count:Int,variant:Int) {
         guard count>0 else{return}
-        encoder.setRenderPipelineState(pipeline)
+        encoder.npSetRenderPipelineState(pipeline)
         encoder.setVertexBuffer(instances,offset:offset,index:2)
         for draw in draws where draw.node==variant {
             let p=draw.primitive
@@ -358,8 +358,8 @@ final class NP1160StaticGLBMetal {
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder);searchlights.bind(encoder)
         if ghostMatrix != nil{
             guard let morphTrailPass else{return 0}
-            encoder.setRenderPipelineState(morphTrailPass.0);encoder.setDepthStencilState(morphTrailPass.1)
-        }else{encoder.setRenderPipelineState(reflected?.0 ?? skyPipeline ?? pipeline);encoder.setDepthStencilState(reflected?.1 ?? depth)}
+            encoder.npSetRenderPipelineState(morphTrailPass.0);encoder.setDepthStencilState(morphTrailPass.1)
+        }else{encoder.npSetRenderPipelineState(reflected?.0 ?? skyPipeline ?? pipeline);encoder.setDepthStencilState(reflected?.1 ?? depth)}
         if var skyMatrix{encoder.setVertexBytes(&skyMatrix,length:64,index:2)}else if var filmMatrix{encoder.setVertexBytes(&filmMatrix,length:64,index:2)}else if var atlasMatrix{encoder.setVertexBytes(&atlasMatrix,length:64,index:2)}else if let instances{encoder.setVertexBuffer(instances,offset:offset,index:2)}else{return 0}
         let sun=matrices.view*SIMD4<Float>(frame.sun_x,frame.sun_y,frame.sun_z,0)
         let film = filmMatrix != nil || filmInstances

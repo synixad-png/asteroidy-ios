@@ -37,14 +37,14 @@ final class NP1160LegacySkyMetal {
         func pipeline(_ vertex:String,_ fragment:String)throws->MTLRenderPipelineState{
             let p=MTLRenderPipelineDescriptor();p.vertexFunction=library.makeFunction(name:vertex);p.fragmentFunction=library.makeFunction(name:fragment);p.depthAttachmentPixelFormat = .depth32Float
             try SourceSkyPremultipliedBlend.configure(p);p.colorAttachments[0].pixelFormat=format
-            return try device.makeRenderPipelineState(descriptor:p)
+            return try device.npMakeRenderPipelineState(descriptor:p)
         }
         cloudPipeline=try pipeline("nebulaOverlayVertex","nebulaOverlayFragment");starPipeline=try pipeline("skyPointVertex","skyPointFragment")
         let d=MTLDepthStencilDescriptor();d.depthCompareFunction = .always;d.isDepthWriteEnabled=false
         guard let ds=device.makeDepthStencilState(descriptor:d)else{throw Failure.metal};depth=ds
     }
     func clouds(_ e:MTLRenderCommandEncoder,view:simd_float4x4,focal:SIMD2<Float>,near:Bool){
-        e.setCullMode(.none);e.setDepthStencilState(depth);e.setRenderPipelineState(cloudPipeline)
+        e.setCullMode(.none);e.setDepthStencilState(depth);e.npSetRenderPipelineState(cloudPipeline)
         var u=(SIMD4(view.columns.0.x,view.columns.1.x,view.columns.2.x,0),SIMD4(view.columns.0.y,view.columns.1.y,view.columns.2.y,0),SIMD4(view.columns.0.z,view.columns.1.z,view.columns.2.z,0),SIMD4<Float>(focal.x/720,-focal.y/720,focal.y<0 ? 0.5:1,0))
         e.setVertexBuffer(assets.cloud,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout.size(ofValue:u),index:1);e.setFragmentTexture(assets.nebula,index:0)
         e.drawPrimitives(type:.triangle,vertexStart:near ? 24*6:0,vertexCount:near ? 12*6:24*6)
@@ -54,7 +54,7 @@ final class NP1160LegacySkyMetal {
         var rotation=view;rotation.columns.3=SIMD4<Float>(0,0,0,1)
         let projection=simd_float4x4(columns:(SIMD4(focal.x,0,0,0),SIMD4(0,focal.y,0,0),SIMD4(0,0,-0.5,-1),SIMD4<Float>.zero))
         var u=StarUniforms(mvp:projection*rotation,model:matrix_identity_float4x4,lighting:SIMD4(SphereSky207.drawableScale(height:height)*(focal.y<0 ? 0.5:1),0,0,0))
-        e.setCullMode(.none);e.setDepthStencilState(depth);e.setRenderPipelineState(starPipeline);e.setVertexBuffer(glow ? assets.stars:assets.cores,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<StarUniforms>.stride,index:1);e.setFragmentTexture(assets.halo,index:0)
+        e.setCullMode(.none);e.setDepthStencilState(depth);e.npSetRenderPipelineState(starPipeline);e.setVertexBuffer(glow ? assets.stars:assets.cores,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<StarUniforms>.stride,index:1);e.setFragmentTexture(assets.halo,index:0)
         e.drawPrimitives(type:.point,vertexStart:0,vertexCount:glow ? assets.starsCount:assets.coresCount)
     }
 }

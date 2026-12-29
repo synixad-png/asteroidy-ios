@@ -30,7 +30,7 @@ final class NP1160OrbitMarkersMetal {
         }
         guard let buffer=arena.upload(vertices,as:.orbitBeaconLines)else{throw NP1160ProjectileMetal.Failure.metal}
         var vp=matrices.projection*matrices.view
-        e.setRenderPipelineState(projectile.pipeline);e.setDepthStencilState(projectile.depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(projectile.pipeline);e.setDepthStencilState(projectile.depth);e.setCullMode(.none)
         e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&vp,length:64,index:1)
         e.drawPrimitives(type:.line,vertexStart:0,vertexCount:vertices.count/7)
     }

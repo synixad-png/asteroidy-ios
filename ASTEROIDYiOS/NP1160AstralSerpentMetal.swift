@@ -26,13 +26,13 @@ final class NP1160AstralSerpentMetal {
         d.fragmentFunction=l.makeFunction(name:"np1160AstralSerpentFragment")
         guard d.vertexFunction != nil,d.fragmentFunction != nil else{throw Failure.metal}
         d.depthAttachmentPixelFormat = .depth32Float;d.colorAttachments[0].pixelFormat = .bgra8Unorm
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
         guard let state=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal};depth=state
     }
     func encode(_ e:MTLRenderCommandEncoder,matrices:NP1160FrameMatrices,root:simd_float4x4,nodes:ArraySlice<Float>){
         guard nodes.count==20*17 else{return}
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(mesh,offset:0,index:0)
         let vp=matrices.projection*matrices.view*root
         for (i,range) in ranges.enumerated(){

@@ -1,5 +1,6 @@
 #if NP1160_NATIVE_CORE
 import SwiftUI
+import Metal
 import UIKit
 import GameController
 
@@ -138,7 +139,9 @@ struct NP1160SettingsMenu:View{
     private func refresh()throws{
         lang=Int(try core.settings(.choice,id:195))
         for cat in categories{for r in cat.rows{
-            let n=Int(try core.settings(.count,id:Int32(r.id)));counts[r.id]=n
+            var n=Int(try core.settings(.count,id:Int32(r.id)))
+            if r.id==7, MTLCreateSystemDefaultDevice().map({NP1160MSAA2.supported($0)}) != true{n=0}
+            counts[r.id]=n
             if n>0{values[r.id]=Int(try core.settings(.choice,id:Int32(r.id)));if (85...89).contains(r.id){rawPercent[r.id]=Int(try core.settings(.raw,id:Int32(r.id)))}}
         }}
         try applyVolumes()

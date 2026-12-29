@@ -32,7 +32,7 @@ final class NP1160AstralMetal {
         d.fragmentFunction=lib.makeFunction(name:"np1160AstralFragment")
         guard d.vertexFunction != nil,d.fragmentFunction != nil else{throw Failure.metal}
         d.colorAttachments[0].pixelFormat = .bgra8Unorm;d.depthAttachmentPixelFormat = .depth32Float
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=true
         guard let state=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal};depth=state
     }
@@ -54,7 +54,7 @@ final class NP1160AstralMetal {
     func encode(_ e:MTLRenderCommandEncoder,matrices:NP1160FrameMatrices,lights:NP1160TrophyBossLights=NP1160TrophyBossLights()){
         guard let frameBuffer,!draws.isEmpty else{return}
         var vp=matrices.projection*matrices.view,view=matrices.view,lighting=lights
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBytes(&view,length:64,index:4);e.setFragmentBytes(&lighting,length:MemoryLayout<NP1160TrophyBossLights>.stride,index:6)
         e.setVertexBytes(&vp,length:64,index:1);e.setVertexBuffer(frameBuffer,offset:0,index:2)
         for draw in draws{

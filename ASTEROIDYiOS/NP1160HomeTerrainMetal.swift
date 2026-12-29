@@ -63,8 +63,8 @@ final class NP1160HomeTerrainMetal {
         desc.vertexFunction=v;desc.fragmentFunction=f
         desc.colorAttachments[0].pixelFormat = .rgba16Float
         desc.depthAttachmentPixelFormat = .depth32Float
-        pipeline=try device.makeRenderPipelineState(descriptor:desc)
-        desc.colorAttachments[0].pixelFormat = .bgra8Unorm;atlasPipeline=try device.makeRenderPipelineState(descriptor:desc)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:desc)
+        desc.colorAttachments[0].pixelFormat = .bgra8Unorm;atlasPipeline=try device.npMakeRenderPipelineState(descriptor:desc)
         let d=MTLDepthStencilDescriptor();d.depthCompareFunction = .lessEqual;d.isDepthWriteEnabled=true
         guard let ds=device.makeDepthStencilState(descriptor:d) else {throw Failure.metal}
         depth=ds
@@ -95,7 +95,7 @@ final class NP1160HomeTerrainMetal {
         bakeDesc.vertexFunction=bakeV;bakeDesc.fragmentFunction=bakeF
         bakeDesc.colorAttachments[0].pixelFormat = .rgba8Unorm
         bakeDesc.colorAttachments[1].pixelFormat = .rgba8Unorm
-        let bake=try device.makeRenderPipelineState(descriptor:bakeDesc)
+        let bake=try device.npMakeRenderPipelineState(descriptor:bakeDesc)
         let pass=MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture=stone
         pass.colorAttachments[1].texture=relief
@@ -104,7 +104,7 @@ final class NP1160HomeTerrainMetal {
             pass.colorAttachments[i].storeAction = .store
         }
         guard let e=command.makeRenderCommandEncoder(descriptor:pass) else {throw Failure.metal}
-        e.setRenderPipelineState(bake)
+        e.npSetRenderPipelineState(bake)
         e.setFragmentTexture(source.base,index:0)
         e.setFragmentTexture(source.glow,index:1)
         e.setFragmentTexture(grain,index:2)
@@ -140,7 +140,7 @@ final class NP1160HomeTerrainMetal {
                        sunEye:SIMD4(direction.x,direction.y,direction.z,lavaPower),
                        state:SIMD4(phase,0.36,0,shadow==nil ? 0:1))
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder)
-        encoder.setRenderPipelineState(atlasModel==nil ? pipeline:atlasPipeline);encoder.setDepthStencilState(depth)
+        encoder.npSetRenderPipelineState(atlasModel==nil ? pipeline:atlasPipeline);encoder.setDepthStencilState(depth)
         encoder.setFrontFacing(atlasModel==nil || orbit ? .counterClockwise:.clockwise);encoder.setCullMode(orbit ? .none:.back)
         encoder.setVertexBuffer(vertices,offset:0,index:0)
         encoder.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)

@@ -16,7 +16,7 @@ final class NP1160SunDiscMetal{
         d.colorAttachments[0].isBlendingEnabled=true;d.colorAttachments[0].sourceRGBBlendFactor = .one
         d.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
         d.colorAttachments[0].sourceAlphaBlendFactor = .one;d.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .always;ds.isDepthWriteEnabled=false
         guard let depth=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal};self.depth=depth
     }
@@ -42,7 +42,7 @@ final class NP1160SunDiscMetal{
         let xmin=max(0,cx-radius),xmax=min(Int(width),cx+radius),ymin=max(0,cy-radius),ymax=min(Int(height),cy+radius)
         guard xmin<xmax,ymin<ymax else{return}
         e.setScissorRect(MTLScissorRect(x:xmin,y:ymin,width:xmax-xmin,height:ymax-ymin))
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
         e.setScissorRect(MTLScissorRect(x:0,y:0,width:Int(width),height:Int(height)))
     }
@@ -64,7 +64,7 @@ final class NP1160FilmBloomMetal{
         let library=try device.makeDefaultLibrary(bundle:.main)
         func pipeline(_ fragment:String)throws->MTLRenderPipelineState{
             let d=MTLRenderPipelineDescriptor();d.vertexFunction=library.makeFunction(name:"np1160SolarQuad");d.fragmentFunction=library.makeFunction(name:fragment);d.colorAttachments[0].pixelFormat=format
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         brightPipeline=try pipeline("np1160FilmBright");blurPipeline=try pipeline("np1160FilmBlur")
     }
@@ -82,9 +82,9 @@ final class NP1160FilmBloomMetal{
         }
         if !enabled{let e=try target(bright,clear:true);e.endEncoding();return bright}
         var u=NP1160BloomFinish(lensSun:.zero,settings:SIMD4(hdr ? 1:0,0,0,0))
-        let br=try target(bright);br.setRenderPipelineState(brightPipeline);br.setFragmentBytes(&u,length:MemoryLayout<NP1160BloomFinish>.stride,index:2);br.setFragmentTexture(scene,index:0);br.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);br.endEncoding()
+        let br=try target(bright);br.npSetRenderPipelineState(brightPipeline);br.setFragmentBytes(&u,length:MemoryLayout<NP1160BloomFinish>.stride,index:2);br.setFragmentTexture(scene,index:0);br.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);br.endEncoding()
         func convolution(_ destination:MTLTexture,_ source:MTLTexture,_ step:SIMD2<Float>)throws{
-            let e=try target(destination);e.setRenderPipelineState(blurPipeline);var d=step;e.setFragmentBytes(&d,length:8,index:1);e.setFragmentTexture(source,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
+            let e=try target(destination);e.npSetRenderPipelineState(blurPipeline);var d=step;e.setFragmentBytes(&d,length:8,index:1);e.setFragmentTexture(source,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
         }
         try convolution(blur,bright,plan.horizontal);try convolution(bright,blur,plan.vertical)
         if plan.wide{try convolution(blur,bright,plan.wideHorizontal);try convolution(bright,blur,plan.wideVertical)}
@@ -118,7 +118,7 @@ final class NP1160SolarPostMetal{
             d.colorAttachments[0].pixelFormat = format
             if depth{d.depthAttachmentPixelFormat = .depth32Float}
             if dust{d.colorAttachments[0].isBlendingEnabled=true;d.colorAttachments[0].sourceRGBBlendFactor = .one;d.colorAttachments[0].destinationRGBBlendFactor = .one;d.colorAttachments[0].sourceAlphaBlendFactor = .one;d.colorAttachments[0].destinationAlphaBlendFactor = .one}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         maskPipeline=try pipeline("np1160SolarQuad","np1160SolarMask")
         shaftPipeline=try pipeline("np1160SolarQuad","np1160SolarShaft")
@@ -183,9 +183,9 @@ final class NP1160SolarPostMetal{
         if allowGas && nebula{try gas.encode(command,scene:scene,depth:depth,scratch:mask,frame:frame,matrices:matrices,motion:gasMotion)}
         try portalWarp?(scene,depth)
         if sunRays{
-        let me=try target(mask);me.setRenderPipelineState(maskPipeline);me.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
+        let me=try target(mask);me.npSetRenderPipelineState(maskPipeline);me.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         me.setFragmentTexture(depth,index:0);me.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);me.endEncoding()
-        let se=try target(shaft);se.setRenderPipelineState(shaftPipeline);se.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
+        let se=try target(shaft);se.npSetRenderPipelineState(shaftPipeline);se.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         se.setFragmentTexture(mask,index:0);se.setFragmentTexture(depth,index:1);se.setFragmentTexture(shadow.map,index:2)
         se.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);se.endEncoding()
         }else{let cleared=try target(shaft,load:.clear);cleared.endEncoding()}
@@ -193,7 +193,7 @@ final class NP1160SolarPostMetal{
             guard !rows.isEmpty else{return}
             guard let buffer=arena.upload(rows,as:.cosmicDust)else{throw Failure.metal}
             let e=try target(scene,load:.load,withDepth:true)
-            e.setRenderPipelineState(dustPipeline);e.setDepthStencilState(dustDepth)
+            e.npSetRenderPipelineState(dustPipeline);e.setDepthStencilState(dustDepth)
             e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
             e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentTexture(shaft,index:0)
             e.drawPrimitives(type:.point,vertexStart:0,vertexCount:rows.count/9);e.endEncoding()
@@ -207,7 +207,7 @@ final class NP1160SolarPostMetal{
                           settings:SIMD4(sceneFormat == .rgba16Float ? 1:0,bloomOn ? bloomStrength:0,campaign.wheel_focus,lensVisible ? 1:0))
         let quality=try core.settings(.choice,id:23)
         let bright=try bloom.encode(command,scene:scene,quality:quality,enabled:bloomOn,hdr:sceneFormat == .rgba16Float)
-        let e=try target(drawable);e.setRenderPipelineState(compositePipeline);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
+        let e=try target(drawable);e.npSetRenderPipelineState(compositePipeline);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentTexture(scene,index:0);e.setFragmentTexture(depth,index:1);e.setFragmentTexture(shaft,index:2)
         e.setFragmentBytes(&finish,length:MemoryLayout<NP1160BloomFinish>.stride,index:2);e.setFragmentTexture(bright,index:3);e.setFragmentTexture(lensAtlas,index:4)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()

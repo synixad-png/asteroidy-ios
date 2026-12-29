@@ -53,12 +53,12 @@ final class NP1160PilotMetal {
         bd.vertexFunction=l.makeFunction(name:"np1160HomeBakeVertex")
         bd.fragmentFunction=l.makeFunction(name:"np1160PilotBakeFragment")
         bd.colorAttachments[0].pixelFormat = .rgba8Unorm;bd.colorAttachments[1].pixelFormat = .rgba8Unorm
-        let b=try device.makeRenderPipelineState(descriptor:bd)
+        let b=try device.npMakeRenderPipelineState(descriptor:bd)
         let pass=MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture=paint;pass.colorAttachments[1].texture=relief
         for i in 0...1{pass.colorAttachments[i].loadAction = .dontCare;pass.colorAttachments[i].storeAction = .store}
         guard let cb=queue.makeCommandBuffer(),let e=cb.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
-        e.setRenderPipelineState(b)
+        e.npSetRenderPipelineState(b)
         var packed:Int32=ship==1 ? 0:1;e.setFragmentBytes(&packed,length:4,index:1)
         e.setFragmentTexture(base,index:0);e.setFragmentTexture(norm,index:1);e.setFragmentTexture(rough,index:2);e.setFragmentTexture(grain,index:3)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
@@ -75,7 +75,7 @@ final class NP1160PilotMetal {
                 d.colorAttachments[0].isBlendingEnabled=true;d.colorAttachments[0].sourceRGBBlendFactor = .one
                 d.colorAttachments[0].destinationRGBBlendFactor = .one;d.colorAttachments[0].writeMask = [.red,.green,.blue]
             }
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         mainHull=try pipeline("np1160PilotVertex","np1160PilotFragment",false,false)
         mainGlow=try pipeline("np1160PilotGlowVertex","np1160PilotGlowFragment",false,true)
@@ -100,7 +100,7 @@ final class NP1160PilotMetal {
         let power=frame.pilot_flame_power
         var u=Uniforms(mv:mv,mvp:matrices.projection*mv,sun:matrices.view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0),
             powerBoostScaleHit:SIMD4(max(0,min(1,power)),max(0,min(1.4,power-1)),filmScale/max(0.000001,scale),0),e1:mv*e0,e2:mv*e1)
-        e.setRenderPipelineState(p);e.setDepthStencilState(refDepth ?? depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(p);e.setDepthStencilState(refDepth ?? depth);e.setCullMode(.none)
         e.setVertexBuffer(mesh,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentTexture(paint,index:0);e.setFragmentTexture(relief,index:1);e.setFragmentTexture(rock,index:2);e.setFragmentTexture(lava,index:3)
@@ -111,7 +111,7 @@ final class NP1160PilotMetal {
         let mv=matrices.view*matrices.pilot,scale=simd_length(SIMD3(mv.columns.0.x,mv.columns.0.y,mv.columns.0.z))/filmScale
         guard scale.isFinite,scale>0 else{return}
         var u=GlowUniforms(mv:mv,projection:matrices.projection,engine0:e0,engine1:e1,scalePower:SIMD4(scale,max(0.50,min(1.05,frame.pilot_flame_power*0.66)),0,0))
-        e.setRenderPipelineState(p);e.setDepthStencilState(refDepth ?? noWrite);e.setCullMode(.none)
+        e.npSetRenderPipelineState(p);e.setDepthStencilState(refDepth ?? noWrite);e.setCullMode(.none)
         e.setVertexBytes(&u,length:MemoryLayout<GlowUniforms>.stride,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:12)
     }
 }

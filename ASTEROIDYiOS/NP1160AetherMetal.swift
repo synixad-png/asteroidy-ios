@@ -40,7 +40,7 @@ final class NP1160AetherMetal {
                 d.colorAttachments[0].destinationRGBBlendFactor = .one
                 d.colorAttachments[0].sourceAlphaBlendFactor = .one;d.colorAttachments[0].destinationAlphaBlendFactor = .one
             }
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         solid=try pipeline("np1160AetherVertex","np1160AetherFragment",false)
         fringe=try pipeline("np1160AetherVertex","np1160AetherFragment",true)
@@ -67,7 +67,7 @@ final class NP1160AetherMetal {
         var dummy=SIMD4<Float>.zero;e.setVertexBytes(&dummy,length:16,index:3)
         e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
         for pass:Int in [0,1]{
-            e.setRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
+            e.npSetRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
             for (kind,b) in [(0,terrain),(1,crystals)]{
                 if skipSurface && kind==0 || omitOrbit && kind==1{continue}
                 var u=uniforms(frame:frame,matrices:matrices,shadow:shadow,kind:Float(kind),pass:Float(pass),model:model)
@@ -88,7 +88,7 @@ final class NP1160AetherMetal {
         let model=rotation*simd_float4x4(diagonal:SIMD4(s,s,s,1))
         e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
         for pass in 0...1{
-            e.setRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
+            e.npSetRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
             var u=uniforms(frame:frame,matrices:matrices,shadow:shadow,kind:0,pass:Float(pass),model:model)
             u.rootProgress.w = -1 // Sky source draws without the foreground film shader.
             e.setVertexBuffer(terrain,offset:0,index:0)
@@ -105,7 +105,7 @@ final class NP1160AetherMetal {
         let model=simd_float4x4(diagonal:SIMD4(s,s,s,1))
         e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
         for pass in 0...1{
-            e.setRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
+            e.npSetRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
             var u=uniforms(frame:frame,matrices:matrices,shadow:shadow,kind:1,pass:Float(pass),model:model)
             e.setVertexBuffer(crystals,offset:0,index:0)
             e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
@@ -118,7 +118,7 @@ final class NP1160AetherMetal {
         var model=matrix_identity_float4x4;model.columns.3=SIMD4(0,0,-94.5,1)
         e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
         for pass in 0...1{
-            e.setRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
+            e.npSetRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
             var u=uniforms(frame:frame,matrices:matrices,shadow:shadow,kind:1,pass:Float(pass),model:model);u.rootProgress.y=1
             e.setVertexBuffer(crystals,offset:0,index:0)
             e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
@@ -137,7 +137,7 @@ final class NP1160AetherMetal {
         e.setVertexBuffer(crystals,offset:id*240*36,index:0);e.setVertexBuffer(instances,offset:offset,index:2)
         for pass in 0...1{
             var u=uniforms(frame:frame,matrices:matrices,shadow:shadow,kind:Float(id),pass:Float(pass),model:matrix_identity_float4x4)
-            e.setRenderPipelineState(pass==0 ? combatSolid:combatFringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
+            e.npSetRenderPipelineState(pass==0 ? combatSolid:combatFringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
             e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:240,instanceCount:count)
         }
@@ -146,7 +146,7 @@ final class NP1160AetherMetal {
     func combatShadow(_ e:MTLRenderCommandEncoder,vp:simd_float4x4,instances:MTLBuffer,offset:Int,count:Int,variant:Int){
         guard count>0,(0..<80).contains(variant) else{return}
         var m=vp
-        e.setRenderPipelineState(shadowPipeline)
+        e.npSetRenderPipelineState(shadowPipeline)
         e.setVertexBuffer(crystals,offset:variant%66*240*36,index:0);e.setVertexBytes(&m,length:64,index:1);e.setVertexBuffer(instances,offset:offset,index:2)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:240,instanceCount:count)
     }

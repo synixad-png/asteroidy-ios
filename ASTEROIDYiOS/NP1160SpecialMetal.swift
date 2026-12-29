@@ -32,7 +32,7 @@ final class NP1160SpecialMetal{
             d.colorAttachments[0].pixelFormat=reflected ? .bgra8Unorm:format
             d.depthAttachmentPixelFormat=reflected ? .depth32Float_stencil8:.depth32Float
             if reflected{d.stencilAttachmentPixelFormat = .depth32Float_stencil8}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         body=try pipeline("np1160SpecialBodyVertex",false)
         rotors=try pipeline("np1160GuardianRotorVertex",false)
@@ -65,14 +65,14 @@ final class NP1160SpecialMetal{
                     sunRadius:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,frame.shell_radius-15),
                     clockKind:SIMD4(r[i+19],r[i+16],0,0))
                 e.setDepthStencilState(reflectedDepth ?? depth);e.setCullMode(.none)
-                e.setRenderPipelineState(pane != nil ? (reflectedBody ?? body):body)
+                e.npSetRenderPipelineState(pane != nil ? (reflectedBody ?? body):body)
                 e.setVertexBuffer(isCrab ? crab:guardian,offset:0,index:0)
                 e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
                 e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
                 e.setFragmentTexture(shadowMap,index:0)
                 e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:isCrab ? crabCount:guardianCount)
                 if !isCrab{
-                    e.setRenderPipelineState(pane != nil ? (reflectedRotors ?? rotors):rotors)
+                    e.npSetRenderPipelineState(pane != nil ? (reflectedRotors ?? rotors):rotors)
                     e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:72)
                 }
             }

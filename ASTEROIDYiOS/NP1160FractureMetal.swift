@@ -43,7 +43,7 @@ final class NP1160FractureMetal{
             d.colorAttachments[0].pixelFormat = NP1160SceneFormat.main(level);d.depthAttachmentPixelFormat = .depth32Float
             if alpha{d.colorAttachments[0].isBlendingEnabled=true;d.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
                 d.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha}
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         fighterPipe=try pipe("np1160FractureFighter","np1160FractureFrag")
         capPipe=try pipe("np1160FractureCap","np1160FractureFrag")
@@ -80,16 +80,16 @@ final class NP1160FractureMetal{
         for draw in draws{
             e.setVertexBuffer(frameBuffer,offset:draw.offset,index:2)
             if draw.kind==0{
-                e.setRenderPipelineState(fighterPipe);e.setVertexBuffer(fighter.mesh,offset:0,index:0)
+                e.npSetRenderPipelineState(fighterPipe);e.setVertexBuffer(fighter.mesh,offset:0,index:0)
                 e.setVertexBuffer(groups,offset:0,index:3)
                 if draw.full{e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:fighter.count)}
                 else{e.drawIndexedPrimitives(type:.triangle,indexCount:lod.length/4,indexType:.uint32,indexBuffer:lod,indexBufferOffset:0)}
                 if draw.age>0.035{
-                    e.setRenderPipelineState(capPipe);e.setVertexBuffer(caps,offset:0,index:0)
+                    e.npSetRenderPipelineState(capPipe);e.setVertexBuffer(caps,offset:0,index:0)
                     e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:caps.length/32)
                 }
             }else if let b=otherMeshes[draw.kind]{
-                e.setRenderPipelineState(otherPipe);e.setVertexBuffer(b,offset:0,index:0)
+                e.npSetRenderPipelineState(otherPipe);e.setVertexBuffer(b,offset:0,index:0)
                 e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:b.length/48)
             }
         }
@@ -97,7 +97,7 @@ final class NP1160FractureMetal{
     func encodeClouds(_ e:MTLRenderCommandEncoder,matrices:NP1160FrameMatrices){
         guard let frameBuffer,cloudCount>0 else{return}
         var u=(matrices.view,matrices.projection,SIMD4<Float>(0.3,0,0,0))
-        e.setRenderPipelineState(cloudPipe);e.setDepthStencilState(cloudDepth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(cloudPipe);e.setDepthStencilState(cloudDepth);e.setCullMode(.none)
         e.setVertexBuffer(frameBuffer,offset:cloudOffset,index:0)
         e.setVertexBytes(&u,length:144,index:1)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:6,instanceCount:cloudCount)

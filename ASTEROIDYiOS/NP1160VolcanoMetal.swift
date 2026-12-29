@@ -18,14 +18,14 @@ final class NP1160VolcanoMetal{
         d.colorAttachments[0].pixelFormat = .rgba16Float;d.depthAttachmentPixelFormat = .depth32Float
         d.colorAttachments[0].isBlendingEnabled=true;d.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
         d.colorAttachments[0].destinationRGBBlendFactor = .one
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=false
         guard let state=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal};depth=state
     }
     func encode(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices){
         let t=max(0,frame.clock).truncatingRemainder(dividingBy:8)
         var u=Uniforms(vp:matrices.projection*matrices.view,view:matrices.view,settings:SIMD4(t,(frame.shell_radius-15)/144.19674*100,0,0))
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(vents,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.drawPrimitives(type:.line,vertexStart:0,vertexCount:vents.length/28*18)
     }

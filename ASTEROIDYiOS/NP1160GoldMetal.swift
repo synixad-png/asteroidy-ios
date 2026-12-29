@@ -17,7 +17,7 @@ final class NP1160GoldMetal{
         d.depthAttachmentPixelFormat = .depth32Float;d.colorAttachments[0].pixelFormat = format
         d.colorAttachments[0].isBlendingEnabled=true;d.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
         d.colorAttachments[0].destinationRGBBlendFactor = .one
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .always;ds.isDepthWriteEnabled=false
         guard let state=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal};depth=state
     }
@@ -25,7 +25,7 @@ final class NP1160GoldMetal{
         try core.withGoldFrame{a in
             if a.isEmpty{return}
             guard a.allSatisfy({$0.isFinite}),let stream=arena.upload(a,as:.goldRows) else{throw Failure.malformed}
-            e.setCullMode(.none);e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth)
+            e.setCullMode(.none);e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth)
             e.setVertexBuffer(stream,offset:516*4,index:0)
             let vp=matrices.projection*matrices.view
             for i in 0..<Int(a[0]){
@@ -37,7 +37,7 @@ final class NP1160GoldMetal{
             }
             if a[2]>0{
                 var transform=vp
-                e.setRenderPipelineState(projectile.pipeline);e.setDepthStencilState(projectile.depth)
+                e.npSetRenderPipelineState(projectile.pipeline);e.setDepthStencilState(projectile.depth)
                 e.setVertexBuffer(stream,offset:(516+Int(a[1])*5)*4,index:0)
                 e.setVertexBytes(&transform,length:64,index:1)
                 e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:Int(a[2])/7)

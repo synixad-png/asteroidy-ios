@@ -22,7 +22,7 @@ final class NP1160ProjectileMetal {
         d.colorAttachments[0].destinationRGBBlendFactor = .one
         d.colorAttachments[0].sourceAlphaBlendFactor = .one
         d.colorAttachments[0].destinationAlphaBlendFactor = .one
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let stencil=MTLDepthStencilDescriptor()
         stencil.depthCompareFunction = .lessEqual;stencil.isDepthWriteEnabled=false
         guard let state=device.makeDepthStencilState(descriptor:stencil) else{throw Failure.metal}
@@ -34,7 +34,7 @@ final class NP1160ProjectileMetal {
             if floats.isEmpty{return 0}
             guard let stream=arena.upload(floats,as:.projectileVertices) else{throw Failure.metal}
             var vp=matrices.projection*matrices.view
-            e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+            e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
             e.setVertexBuffer(stream,offset:0,index:0)
             e.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:floats.count/7)
@@ -48,7 +48,7 @@ final class NP1160ProjectileMetal {
             if floats.isEmpty{return 0}
             guard let stream=arena.upload(floats,as:.particleLines) else{throw Failure.metal}
             var vp=matrices.projection*matrices.view
-            e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+            e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
             e.setVertexBuffer(stream,offset:0,index:0)
             e.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
             e.drawPrimitives(type:.line,vertexStart:0,vertexCount:floats.count/7)

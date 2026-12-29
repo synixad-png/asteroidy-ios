@@ -33,7 +33,7 @@ final class NP1160EnemyHullMetal {
         guard d.vertexFunction != nil,d.fragmentFunction != nil else{throw Failure.metal}
         d.colorAttachments[0].pixelFormat = reflection ? .bgra8Unorm:format;d.depthAttachmentPixelFormat = reflection ? .depth32Float_stencil8:.depth32Float
         if reflection{d.stencilAttachmentPixelFormat = .depth32Float_stencil8}
-        let p=try device.makeRenderPipelineState(descriptor:d)
+        let p=try device.npMakeRenderPipelineState(descriptor:d)
         let desc=MTLDepthStencilDescriptor()
         desc.depthCompareFunction = .lessEqual;desc.isDepthWriteEnabled=true
         guard let depth=device.makeDepthStencilState(descriptor:desc) else{throw Failure.metal}
@@ -43,7 +43,7 @@ final class NP1160EnemyHullMetal {
                 instances:MTLBuffer,offset:Int,instanceCount:Int,reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,relayProgress:Float=0){
         guard instanceCount>0 else{return}
         var u=Uniforms(view:matrices.view,projection:matrices.projection)
-        e.setRenderPipelineState(reflected?.0 ?? pipeline);e.setDepthStencilState(reflected?.1 ?? depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(reflected?.0 ?? pipeline);e.setDepthStencilState(reflected?.1 ?? depth);e.setCullMode(.none)
         e.setVertexBuffer(mesh,offset:0,index:0)
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setVertexBuffer(instances,offset:offset,index:2)
@@ -55,7 +55,7 @@ final class NP1160EnemyHullMetal {
                      vp:simd_float4x4,instances:MTLBuffer,offset:Int,instanceCount:Int) {
         guard instanceCount>0 else{return}
         var u=(vp,matrix_identity_float4x4)
-        e.setRenderPipelineState(pipeline)
+        e.npSetRenderPipelineState(pipeline)
         e.setVertexBuffer(mesh,offset:0,index:0)
         e.setVertexBytes(&u,length:MemoryLayout.size(ofValue:u),index:1)
         e.setVertexBuffer(instances,offset:offset,index:2)

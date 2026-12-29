@@ -23,7 +23,7 @@ final class NP1160SearchlightMetal{
         d.colorAttachments[0].pixelFormat = .bgra8Unorm;d.depthAttachmentPixelFormat = .depth32Float
         d.colorAttachments[0].isBlendingEnabled=true;d.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
         d.colorAttachments[0].destinationRGBBlendFactor = .one
-        pipeline=try device.makeRenderPipelineState(descriptor:d)
+        pipeline=try device.npMakeRenderPipelineState(descriptor:d)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=false
         guard let state=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal};depth=state
     }
@@ -36,7 +36,7 @@ final class NP1160SearchlightMetal{
     func encode(_ e:MTLRenderCommandEncoder,matrices:NP1160FrameMatrices){
         guard world.active else{return}
         var u=Uniforms(vp:matrices.projection*matrices.view,world:world)
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.npSetRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:0)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:156)
     }

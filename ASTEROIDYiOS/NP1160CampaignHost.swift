@@ -46,12 +46,25 @@ final class NP1160CampaignOwner:ObservableObject{
     func begin(){
         guard core==nil else{return}
         do{
-            let c=try NP1160NativeSession(campaignSeed:Int32.random(in:1...Int32.max),ship:1,difficulty:1)
+            let c:NP1160NativeSession
+            #if targetEnvironment(simulator)
+            // CI screenshot mode selects the real current native mission, not
+            // the old incomplete preview. Device IPA has no screenshot path.
+            let captureMission=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"].flatMap{Int32($0)}
+            if let m=captureMission,(1...25).contains(m){c=try NP1160NativeSession(seed:1160,mission:m,difficulty:1)}
+            else{c=try NP1160NativeSession(campaignSeed:655,ship:1,difficulty:1)}
+            #else
+            c=try NP1160NativeSession(campaignSeed:Int32.random(in:1...Int32.max),ship:1,difficulty:1)
+            #endif
             _=try c.settings(.load)
             let a=try NP1160NativeAudioEngine(music:0.8,effects:1)
             core=c;driver=NP1160FrameDriver(core:c);audio=a
             try a.core.update(core:c,presented:false)
             route=try c.campaignRoute()
+            #if targetEnvironment(simulator)
+            if let captureMission,(1...25).contains(captureMission){page = .campaign;touch.move_x=0.45;touch.aim_x=0.7;touch.aim_y=0.4;touch.flags=1|8}
+            else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}
+            #endif
         }catch{fail(String(describing:error))}
     }
     func fail(_ message:String){error=message;release();driver?.resetClock()}

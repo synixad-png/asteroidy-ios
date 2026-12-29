@@ -68,7 +68,7 @@ final class NP1160FilmSkyMetal {
                 d.colorAttachments[0].sourceAlphaBlendFactor = .one
                 d.colorAttachments[0].destinationAlphaBlendFactor = .one
             }
-            return try device.makeRenderPipelineState(descriptor:d)
+            return try device.npMakeRenderPipelineState(descriptor:d)
         }
         backdrop=try pipeline("np1160FilmSkyVertex","np1160FilmSkyFragment",additive:false)
         stars=try pipeline("np1160MissionStarVertex","np1160MissionStarFragment",additive:true)
@@ -135,11 +135,11 @@ final class NP1160FilmSkyMetal {
                        focalMotion:SIMD4(focal.x,focal.y,cos(angle),sin(angle)),
                        settings:SIMD4(source.nebula ? min(1.65,max(0,source.haze/100*1.25)):0,source.sizeMix/150,source.color/100,max(0.5,min(3,height/720))),starExposure:SIMD4(source.core/155,source.glow ? 1:0,0,0))
         encoder.setDepthStencilState(depth);encoder.setCullMode(.none)
-        encoder.setRenderPipelineState(backdrop)
+        encoder.npSetRenderPipelineState(backdrop)
         encoder.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         encoder.setFragmentTexture(panorama,index:0)
         encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
-        encoder.setRenderPipelineState(stars)
+        encoder.npSetRenderPipelineState(stars)
         encoder.setVertexBuffer(starBuffer,offset:0,index:0)
         encoder.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         var clock=source.animated ? time:0
