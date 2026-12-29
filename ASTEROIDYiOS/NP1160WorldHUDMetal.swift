@@ -16,7 +16,7 @@ final class NP1160WorldHUDMetal{
             let chars=Array(Set(("0123456789 /·ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźżÄÖÜäöüßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя" as String))).sorted()
             let columns=12,cell:CGFloat=22,height:CGFloat=24
             let rows=(chars.count+columns-1)/columns,size=CGSize(width:CGFloat(columns)*cell,height:CGFloat(rows)*height)
-            let format=UIGraphicsImageRendererFormat();format.scale=2;format.opaque=false
+            let format=UIGraphicsImageRendererFormat();format.scale=2;format.opaque=false;format.preferredRange = .standard
             let attributes:[NSAttributedString.Key:Any]=[.font:font,.foregroundColor:UIColor.white]
             var glyphs=[Character:Glyph]()
             let image=UIGraphicsImageRenderer(size:size,format:format).image{_ in
@@ -27,7 +27,11 @@ final class NP1160WorldHUDMetal{
                 }
             }
             guard let cg=image.cgImage else{throw Failure.font}
-            texture=try MTKTextureLoader(device:device).newTexture(cgImage:cg,options:[.SRGB:false,.origin:MTKTextureLoader.Origin.topLeft])
+            let opts:[MTKTextureLoader.Option:Any]=[.SRGB:false,.origin:MTKTextureLoader.Origin.topLeft]
+            do{texture=try MTKTextureLoader(device:device).newTexture(cgImage:cg,options:opts)}catch{
+                guard let png=image.pngData()else{throw NP1160TextureLoader.Failure(description:"HUD atlas: PNG conversion failed; \(error)")}
+                texture=try NP1160TextureLoader.load(device,png,opts,label:"world HUD glyph atlas")
+            }
             self.glyphs=glyphs
         }
     }

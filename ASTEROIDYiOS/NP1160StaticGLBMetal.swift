@@ -96,7 +96,7 @@ final class NP1160StaticGLBMetal {
             let key=ObjectIdentifier(image)
             if let cached=textures[key]{return cached}
             let imageBytes=data.subdata(in:bv.offset..<(bv.offset+bv.length))
-            let tex=try loader.newTexture(data:imageBytes,options:opts)
+            let tex=try NP1160TextureLoader.load(device,imageBytes,opts,label:"GLB \(source) image \(bv.offset)")
             textures[key]=tex;return tex
         }
         func material(_ input:GLTFMaterial?)throws->(Material,[MTLTexture],Bool) {

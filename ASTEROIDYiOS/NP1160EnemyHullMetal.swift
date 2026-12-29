@@ -23,8 +23,7 @@ final class NP1160EnemyHullMetal {
             b.baseAddress.flatMap{device.makeBuffer(bytes:$0,length:b.count,options:[])}
         }) else {throw Failure.metal}
         mesh=buffer;count=source.mesh.vertexCount
-        texture=try MTKTextureLoader(device:device).newTexture(data:source.texture,
-            options:[.SRGB:false,.generateMipmaps:false,.origin:MTKTextureLoader.Origin.topLeft])
+        texture=try NP1160TextureLoader.load(device,source.texture,[.SRGB:false,.generateMipmaps:false,.origin:MTKTextureLoader.Origin.topLeft],label:"enemy hull \(kind)")
     }
     static func makePipeline(device:MTLDevice,reflection:Bool=false,format:MTLPixelFormat = .bgra8Unorm)throws->(MTLRenderPipelineState,MTLDepthStencilState){
         let library=try device.makeDefaultLibrary(bundle:.main)

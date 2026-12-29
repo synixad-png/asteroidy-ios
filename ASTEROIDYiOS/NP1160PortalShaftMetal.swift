@@ -66,7 +66,7 @@ final class NP1160PortalShaftMetal{
                 let length=Int(value(at));at+=4
                 guard length>0,at+length<=r.count,let base=r.baseAddress else{throw Failure.source}
                 let data=Data(bytesNoCopy:UnsafeMutableRawPointer(mutating:base.advanced(by:at)),count:length,deallocator:.none)
-                let tex=try loader.newTexture(data:data,options:[.SRGB:false,.origin:MTKTextureLoader.Origin.topLeft,.generateMipmaps:false,.textureUsage:MTLTextureUsage.shaderRead.rawValue])
+                let tex=try NP1160TextureLoader.load(device,data,[.SRGB:false,.origin:MTKTextureLoader.Origin.topLeft,.generateMipmaps:false,.textureUsage:MTLTextureUsage.shaderRead.rawValue],label:"portal shaft texture \(textures.count)")
                 guard tex.width==2048,tex.height==2048 else{throw Failure.source}
                 textures.append(tex);at+=length
             }

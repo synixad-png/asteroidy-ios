@@ -79,10 +79,10 @@ final class SourceNewHome290MetalAssets {
         let options:[MTKTextureLoader.Option:Any]=[
             .SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft]
         base=try Self.checkedNative(.homeBase,Self.nativeBaseSHA256) {
-            try loader.newTexture(data:$0,options:options)
+            try NP1160TextureLoader.load(device,$0,options,label:"NEW HOME base")
         }
         glow=try Self.checkedNative(.homeHeat,Self.nativeGlowSHA256) {
-            try loader.newTexture(data:$0,options:options)
+            try NP1160TextureLoader.load(device,$0,options,label:"NEW HOME heat")
         }
         guard base.width==4096,base.height==2048,glow.width==4096,glow.height==2048,
               base.mipmapLevelCount>1,glow.mipmapLevelCount>1 else {throw SourceError.invalid}

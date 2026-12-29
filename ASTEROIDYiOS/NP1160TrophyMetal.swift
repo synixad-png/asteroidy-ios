@@ -73,7 +73,7 @@ final class NP1160TrophyMetal{
         let loader=MTKTextureLoader(device:device)
         func texture(_ asset:NP1160NativeAssets.Source)throws->MTLTexture{
             try NP1160NativeAssets.withData(asset){bytes in
-                try loader.newTexture(data:bytes,options:[.SRGB:false,.origin:MTKTextureLoader.Origin.topLeft,.generateMipmaps:false,.textureUsage:MTLTextureUsage.shaderRead.rawValue])
+                try NP1160TextureLoader.load(device,bytes,[.SRGB:false,.origin:MTKTextureLoader.Origin.topLeft,.generateMipmaps:false,.textureUsage:MTLTextureUsage.shaderRead.rawValue],label:"trophy/transition \(asset)")
             }
         }
         alloy=try texture(.trophyAlloy);core=try texture(.trophyCore)

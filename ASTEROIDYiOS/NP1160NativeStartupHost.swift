@@ -72,12 +72,12 @@ struct NP1160NativeStartupHost:UIViewRepresentable{
         func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
         func draw(in view:MTKView){
             guard !stopped,!finished,let startup,let queue,let drawable=view.currentDrawable,let c=queue.makeCommandBuffer()else{return}
-            if !preparing{prepare(view)}
             lock.lock();let f=film,filmReady=filmAudioReady,error=prepareError;lock.unlock()
             if let error{report(NP1160SolarFilmMetal.Failure.metal(error));return}
             do{
                 let state=try audio.core.state()
-                if state.failed{throw NP1160NativeAudioSession.Failure.source(-2)}
+                if state.failed{throw NP1160NativeAudioSession.Failure.detail(audio.core.failureDescription())}
+                if state.ready && !preparing{prepare(view)}
                 let now=CACurrentMediaTime(),dt=clock.map{max(0,min(0.15,now-$0))} ?? 0;clock=now
                 if let pad=GCController.current?.extendedGamepad{
                     let accept=pad.buttonA.isPressed || pad.buttonMenu.isPressed,escort=pad.leftShoulder.isPressed

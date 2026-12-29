@@ -124,7 +124,11 @@ final class SourceHomeVanguard431 {
         if let skinURL {
             texture=try loader.newTexture(URL:skinURL,options:opts)
         } else {
+            #if NP1160_NATIVE_CORE
+            if nativeSource{texture=try NP1160TextureLoader.load(device,skinData,opts,label:"player hull \(shipType)")}else{texture=try loader.newTexture(data:skinData,options:opts)}
+            #else
             texture=try loader.newTexture(data:skinData,options:opts)
+            #endif
         }
         let library=try device.makeDefaultLibrary(bundle:.main)
         guard let vert=library.makeFunction(name:"sourceVanguardVertex431"),

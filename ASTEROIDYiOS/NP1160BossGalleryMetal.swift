@@ -44,8 +44,7 @@ final class NP1160BossGalleryMetal {
             }) else{throw Failure.malformed}
         mesh=b;vertices=b.length/48
         if let t=try core.withBossAsset(1,{raw->MTLTexture in
-            try MTKTextureLoader(device:device).newTexture(data:Data(raw),
-                options:[.SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft])
+            try NP1160TextureLoader.load(device,Data(raw),[.SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft],label:"boss gallery \(level)")
         }){texture=t}
         else{
             guard level==16 else{throw Failure.malformed}

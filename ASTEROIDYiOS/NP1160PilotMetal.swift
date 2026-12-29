@@ -19,12 +19,12 @@ final class NP1160PilotMetal {
         let l=try device.makeDefaultLibrary(bundle:.main)
         let loader=MTKTextureLoader(device:device)
         let opts:[MTKTextureLoader.Option:Any]=[.SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft]
-        rock=try loader.newTexture(data:NP1160NativeAssets.ownedData(.filmRock),options:opts)
-        lava=try loader.newTexture(data:NP1160NativeAssets.ownedData(.filmLava),options:opts)
+        rock=try NP1160TextureLoader.load(device,NP1160NativeAssets.ownedData(.filmRock),opts,label:"pilot filmRock")
+        lava=try NP1160TextureLoader.load(device,NP1160NativeAssets.ownedData(.filmLava),opts,label:"pilot filmLava")
         let norm,rough:MTLTexture
         if ship==1{
-            norm=try loader.newTexture(data:NP1160NativeAssets.ownedData(.vanguardNormal),options:opts)
-            rough=try loader.newTexture(data:NP1160NativeAssets.ownedData(.vanguardRough),options:opts)
+            norm=try NP1160TextureLoader.load(device,NP1160NativeAssets.ownedData(.vanguardNormal),opts,label:"pilot vanguardNormal")
+            rough=try NP1160TextureLoader.load(device,NP1160NativeAssets.ownedData(.vanguardRough),opts,label:"pilot vanguardRough")
         }else{
             let bytes=try NP1160NativeAssets.ownedData(ship==0 ? .kestrelPbr:.bastionPbr)
             guard bytes.count==8+1024*1024*4,

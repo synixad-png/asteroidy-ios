@@ -50,7 +50,7 @@ final class NP1160SolarFilmMetal {
         guard let prep=queue.makeCommandBuffer()else{throw Failure.metal("film setup")}
         let loader=MTKTextureLoader(device:device)
         for (id,name) in [(1,"rock"),(2,"lava"),(3,"hull"),(4,"normalTex"),(5,"rough"),(6,"hot"),(7,"clr"),(8,"nm"),(12,"logo")] where !nativePlanet{
-            let t=try native.withAsset(Int32(id)){raw in try loader.newTexture(data:Data(raw),options:[.SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft])}
+            let t=try native.withAsset(Int32(id)){raw in try NP1160TextureLoader.load(device,Data(raw),[.SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft],label:"intro asset \(id)")}
             guard let t else{throw Failure.source};maps[name]=t
         }
         for (id,name,w,h) in [(0,"grain",1024,1024),(11,"space",6144,1536)]{
