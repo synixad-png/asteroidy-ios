@@ -43,6 +43,9 @@ final class NP1160CampaignOwner:ObservableObject{
     private var meter=NP1160PresentationMeter()
     private var showCounter=true
     private var lastVerifiedKey:NP1160CampaignRoute.Key?
+    #if targetEnvironment(simulator)
+    private var simulatorNativeTicks=0
+    #endif
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
     private var oldKeyboard:Int32=0
@@ -259,10 +262,20 @@ final class NP1160CampaignOwner:ObservableObject{
             if (current.canAdvance(ready:readyKey,active:active,menuOverlay:overlay) || (exitRequested && current.busy)) && page != .settings {
                 let key=current.key,mode=current.mode
                 let block=overlay || current.busy || current.paused || current.key.kind == .service
-                _=try d.advance(at:now,primary:block ? NPFrameInput():primary,secondary:block ? NPFrameInput():secondary,uiBlocked:block,stopAfterTick:{
+                let advanced=try d.advance(at:now,primary:block ? NPFrameInput():primary,secondary:block ? NPFrameInput():secondary,uiBlocked:block,stopAfterTick:{
                     let next=try c.campaignRoute()
                     return next.key != key || next.mode != mode
                 })
+                #if targetEnvironment(simulator)
+                if page == .campaign && key.kind == .combat && !block && simulatorNativeTicks<120{
+                    simulatorNativeTicks+=advanced
+                    if simulatorNativeTicks>=120{
+                        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MISSION_NATIVE_TICKS mission=\(current.level,privacy:.public) ticks=\(self.simulatorNativeTicks,privacy:.public)")
+                    }
+                }
+                #else
+                _=advanced
+                #endif
                 try refresh()
             }else{d.resetClock()}
             if page == .campaign && route?.key.kind == .combat{
