@@ -7,7 +7,7 @@ using namespace metal;
 struct AetherU{float4x4 view,projection,shadowProjection,model;float4 sun,rootProgress,settings;};
 struct AetherV{float4 position [[position]];float3 bary,direction,normal,ray,eye;float4 shadow,data;float seed;};
 float npAetherHash(float n){return fract(sin(n*127.14f)*43758.5453f);}
-vertex AetherV np1160AetherVertex(uint id [[vertex_id]],const device float *data [[buffer(0)]],constant AetherU &u [[buffer(1)]]){
+vertex AetherV np1160AetherVertex(uint id [[vertex_id]],const device float *data [[buffer(0)]],constant AetherU &u [[buffer(1)]],constant float4* filmPoses [[buffer(3)]]){
     const device float *v=data+id*9;
     float3 p=float3(v[0],v[1],v[2]),q=normalize(p);
     int kind=int(u.settings.y);float time=u.settings.x,seed=0;
@@ -29,6 +29,7 @@ vertex AetherV np1160AetherVertex(uint id [[vertex_id]],const device float *data
         float3 center=float3(radius*cos(angle),sin(angle*1.3f+i*.65f)*.15f+sin(angle)*radius*sin(tilt)*.34f+(h2-.5f)*.22f,radius*sin(angle));
         float size=(.029f+.042f*h)*(h3>.91f?1.4f:1.0f),spin=time*(.10f+.21f*h)+i*.37f;
         float cs=cos(spin),sn=sin(spin);float3 rotated=float3(p.x*cs-p.z*sn,p.y,p.x*sn+p.z*cs);
+        if(u.rootProgress.y>0.5f){float4 pos=filmPoses[int(i)];center=pos.xyz;size=pos.w;}
         p=center+rotated*size;seed=h;
     }
     float4 world=u.model*float4(p,1),eye=u.view*world;

@@ -17,7 +17,7 @@ final class NP1160AetherMetal {
     private let terrain,crystals,arcs:MTLBuffer
     private let solid,fringe,combatSolid,combatFringe,shadowPipeline:MTLRenderPipelineState
     private let depth,noDepth:MTLDepthStencilState
-    init(device:MTLDevice)throws{
+    init(device:MTLDevice,format:MTLPixelFormat = .bgra8Unorm)throws{
         func asset(_ source:NP1160NativeAssets.Source,count:Int,hash:String)throws->MTLBuffer{
             try NP1160NativeAssets.withData(source){data in
                 guard data.count==count,SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined()==hash,
@@ -32,7 +32,7 @@ final class NP1160AetherMetal {
         func pipeline(_ vertex:String,_ fragment:String?,_ additive:Bool)throws->MTLRenderPipelineState{
             let d=MTLRenderPipelineDescriptor()
             d.vertexFunction=library.makeFunction(name:vertex)
-            if let fragment{d.fragmentFunction=library.makeFunction(name:fragment);d.colorAttachments[0].pixelFormat = .bgra8Unorm}
+            if let fragment{d.fragmentFunction=library.makeFunction(name:fragment);d.colorAttachments[0].pixelFormat = format}
             guard d.vertexFunction != nil,fragment==nil || d.fragmentFunction != nil else{throw Failure.metal}
             d.depthAttachmentPixelFormat = .depth32Float
             if additive{
@@ -60,15 +60,16 @@ final class NP1160AetherMetal {
         return Uniforms(view:matrices.view,projection:matrices.projection,shadowProjection:shadow.viewProjection,model:model,
                         sun:sun,rootProgress:SIMD4(1,0,0,0),settings:SIMD4(frame.clock,kind,pass,0.74))
     }
-    func encode(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,shadow:NP1160HomeTerrainMetal.Shadow,skipSurface:Bool=false,relayLight:NP1160RelayLight=NP1160RelayLight(),burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut()){
+    func encode(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,shadow:NP1160HomeTerrainMetal.Shadow,skipSurface:Bool=false,filmModel:simd_float4x4?=nil,omitOrbit:Bool=false,relayLight:NP1160RelayLight=NP1160RelayLight(),burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut()){
         relayLight.bind(e);burrowCut.bind(e);portalCut.bind(e)
         let s=(frame.shell_radius-15)/1.066
-        let model=simd_float4x4(diagonal:SIMD4(s,s,s,1))
+        let model=filmModel ?? simd_float4x4(diagonal:SIMD4(s,s,s,1))
+        var dummy=SIMD4<Float>.zero;e.setVertexBytes(&dummy,length:16,index:3)
         e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
         for pass:Int in [0,1]{
             e.setRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
             for (kind,b) in [(0,terrain),(1,crystals)]{
-                if skipSurface && kind==0{continue}
+                if skipSurface && kind==0 || omitOrbit && kind==1{continue}
                 var u=uniforms(frame:frame,matrices:matrices,shadow:shadow,kind:Float(kind),pass:Float(pass),model:model)
                 e.setVertexBuffer(b,offset:0,index:0)
                 e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
@@ -82,6 +83,7 @@ final class NP1160AetherMetal {
     }
     func sky(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,rotation:simd_float4x4,shadow:NP1160HomeTerrainMetal.Shadow){
         NP1160RelayLight().bind(e);NP1160BurrowCut().bind(e);NP1160PortalCut().bind(e)
+        var dummy=SIMD4<Float>.zero;e.setVertexBytes(&dummy,length:16,index:3)
         let s:Float=144.19674/1.066
         let model=rotation*simd_float4x4(diagonal:SIMD4(s,s,s,1))
         e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
@@ -98,6 +100,7 @@ final class NP1160AetherMetal {
     // crystal actors or the AETHER planetary lattice.
     func amigaOrbit(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,shadow:NP1160HomeTerrainMetal.Shadow){
         NP1160RelayLight().bind(e);NP1160BurrowCut().bind(e);NP1160PortalCut().bind(e)
+        var dummy=SIMD4<Float>.zero;e.setVertexBytes(&dummy,length:16,index:3)
         let s=(frame.shell_radius-15)/1.00200009
         let model=simd_float4x4(diagonal:SIMD4(s,s,s,1))
         e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
@@ -107,6 +110,23 @@ final class NP1160AetherMetal {
             e.setVertexBuffer(crystals,offset:0,index:0)
             e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:crystals.length/36)
+        }
+    }
+    func filmOrbit(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,shadow:NP1160HomeTerrainMetal.Shadow,positions:[SIMD4<Float>]){
+        guard !positions.isEmpty else{return}
+        NP1160RelayLight().bind(e);NP1160BurrowCut().bind(e);NP1160PortalCut().bind(e)
+        var model=matrix_identity_float4x4;model.columns.3=SIMD4(0,0,-94.5,1)
+        e.setCullMode(.none);e.setFragmentTexture(shadow.map,index:5)
+        for pass in 0...1{
+            e.setRenderPipelineState(pass==0 ? solid:fringe);e.setDepthStencilState(pass==0 ? depth:noDepth)
+            var u=uniforms(frame:frame,matrices:matrices,shadow:shadow,kind:1,pass:Float(pass),model:model);u.rootProgress.y=1
+            e.setVertexBuffer(crystals,offset:0,index:0)
+            e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
+            for start in stride(from:0,to:positions.count,by:66){
+                let count=min(66,positions.count-start),slice=Array(positions[start..<start+count])
+                slice.withUnsafeBufferPointer{raw in e.setVertexBytes(raw.baseAddress!,length:count*16,index:3)}
+                e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count*240)
+            }
         }
     }
     func combat(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,shadow:NP1160HomeTerrainMetal.Shadow,

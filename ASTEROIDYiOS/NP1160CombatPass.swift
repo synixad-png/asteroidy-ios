@@ -201,19 +201,9 @@ final class NP1160CombatPass {
         guard let traffic,let cargo=models[.orbitCargo],let carrier=models[.orbitCarrier],let station=models[.orbitStation] else{return}
         let surface=NP1160NativeOrbits.sourceRadius(frame.level)
         try traffic.update(time:frame.clock,mission:frame.level,surface:surface,cargoBound:cargo.sourceBound)
-        let q=traffic.rows,scale=(frame.shell_radius-15)/surface
-        func translation(_ x:Float,_ y:Float,_ z:Float)->simd_float4x4{
-            var m=matrix_identity_float4x4;m.columns.3=SIMD4(x,y,z,1);return m
-        }
-        func rotation(_ degrees:Float,_ axis:SIMD3<Float>)->simd_float4x4{
-            simd_float4x4(simd_quatf(angle:degrees*Float.pi/180,axis:axis))
-        }
-        func size(_ v:Float)->simd_float4x4{simd_float4x4(diagonal:SIMD4(v,v,v,1))}
-        let X=SIMD3<Float>(1,0,0),Y=SIMD3<Float>(0,1,0),Z=SIMD3<Float>(0,0,1),base=size(scale)
-        let cargoM=base*translation(q[0],q[1],q[2])*rotation(q[3],Y)*rotation(q[5],Z)*size(q[4])
-        let carrierM=base*translation(q[6],q[7],q[8])*rotation(q[9],Y)*rotation(q[11],Z)*rotation(q[12],X)*size(q[10])*translation(0,q[13],0)
-        let stationBound=station.sourceBound+0.4
-        let stationM=base*translation(q[14],q[15],q[16])*rotation(q[18],X)*rotation(q[19],Y)*size(q[17]/stationBound)
+        let scale=(frame.shell_radius-15)/surface
+        let matrices=NP1160TrafficTransforms.make(rows:traffic.rows,scale:scale,stationBound:station.sourceBound+0.4)
+        let q=traffic.rows,cargoM=matrices[0],carrierM=matrices[1],stationM=matrices[2]
         for (family,m,bound) in [(Family.orbitCargo,cargoM,max(cargo.sourceBound,traffic.engineBound)*q[4]*scale),
                                    (.orbitCarrier,carrierM,(carrier.sourceBound+abs(q[13]))*q[10]*scale),
                                    (.orbitStation,stationM,q[17]*scale)]{
@@ -346,19 +336,24 @@ final class NP1160CombatPass {
         finale.select(id)
         do{_ = try driver.core.command(.finaleAction,value:id)}catch{sendStatus("NP1160 finale input: \(error)")}
     }
-    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568) {
-        guard !stopped else{return}
+    var resourceKey:NP1160CampaignRoute.Key{.init(kind:.combat,level:mission,ship:Int32(pilot.shipType))}
+    func isReady()throws->Bool{try readyModels() != nil && !stopped}
+    // Campaign host advances once; the diagnostic route retains its original clock.
+    @discardableResult
+    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,presentationOnly:Bool=false) -> Bool {
+        guard !stopped else{return false}
         do{
-            guard let models=try readyModels() else{return}
+            guard let models=try readyModels() else{return false}
             guard view.drawableSize.width>0,view.drawableSize.height>0,
                   let drawable=view.currentDrawable,
-                  let command=queue.makeCommandBuffer() else{return}
+                  let command=queue.makeCommandBuffer() else{return false}
             let at=ProcessInfo.processInfo.systemUptime
-            if !started{driver.resetClock();started=true}
+            if !started{if !presentationOnly{driver.resetClock()};started=true}
             let aspect=Float(view.drawableSize.width/view.drawableSize.height)
             arena.beginFrame()
             do{
-                try driver.frame(at:at,primary:input()){snapshot,actors in
+                if !presentationOnly{try driver.advance(at:at,primary:input())}
+                try driver.present{snapshot,actors in
                     var frame=snapshot
                     guard frame.level==mission else{throw Failure.unsupportedMission(frame.level)}
                     let policy=try driver.core.transitionPolicy()
@@ -452,6 +447,9 @@ final class NP1160CombatPass {
                     guard let skyBoreas=models[(5...8).contains(frame.level) ? .planetSurface:.skyBoreas]else{throw Failure.metal}
                     let skySettings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core)
                     let lavaStrength=Float(try driver.core.settings(.choice,id:45))*0.05
+                    let pickupFill=Float(try driver.core.settings(.choice,id:148))*0.0065
+                    let materialSettings=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
+                    for model in models.values{model.sourceMaterial=materialSettings}
                     let skyShadow=NP1160HomeTerrainMetal.Shadow(map:solarDepth.map,viewProjection:simd_float4x4(diagonal:SIMD4<Float>.zero))
                     if (9...12).contains(frame.level){try filmSky.captureCube(command,frame:frame,objects:skyObjects,boreas:skyBoreas,shadow:skyShadow,source:skySettings)}
                     try skyObjects.prepare(command,frame:frame,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),cube:false,boreas:skyBoreas,shadow:skyShadow,environment:filmSky.environment())
@@ -504,7 +502,7 @@ final class NP1160CombatPass {
                                 }else if let model=models[key.family] {
                                     _=model.encode(e,frame:frame,matrices:pane.matrices,instances:buffer,offset:off,count:range.count,
                                         variant:key.family.glbRock ? Int(key.variant):nil,shadow:shadow,environment:skyOnly,
-                                        reflected:(reflectedGLB,planar.reflectedDepth))
+                                        reflected:(reflectedGLB,planar.reflectedDepth),itemFill:key.family.isPickup ? pickupFill:nil)
                                 }
                             }
                             for key in batch.keys where key.family == enemyFamily && key.variant == -1{
@@ -665,7 +663,7 @@ final class NP1160CombatPass {
                             }else if let model=models[key.family] {
                                 let draws=model.encode(encoder,frame:frame,matrices:matrices,
                                     instances:buffer,offset:offset,count:range.count,
-                                    variant:key.family.glbRock ? Int(key.variant):nil,shadow:shadow,environment:environment)
+                                    variant:key.family.glbRock ? Int(key.variant):nil,shadow:shadow,environment:environment,itemFill:key.family.isPickup ? pickupFill:nil)
                                 if draws>0{drawn+=range.count}else{missing+=range.count}
                             }else{missing+=range.count}
                         }
@@ -732,10 +730,10 @@ final class NP1160CombatPass {
                     trophyWorld?.commitOrbit(matrices,portal:portalRows,approach:approach)
                 }
             }catch{arena.abortFrame();throw error}
-            command.present(drawable);arena.completeFrame(command);command.commit()
+            command.present(drawable);arena.completeFrame(command);command.commit();return true
         }catch{
             stopped=true
-            sendStatus("NP1160 diagnostic stopped: \(error)")
+            sendStatus("NP1160 diagnostic stopped: \(error)");return false
         }
     }
 }

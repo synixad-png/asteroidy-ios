@@ -15,9 +15,9 @@ struct NP1160SettingsRow:Decodable,Identifiable{
 struct NP1160SettingsMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let completed:()->Void,failed:(String)->Void
-    @State private var categories=[NP1160SettingsCategory](),values=[Int:Int](),counts=[Int:Int]()
+    @State private var categories=[NP1160SettingsCategory](),values=[Int:Int](),counts=[Int:Int](),rawPercent=[Int:Int]()
     @State private var lang=0,category=0,rowFocus = -1,first=0
-    @State private var confirm=false,yes=false,finished=false,dirty=false,logo:UIImage?
+    @State private var confirm=false,yes=false,finished=false,dirty=false,musicOpen=false,logo:UIImage?
     @State private var lastDpad:Int32=0,lastA=false,lastB=false,lastL=false,lastR=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
@@ -25,10 +25,11 @@ struct NP1160SettingsMenu:View{
     private func t(_ en:String,_ pl:String,_ de:String,_ ru:String)->String{local([en,pl,de,ru])}
     private var rows:[NP1160SettingsRow]{categories.indices.contains(category) ? categories[category].rows:[]}
     private func value(_ row:NP1160SettingsRow)->String{
+        if let raw=rawPercent[row.id]{return "\(raw)%"}
         let index=values[row.id] ?? row.defaultIndex
         return row.choices.indices.contains(index) ? local(row.choices[index]):local(row.defaultValue)
     }
-    private func supported(_ row:NP1160SettingsRow)->Bool{(counts[row.id] ?? 0)>0}
+    private func supported(_ row:NP1160SettingsRow)->Bool{row.id==16 || (counts[row.id] ?? 0)>0}
     var body:some View {
         GeometryReader{g in
             let k=min(g.size.width/1280,g.size.height/720)
@@ -67,7 +68,7 @@ struct NP1160SettingsMenu:View{
                                                 Text(local(r.label)).font(NP1160UIFont.size(0)).foregroundColor(rowFocus==i ? pearl:ink)
                                                 Text(supported(r) ? local(r.hint):t("Not yet connected","Jeszcze niepodłączone","Noch nicht verbunden","Пока не подключено")).font(.system(size:10)).foregroundColor(muted).lineLimit(1)
                                             }.frame(width:470,alignment:.leading)
-                                            if supported(r),r.sliderSteps>0{
+                                            if r.id==16{Button{musicOpen=true}label:{HStack{Text(value(r));Spacer();Image(systemName:"arrow.right")}.font(NP1160UIFont.size(0)).foregroundColor(ink)}.buttonStyle(.plain)}else if supported(r),r.sliderSteps>0{
                                                 Slider(value:Binding(get:{Double(values[r.id] ?? r.defaultIndex)},set:{change(r,Int($0.rounded()))}),in:0...Double(max(1,(counts[r.id] ?? 1)-1)),step:1).tint(pearl)
                                                 Text(value(r)).font(NP1160UIFont.size(0)).foregroundColor(ink).frame(width:84,alignment:.trailing)
                                             }else if supported(r){
@@ -90,6 +91,7 @@ struct NP1160SettingsMenu:View{
                     Button{confirm=true;yes=true}label:{action(t("APPLY","ZATWIERDŹ","ANWENDEN","ПРИМЕНИТЬ"),134.5)}.buttonStyle(.plain).position(x:247.75,y:605)
                     Button{requestBack()}label:{action(t("BACK","WSTECZ","ZURÜCK","НАЗАД"),104)}.buttonStyle(.plain).position(x:92,y:694.5)
                     Text(t("UP / DOWN: ROW    LEFT / RIGHT: VALUE    ESC / B: BACK    LB/RB: CATEGORIES","GÓRA / DÓŁ: WIERSZ    LEWO / PRAWO: WARTOŚĆ    ESC / B: WRÓĆ    LB/RB: KATEGORIE","HOCH / RUNTER: ZEILE    LINKS / RECHTS: WERT    ESC / B: ZURÜCK","ВВЕРХ / ВНИЗ: СТРОКА    ВЛЕВО / ВПРАВО: ЗНАЧЕНИЕ    ESC / B: НАЗАД")).font(.system(size:12)).foregroundColor(muted).position(x:730,y:686)
+                    if musicOpen{NP1160MusicLibraryMenu(core:core,audio:audio,completed:{musicOpen=false;lastA=true;lastB=true},failed:failed)}
                     if confirm{
                         Color.black.opacity(0.75)
                         VStack(spacing:24){
@@ -121,7 +123,7 @@ struct NP1160SettingsMenu:View{
         lang=Int(try core.settings(.choice,id:195))
         for cat in categories{for r in cat.rows{
             let n=Int(try core.settings(.count,id:Int32(r.id)));counts[r.id]=n
-            if n>0{values[r.id]=Int(try core.settings(.choice,id:Int32(r.id)))}
+            if n>0{values[r.id]=Int(try core.settings(.choice,id:Int32(r.id)));if (85...89).contains(r.id){rawPercent[r.id]=Int(try core.settings(.raw,id:Int32(r.id)))}}
         }}
         try applyVolumes()
     }
@@ -130,7 +132,7 @@ struct NP1160SettingsMenu:View{
         try audio.core.volumes(music:m,effects:e)
     }
     private func change(_ row:NP1160SettingsRow,_ value:Int){
-        guard supported(row),value>=0,value<(counts[row.id] ?? 0),value != values[row.id] else{return}
+        guard row.id != 16,supported(row),value>=0,value<(counts[row.id] ?? 0),(value != values[row.id] || rawPercent[row.id].map{$0 != value*5} == true) else{return}
         do{guard try core.settings(.change,id:Int32(row.id),value:Int32(value))==1 else{throw NP1160NativeSession.Failure.command(-1)};dirty=true;try refresh()}catch{failed(String(describing:error))}
     }
     private func reset(){do{guard try core.settings(.reset)==1 else{throw NP1160NativeSession.Failure.command(-1)};dirty=true;try refresh()}catch{failed(String(describing:error))}}
@@ -139,7 +141,7 @@ struct NP1160SettingsMenu:View{
         do{guard try core.settings(save ? .commit:.cancel)==1 else{throw NP1160NativeSession.Failure.command(-1)};try applyVolumes();finished=true;completed()}catch{failed(String(describing:error))}
     }
     private func pollPad(){
-        guard !finished,let pad=GCController.current?.extendedGamepad else{return}
+        guard !finished,!musicOpen,let pad=GCController.current?.extendedGamepad else{return}
         let d:Int32=pad.dpad.up.isPressed ? 38:pad.dpad.down.isPressed ? 40:pad.dpad.left.isPressed ? 37:pad.dpad.right.isPressed ? 39:0
         let a=pad.buttonA.isPressed,b=pad.buttonB.isPressed,l=pad.leftShoulder.isPressed,r=pad.rightShoulder.isPressed
         defer{lastDpad=d;lastA=a;lastB=b;lastL=l;lastR=r}
@@ -154,7 +156,7 @@ struct NP1160SettingsMenu:View{
             if d==38{rowFocus=max(-1,rowFocus-1)}else if d==40{rowFocus=min(max(0,rows.count-1),rowFocus+1)}
             else if rows.indices.contains(rowFocus){let item=rows[rowFocus];if supported(item){let n=counts[item.id] ?? 0;change(item,max(0,min(n-1,(values[item.id] ?? item.defaultIndex)+(d==39 ? 1:-1))))}}
         }
-        if a && !lastA&&rows.indices.contains(rowFocus){let item=rows[rowFocus];let n=counts[item.id] ?? 0;if n>0, item.sliderSteps==0{change(item,((values[item.id] ?? 0)+1)%n)}}
+        if a && !lastA&&rows.indices.contains(rowFocus){let item=rows[rowFocus];if item.id==16{musicOpen=true;return};let n=counts[item.id] ?? 0;if n>0, item.sliderSteps==0{change(item,((values[item.id] ?? 0)+1)%n)}}
     }
 }
 #endif

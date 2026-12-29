@@ -8,7 +8,7 @@ import Metal
 final class CarbonisFXStreamingBuffers568 {
     enum Role:Int,CaseIterable {
         case groundVertices,groundIndices,projectileVertices,
-             projectileIndices,debrisVertices,rockInstances,engineInstances,bossParts,particleLines,explosionRows,fractureRows,lanceRows,goldRows,depthSpriteRows,relayFXRows,burrowRock,cosmicDust,domeRows,trophyFallback,transitionGeometry,transitionObjects
+             projectileIndices,debrisVertices,rockInstances,engineInstances,bossParts,particleLines,explosionRows,fractureRows,lanceRows,goldRows,depthSpriteRows,relayFXRows,burrowRock,cosmicDust,domeRows,trophyFallback,transitionGeometry,transitionObjects,orbitBeaconLines
     }
     private let gpu:MTLDevice
     private let inFlight=DispatchSemaphore(value:3)

@@ -12,7 +12,7 @@ using namespace metal;
 // remain distinct from the authoritative NP1160 actor matrix.
 struct StaticFrame {
     float4x4 view,projection,node,nodeNormal,shadowViewProjection;
-    float4 sunEye,centerRadius,settings,flags,morph0,morph1,walker;
+    float4 sunEye,centerRadius,settings,flags,morph0,morph1,walker,materialControls,materialEnv;
 };
 struct StaticMaterial {
     float4 color,emission,parameters,coatPolish;
@@ -112,7 +112,7 @@ fragment float4 np1160StaticFragment(StaticVarying in [[stage_in]],bool front [[
     // H55Planet environment: PC source default controls 38/65/65/20/40.
     float coat=clamp(m.coatPolish.x,0.0f,1.0f),coatR=clamp(m.coatPolish.y,0.02f,1.0f);
     float3 Re=reflect(-V,N);
-    float nv=clamp(dot(N,V),0.0f,1.0f),planetRough=clamp(rough+0.20f*0.35f,0.05f,1.0f);
+    float nv=clamp(dot(N,V),0.0f,1.0f),planetRough=clamp(rough+f.materialControls.w*0.35f,0.05f,1.0f);
     float cr=max(0.045f,planetRough*0.7f+coatR*0.3f);
     float strip1=exp(-pow((Re.y-0.65f)/cr,2.0f)),strip2=exp(-pow((Re.x+0.44f)/(cr*0.85f),2.0f));
     float rim=pow(1.0f-nv,4.0f),lines=pow(max(0.0f,dot(Re,normalize(float3(0.43f,0.27f,0.86f)))),max(12.0f,110.0f*(1.0f-rough)));
@@ -121,9 +121,9 @@ fragment float4 np1160StaticFragment(StaticVarying in [[stage_in]],bool front [[
     float3 metalF=F0+(1.0f-F0)*pow(1.0f-nv,5.0f);
     float3 environment=studio*metalF*(0.3f+0.7f*metallic)*(1.0f-rough*0.72f);
     float3 coatSpec=studio*(0.04f+0.96f*rim)*coat*(1.0f-coatR*0.65f)*0.75f;
-    float3 baseLit=albedo*(0.018f+0.052f*0.38f)*ao+emission;
-    float3 mirror=(environment*0.62f+coatSpec*0.30f)*ao*0.65f*(0.20f+0.80f*0.40f);
-    const float fr=.65f,env=.40f;
+    float3 baseLit=albedo*(0.018f+0.052f*f.materialControls.x)*ao+emission;
+    float3 mirror=(environment*0.62f+coatSpec*0.30f)*ao*f.materialControls.y*(0.20f+0.80f*f.materialEnv.x);
+    const float fr=f.materialControls.y,env=f.materialEnv.x;
     float waveFilm=0.0f,armorFilm=0.0f,silverFilm=0.0f;
     float3 edgeLight=float3(0);
     float3 sun=normalize(f.sunEye.xyz);
@@ -205,7 +205,7 @@ fragment float4 np1160StaticFragment(StaticVarying in [[stage_in]],bool front [[
         }
     }
     float3 lit=baseLit+mirror+pow(max(albedo,0.0f),float3(0.82f))*f.settings.x*(planet==8 ? .86f:1.0f);
-    lit=max(float3(0),(lit-0.15f)*(0.65f+0.65f*1.15f)+0.15f);
+    lit=max(float3(0),(lit-0.15f)*(0.65f+f.materialControls.z*1.15f)+0.15f);
     if(f.walker.z>.5f){
         // Original non-solar H55 planetMode463/staticItemMode (default six
         // source eye-space lamps), active only inside v909 tunnel.
@@ -225,8 +225,8 @@ fragment float4 np1160StaticFragment(StaticVarying in [[stage_in]],bool front [[
             float3 spec=D*G*F/(4.f*ndv*ndl+.001f),diff=(1.f-F)*(1.f-metallic)*albedo/3.14159f;
             total+=(diff+spec)*ndl*lc*attenuation;
         }
-        float3 local=(albedo*(.018f+.052f*.38f)+total*(.12f+.25f*.38f))*ao+emission+mirror+pow(max(albedo,0.f),float3(.82f))*f.settings.x;
-        local=max(float3(0),(local-.15f)*(.65f+.65f*1.15f)+.15f);
+        float3 local=(albedo*(.018f+.052f*f.materialControls.x)+total*(.12f+.25f*f.materialControls.x))*ao+emission+mirror+pow(max(albedo,0.f),float3(.82f))*f.settings.x;
+        local=max(float3(0),(local-.15f)*(.65f+f.materialControls.z*1.15f)+.15f);
         local=local/(local+float3(1));
         return float4(pow(max(local,0.f),float3(1.f/2.2f)),base.a);
     }

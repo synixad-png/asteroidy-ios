@@ -126,7 +126,7 @@ final class NP1160HomeTerrainMetal {
     /// The caller sets viewport and passes the camera produced by the actual
     /// CoreSession. No old Carbonis simulation advances to compute this view.
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
-                lavaPower:Float,shadow:Shadow?,relayLight:NP1160RelayLight=NP1160RelayLight(),burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),atlasModel:simd_float4x4?=nil) {
+                lavaPower:Float,shadow:Shadow?,relayLight:NP1160RelayLight=NP1160RelayLight(),burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),atlasModel:simd_float4x4?=nil,orbit:Bool=false) {
         let view=matrices.view,projection=matrices.projection
         // GpuPlanet.DrawMissionHomePlanet612 cancels the previous outer
         // terrain normalization: actual imported Home mesh receives 100x.
@@ -139,7 +139,7 @@ final class NP1160HomeTerrainMetal {
                        state:SIMD4(phase,0.36,0,shadow==nil ? 0:1))
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder)
         encoder.setRenderPipelineState(atlasModel==nil ? pipeline:atlasPipeline);encoder.setDepthStencilState(depth)
-        encoder.setFrontFacing(atlasModel==nil ? .counterClockwise:.clockwise);encoder.setCullMode(.back)
+        encoder.setFrontFacing(atlasModel==nil || orbit ? .counterClockwise:.clockwise);encoder.setCullMode(orbit ? .none:.back)
         encoder.setVertexBuffer(vertices,offset:0,index:0)
         encoder.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         encoder.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)

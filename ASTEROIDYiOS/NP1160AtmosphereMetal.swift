@@ -10,7 +10,7 @@ final class NP1160AtmosphereMetal{
     private let relief:MTLTexture,proxy:MTLBuffer
     private let pipeline:MTLRenderPipelineState,depth:MTLDepthStencilState
     private let shape,tint,bounds:SIMD4<Float>
-    init(device:MTLDevice,mission:Int32)throws{
+    init(device:MTLDevice,mission:Int32,format:MTLPixelFormat?=nil)throws{
         let source:NP1160NativeAssets.Source,height,strength:Float,colour:SIMD3<Float>
         switch mission{
         case 1...4:source = .atmosphereHome;height=0.023;strength=4.2;colour=SIMD3(0.83,0.68,0.54)
@@ -40,20 +40,23 @@ final class NP1160AtmosphereMetal{
         }
         let l=try device.makeDefaultLibrary(bundle:.main)
         let desc=MTLRenderPipelineDescriptor();desc.vertexFunction=l.makeFunction(name:"np1160AtmoVertex");desc.fragmentFunction=l.makeFunction(name:"np1160AtmoFragment")
-        desc.colorAttachments[0].pixelFormat = NP1160SceneFormat.main(mission);desc.depthAttachmentPixelFormat = .depth32Float
+        desc.colorAttachments[0].pixelFormat = format ?? NP1160SceneFormat.main(mission);desc.depthAttachmentPixelFormat = .depth32Float
         desc.colorAttachments[0].isBlendingEnabled=true;desc.colorAttachments[0].sourceRGBBlendFactor = .one;desc.colorAttachments[0].destinationRGBBlendFactor = .one
         desc.colorAttachments[0].sourceAlphaBlendFactor = .one;desc.colorAttachments[0].destinationAlphaBlendFactor = .one
         pipeline=try device.makeRenderPipelineState(descriptor:desc)
         let ds=MTLDepthStencilDescriptor();ds.depthCompareFunction = .lessEqual;ds.isDepthWriteEnabled=false
         guard let depth=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal};self.depth=depth
     }
-    func encode(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices){
+    func encode(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,filmModel:simd_float4x4?=nil){
         let s=frame.shell_radius-15,eye=simd_inverse(matrices.view).columns.3
-        let local=SIMD3(eye.x,eye.y,eye.z)/s
+        let model=filmModel ?? simd_float4x4(diagonal:SIMD4(s,s,s,1))
+        let local4=simd_inverse(model)*eye
+        let local=filmModel == nil ? SIMD3(eye.x,eye.y,eye.z)/s:SIMD3(local4.x,local4.y,local4.z)
         guard simd_length(local)>=1.10 else{return}
         // NP957 disabled ECLIPSE root spin; original root bind rotation identity.
-        let model=simd_float4x4(diagonal:SIMD4(s,s,s,1))
-        var u=Uniforms(vp:matrices.projection*matrices.view*model,eyeTime:SIMD4(local.x,local.y,local.z,frame.clock),sun:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0),
+        let localSun=filmModel != nil ? simd_inverse(model)*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0):SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0)
+        let sun=filmModel == nil ? SIMD3(frame.sun_x,frame.sun_y,frame.sun_z):simd_normalize(SIMD3(localSun.x,localSun.y,localSun.z))
+        var u=Uniforms(vp:matrices.projection*matrices.view*model,eyeTime:SIMD4(local.x,local.y,local.z,frame.clock),sun:SIMD4(sun.x,sun.y,sun.z,0),
             shape:shape,tint:tint,key:SIMD4(1,0.93,0.83,1),bounds:bounds)
         e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.none)
         e.setVertexBuffer(proxy,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)

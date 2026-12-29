@@ -9,6 +9,7 @@ struct NP1160ActorBatchPlan {
         case homeRock,boreasRock,mirrorRock,eclipseRock,triangleRock,crystalRock,amigaRock,legacyRock
         case kestrel,patrol,interceptor,shield,boost,energy,bomb,coin,planetSurface,orbitCargo,orbitCarrier,orbitStation,relay,convoy,robot,burrow,skyBoreas
         var isEnemy:Bool{self == .kestrel || self == .patrol || self == .interceptor}
+        var isPickup:Bool{self == .shield || self == .boost || self == .energy || self == .bomb || self == .coin}
         var glbRock:Bool{self == .homeRock || self == .boreasRock || self == .eclipseRock}
         var isRock:Bool{
             switch self{case .homeRock,.boreasRock,.mirrorRock,.eclipseRock,.triangleRock,.crystalRock,.amigaRock,.legacyRock:return true;default:return false}

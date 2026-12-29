@@ -1,3 +1,4 @@
+import Foundation
 import NP1160Core
 
 /// Diagnostic host adapter. It does NOT replace CarbonisSession568 yet.
@@ -35,7 +36,7 @@ final class NP1160NativeSession {
     }
     enum CampaignAction: Int32 {
         case startFresh=1,continueSaved,launchMission,confirmOrbit,cycleOrbit,skipCinematic
-        case pause,resume,buy,continueShop,nextMission,equip,useBomb,save,returnMenu,cycleWeapon,toggleTrophyView,finaleAction
+        case pause,resume,buy,continueShop,nextMission,equip,useBomb,save,returnMenu,cycleWeapon,toggleTrophyView,finaleAction,selectOrbit
     }
     @discardableResult
     func command(_ action:CampaignAction,value:Int32=0)throws->Bool {
@@ -43,12 +44,60 @@ final class NP1160NativeSession {
         guard result>=0 else{throw Failure.command(result)}
         return result==1
     }
-    enum SettingsAction:Int32 {case load=0,begin,change,commit,cancel,reset,choice,count}
+    func musicFrame(seconds:Double,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
+        var v=[Float](repeating:0,count:148)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_music_frame(handle,seconds,action,key,x,y,reduced ? 1:0,$0.baseAddress,148)}
+        guard n==148,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        return v
+    }
+    func musicText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_music_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        if n==1 && p.load(as:UInt8.self)==0{return ""}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
+    enum SettingsAction:Int32 {case load=0,begin,change,commit,cancel,reset,choice,count,raw}
     @discardableResult
     func settings(_ action:SettingsAction,id:Int32=0,value:Int32=0)throws->Int32{
         let n=np_settings_command(handle,action.rawValue,id,value)
-        guard n >= 0 || (action == .choice && n == -1) else{throw Failure.command(n)}
+        guard n >= 0 || ((action == .choice || action == .raw) && n == -1) else{throw Failure.command(n)}
         return n
+    }
+    func orbitUIFrame()throws->[Float]{
+        var v=[Float](repeating:0,count:282)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_orbit_frame(handle,$0.baseAddress,282)}
+        guard n==282,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        return v
+    }
+    func summaryUIFrame()throws->[Float]{
+        var v=[Float](repeating:0,count:64)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_summary_frame(handle,$0.baseAddress,64)}
+        guard n==64,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        return v
+    }
+    func summaryUIText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_summary_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        if n==1 && p.load(as:UInt8.self)==0{return ""}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
+    func postShopFrame(seconds:Double,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
+        var v=[Float](repeating:0,count:128)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_postshop_frame(handle,seconds,action,key,x,y,reduced ? 1:0,$0.baseAddress,128)}
+        guard n==128,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        return v
+    }
+    func postShopText(index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_postshop_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        if n==1 && p.load(as:UInt8.self)==0{return ""}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
     }
     func equipmentFrame(seconds:Double,page:Int32,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
         var v=[Float](repeating:0,count:120)
@@ -107,6 +156,12 @@ final class NP1160NativeSession {
         return s
     }
     func updateAudio(_ audio:UnsafeMutableRawPointer,presented:Bool,preview:Int32,revision:Int32)throws{let n=np_audio_update(audio,handle,presented ? 1:0,preview,revision);guard n==0 else{throw Failure.command(n)}}
+    func campaignRoute()throws->NP1160CampaignRoute{
+        var v=[Int32](repeating:0,count:16)
+        let n=v.withUnsafeMutableBufferPointer{np_campaign_route(handle,$0.baseAddress,16)}
+        guard n==16 else{throw Failure.campaign(n)}
+        return try NP1160CampaignRoute(v)
+    }
     func campaignState()throws->NPCampaignState {
         var state=NPCampaignState()
         let result=np_campaign_read(handle,&state)
@@ -450,4 +505,49 @@ final class NP1160NativeSession {
         return try bossFloats.withUnsafeBufferPointer{try body(UnsafeBufferPointer(start:$0.baseAddress,count:Int(count)))}
     }
 
+}
+
+
+/// Read-only routing of original Game mode. A render key changes only when
+/// the actual resource family/ship changes; pause and boss summaries do NOT
+/// destroy the loaded scene because their original world must still render.
+struct NP1160CampaignRoute:Equatable{
+    enum Scene:Int32 {case menu=0,playing,paused,gameOver,shop,victory,tunnel,jump,intro,orbit,retired}
+    enum Kind:Int32 {case menu,combat,service,arrival,orbit,jump,finale,retired}
+    struct Key:Equatable,Hashable{
+        let kind:Kind,level:Int32,ship:Int32
+    }
+    let mode:Scene,scene:Scene,level:Int32,ship:Int32,busy:Bool,revision:Int32,uiRevision:Int32
+    let finale:Bool,intro:Bool,trophy:Bool,coop:Bool,target:Int32,entry:Int32,summary:Bool,bossArrival:Bool,secured:Bool
+    init(_ a:[Int32])throws{
+        guard a.count==16,let m=Scene(rawValue:a[0]),let s=Scene(rawValue:a[1]),(1...25).contains(a[2]),(0...2).contains(a[3]) else{throw NP1160NativeSession.Failure.campaign(-1)}
+        mode=m;scene=s;level=a[2];ship=a[3];busy=a[4] != 0;revision=a[5];uiRevision=a[6]
+        finale=a[7] != 0;intro=a[8] != 0;trophy=a[9] != 0;coop=a[10] != 0;target=a[11];entry=a[12];summary=a[13] != 0;bossArrival=a[14] != 0;secured=a[15] != 0
+    }
+    var key:Key{
+        // A tunnel and trophy chamber share the boss mission's existing pass;
+        // the finale is also rendered by that pass, including the tunnel sky.
+        let kind:Kind
+        switch scene{
+        case .menu:kind = .menu
+        case .shop:kind = .service
+        case .intro:kind = .arrival
+        case .orbit:kind = .orbit
+        case .jump:kind = .jump
+        case .retired,.paused:kind = .retired
+        case .playing,.tunnel,.gameOver,.victory:kind = .combat
+        }
+        return Key(kind:kind,level:kind == .orbit ? 1:level,ship:ship)
+    }
+    var paused:Bool{mode == .paused}
+    var lost:Bool{mode == .gameOver}
+    /// Each rendered scene has a first-frame gate; a loading screen never
+    /// advances combat/arrival or presents a stale scene under a new mission.
+    func canAdvance(ready:Key?,active:Bool,menuOverlay:Bool)->Bool{
+        if !active{return false}
+        if paused && !busy{return false}
+        if key.kind == .menu || key.kind == .service{return busy}
+        if menuOverlay{return false}
+        return ready==key
+    }
 }

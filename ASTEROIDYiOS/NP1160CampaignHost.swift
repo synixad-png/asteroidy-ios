@@ -1,0 +1,248 @@
+#if NP1160_NATIVE_CORE
+import SwiftUI
+import GameController
+import NP1160Core
+
+/// Transitional integration target, explicitly opt-in until Apple validation.
+/// Native campaign, source settings, saved progress and audio are instantiated
+/// once and never replaced when SwiftUI menus or a mission scene change.
+final class NP1160CampaignOwner:ObservableObject{
+    enum Page{case startup,home,newGame,atlas,hangar,store,settings,campaign}
+    @Published var page:Page = .startup
+    @Published private(set) var route:NP1160CampaignRoute?
+    @Published private(set) var black:Float=0,loaded=false,introTime:Float=0
+    @Published private(set) var language:Int32=0
+    @Published private(set) var summary=[Float](),summaryLabels=[String](),orbitRows=[Float]()
+    @Published var error:String?,notice:String?
+    var core:NP1160NativeSession?,driver:NP1160FrameDriver?,audio:NP1160NativeAudioEngine?
+    var settingsBack:Page = .home
+    private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
+    private var oldPad:UInt32=0
+    private(set) var touch=NPFrameInput()
+    func begin(){
+        guard core==nil else{return}
+        do{
+            let c=try NP1160NativeSession(campaignSeed:Int32.random(in:1...Int32.max),ship:1,difficulty:1)
+            _=try c.settings(.load)
+            let a=try NP1160NativeAudioEngine(music:0.8,effects:1)
+            core=c;driver=NP1160FrameDriver(core:c);audio=a
+            try a.core.update(core:c,presented:false)
+            route=try c.campaignRoute()
+        }catch{fail(String(describing:error))}
+    }
+    func fail(_ message:String){error=message;release();driver?.resetClock()}
+    func startDone(){page = .home;driver?.resetClock()}
+    private func local(_ en:String,_ pl:String,_ de:String,_ ru:String)->String{
+        let lang=(try? core?.language()) ?? 0;return [en,pl,de,ru][Int(max(0,min(3,lang)))]
+    }
+    func choose(_ id:Int){
+        guard let c=core else{return}
+        do{
+            switch id{
+            case 0:page = .newGame
+            case 7:if try c.command(.continueSaved){enterCampaign()}else{notice=local("No valid save","Brak prawidłowego zapisu","Kein gültiger Spielstand","Нет сохранения")}
+            case 8:page = .hangar
+            case 9:page = .store
+            case 1:settingsBack = .home;page = .settings
+            case 13:page = .atlas
+            case 5:let ok=try c.command(.save);notice=ok ? local("Game saved","Zapisano grę","Gespeichert","Игра сохранена"):local("No active game","Brak aktywnej gry","Kein aktives Spiel","Нет активной игры")
+            case 3:notice=local("Use the iOS Home gesture","Użyj gestu ekranu początkowego iOS","iOS-Home-Geste verwenden","Используйте жест «Домой»")
+            default:notice=local("Not integrated in this test build","Jeszcze niepodłączone w wersji testowej","Im Testbuild noch nicht integriert","Не подключено в тестовой версии")
+            }
+            driver?.resetClock()
+        }catch{fail(String(describing:error))}
+    }
+    func enterCampaign(){page = .campaign;readyKey=nil;loaded=false;release();driver?.resetClock()}
+    func home(){page = .home;exitRequested=false;release();readyKey=nil;loaded=false;driver?.resetClock()}
+    func settings(){settingsBack = .campaign;page = .settings;release();driver?.resetClock()}
+    func settingsDone(){page=settingsBack;driver?.resetClock()}
+    func rendererReady(_ key:NP1160CampaignRoute.Key){guard route?.key==key else{return};readyKey=key;loaded=true;driver?.resetClock()}
+    func rendererPresented(){presented=true}
+    func release(){touch=NPFrameInput();oldPad=0}
+    func move(_ size:CGSize,aim:Bool){
+        let x=Float(max(-1,min(1,size.width/65))),y=Float(max(-1,min(1,size.height/65)))
+        if aim{touch.aim_x=x;touch.aim_y=y;if x != 0 || y != 0{touch.flags |= 8|64}else{touch.flags &= ~(8|64)}}
+        else{touch.move_x=x;touch.move_y=y}
+    }
+    func hold(_ bit:Int32,_ active:Bool){if active{touch.flags |= bit}else{touch.flags &= ~bit}}
+    func command(_ action:NP1160NativeSession.CampaignAction,value:Int32=0){
+        guard let c=core else{return}
+        do{let accepted=try c.command(action,value:value);if action == .returnMenu && accepted{exitRequested=true};try refresh()}catch{fail(String(describing:error))}
+    }
+    private func pad(_ controller:GCController?)->(NPFrameInput,UInt32){
+        guard let p=controller?.extendedGamepad else{return (NPFrameInput(),0)}
+        var a=NPFrameInput(),edges:UInt32=0
+        a.move_x=p.leftThumbstick.xAxis.value;a.move_y = -p.leftThumbstick.yAxis.value
+        a.aim_x=p.rightThumbstick.xAxis.value;a.aim_y = -p.rightThumbstick.yAxis.value
+        if abs(a.move_x)+abs(a.move_y)<0.15{a.move_x=0;a.move_y=0}
+        if abs(a.aim_x)+abs(a.aim_y)>0.15{a.flags |= 8|64}
+        if p.buttonA.isPressed{a.flags |= 1;edges |= 1}
+        if p.rightShoulder.isPressed{a.flags |= 2}
+        if p.leftTrigger.value>0.5{a.flags |= 4}
+        if p.rightTrigger.value>0.5{a.flags |= 16}
+        if p.leftShoulder.isPressed{a.flags |= 32}
+        if p.buttonMenu.isPressed{edges |= 2}
+        if p.buttonY.isPressed{edges |= 4}
+        if p.buttonB.isPressed{edges |= 8}
+        if p.rightThumbstickButton?.isPressed==true{edges |= 16}
+        if p.dpad.left.isPressed{edges |= 32};if p.dpad.right.isPressed{edges |= 64}
+        // Source orbit altitude bindings B10/B9; the same shoulder buttons
+        // are alternate fire/boost only in the combat context.
+        if route?.key.kind == .orbit{
+            a.flags &= ~(2|32)
+            if p.rightShoulder.isPressed{a.flags |= 128};if p.leftShoulder.isPressed{a.flags |= 256}
+        }
+        return(a,edges)
+    }
+    private func refresh()throws{
+        guard let c=core else{return}
+        let r=try c.campaignRoute(),state=try c.campaignState()
+        if route?.key != r.key{readyKey=nil;loaded=false;presented=false;driver?.resetClock()}
+        if route != r{route=r}
+        if black != state.scene_black{black=state.scene_black}
+        if introTime != state.intro_time{introTime=state.intro_time}
+        let lang=try c.language();if language != lang{language=lang}
+        if r.key.kind == .orbit{orbitRows=try c.orbitUIFrame()}else if !orbitRows.isEmpty{orbitRows=[]}
+
+        if r.summary && !r.paused{
+            let v=try c.summaryUIFrame()
+            if v[0]>0{summary=v;summaryLabels=try (0..<19).map{try c.summaryUIText(Int32($0))}}
+            else if !summary.isEmpty{summary=[];summaryLabels=[]}
+        }else if !summary.isEmpty{summary=[];summaryLabels=[]}
+        if page == .campaign && r.mode == .menu && !r.busy{home()}
+        if try c.takeFinaleNew(){page = .newGame}
+    }
+    func pulse(_ now:Double){
+        guard active,error==nil,page != .startup,let c=core,let d=driver,let a=audio else{return}
+        do{
+            try refresh();guard let r=route else{return}
+            let controllers=GCController.controllers()
+            let (p,b)=pad(controllers.first)
+            let edge=b & ~oldPad;oldPad=b
+            var primary=touch
+            if controllers.first != nil{primary=p}
+            let secondary=r.coop && controllers.count>1 ? pad(controllers[1]).0:NPFrameInput()
+            if page == .campaign && !r.busy && !r.lost && r.key.kind != .service{
+                let state=try c.campaignState()
+                if edge&2 != 0 && state.wheel_open==0{_ = try c.command(r.paused ? .resume:.pause)}
+                else if !r.paused && state.wheel_open==0 && readyKey == r.key{
+                    if edge&1 != 0 && (r.intro || r.bossArrival){_ = try c.command(.skipCinematic)}
+                    if edge&8 != 0 && r.trophy{_ = try c.command(.skipCinematic)}
+                    if edge&16 != 0 && r.trophy{_ = try c.command(.toggleTrophyView)}
+                    if edge&4 != 0 && r.key.kind == .combat{_ = try c.command(.useBomb)}
+                    if edge&1 != 0 && r.key.kind == .orbit{_ = try c.command(.confirmOrbit)}
+                    if edge&(32|64) != 0 && r.key.kind == .orbit{_ = try c.command(.cycleOrbit)}
+                }
+                try refresh()
+            }
+            guard let current=route else{return}
+            // Audio updates are centralized here. The real intro renderer
+            // will acknowledge presented frames (not a synthetic clock).
+            if page != .settings{try a.core.update(core:c,presented:presented,revision:current.uiRevision);presented=false}
+            let overlay=page != .campaign
+            if (current.canAdvance(ready:readyKey,active:active,menuOverlay:overlay) || (exitRequested && current.busy)) && page != .settings {
+                let key=current.key,mode=current.mode
+                let block=overlay || current.busy || current.paused || current.key.kind == .service
+                _=try d.advance(at:now,primary:block ? NPFrameInput():primary,secondary:block ? NPFrameInput():secondary,uiBlocked:block,stopAfterTick:{
+                    let next=try c.campaignRoute()
+                    return next.key != key || next.mode != mode
+                })
+                try refresh()
+            }else{d.resetClock()}
+        }catch{fail(String(describing:error))}
+    }
+    func background(_ isActive:Bool){
+        active=isActive;release();driver?.resetClock()
+        do{if isActive{try audio?.resume()}else{try audio?.suspend()}}catch{fail(String(describing:error))}
+    }
+}
+
+struct NP1160CampaignHost:View{
+    @Environment(\.scenePhase) private var lifecycle
+    @StateObject private var owner=NP1160CampaignOwner()
+    private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
+    var body:some View{
+        ZStack{
+            Color.black
+            if let core=owner.core,let audio=owner.audio,let driver=owner.driver{
+                switch owner.page{
+                case .startup:NP1160NativeStartupHost(audio:audio,completed:owner.startDone,failed:owner.fail)
+                case .home:NP1160HomeMenu(core:core,audio:audio,choose:owner.choose,failed:owner.fail)
+                case .newGame:NP1160NewGameMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
+                case .atlas:NP1160AtlasMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,scores:{owner.notice="Ranking view not integrated"},failed:owner.fail)
+                case .hangar:NP1160EquipmentMenu(core:core,audio:audio,page:0,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
+                case .store:NP1160EquipmentMenu(core:core,audio:audio,page:1,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
+                case .settings:NP1160SettingsMenu(core:core,audio:audio,completed:owner.settingsDone,failed:owner.fail)
+                case .campaign:
+                    if let route=owner.route{
+                        ZStack{
+                            switch route.key.kind{
+                            case .combat:
+                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail)
+                                    .ignoresSafeArea()
+                                if !owner.loaded{ProgressView().tint(.white)}
+                                if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels)}
+                                if !route.paused && !route.lost && owner.loaded{touchControls(route)}
+                            case .orbit:
+                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail).ignoresSafeArea()
+                                if !owner.loaded{ProgressView().tint(.white)}
+                                else if !route.paused{
+                                    touchControls(route)
+                                    NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)})
+                                }
+                            case .arrival:
+                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail)
+                                    .ignoresSafeArea()
+                                if !owner.loaded{ProgressView().tint(.white)}
+                                else if !route.paused{NP1160ArrivalHUD(mission:Int(route.level),time:owner.introTime,language:Int(owner.language),skip:{owner.command(.skipCinematic)})}
+                            case .service:
+                                NP1160PostShopMenu(core:core,audio:audio,changed:{},failed:owner.fail).id(route.paused)
+                            case .menu:ProgressView().tint(.white)
+                            default:
+                                // No stale v568 render and no artificial mission advance.
+                                VStack(spacing:16){Text("NP1160 diagnostic: \(String(describing:route.key.kind)) renderer pending")
+                                    .foregroundStyle(.white);Button("Return to menu"){owner.command(.returnMenu)}}
+                            }
+                            if route.paused{
+                                VStack(spacing:20){Text("PAUSE").font(NP1160UIFont.size(3));Button("Continue"){owner.command(.resume)};Button("Settings"){owner.settings()};Button("Main menu"){owner.command(.returnMenu)}}
+                                    .foregroundStyle(.white).padding(34).background(.black.opacity(0.8))
+                            }
+                            if route.lost{VStack(spacing:20){Text("GAME OVER");Button("Main menu"){owner.command(.returnMenu)}}.foregroundStyle(.white).padding(30).background(.black.opacity(0.8))}
+                            if owner.black>0 && (owner.loaded || route.key.kind == .service || route.key.kind == .menu){Color.black.opacity(Double(owner.black)).allowsHitTesting(false)}
+                        }.ignoresSafeArea()
+                    }
+                }
+            }else{ProgressView().tint(.white)}
+            if let error=owner.error{VStack{Text("NP1160 integration error").bold();Text(error).font(.caption)}.padding().foregroundStyle(.white).background(.black)}
+        }.ignoresSafeArea().onAppear{owner.begin()}
+         .onReceive(tick){_ in owner.pulse(ProcessInfo.processInfo.systemUptime)}
+         .onChange(of:lifecycle){value in owner.background(value == .active)}
+         .alert("NEBULANCE PRIME",isPresented:Binding(get:{owner.notice != nil},set:{if !$0{owner.notice=nil}})){Button("OK"){owner.notice=nil}}message:{Text(owner.notice ?? "")}
+    }
+    private func touchControls(_ route:NP1160CampaignRoute)->some View{
+        GeometryReader{g in
+            VStack{
+                HStack{Spacer();Button("II"){owner.command(.pause)}}.padding(18)
+                Spacer()
+                HStack(alignment:.bottom){
+                    Circle().strokeBorder(.white.opacity(0.55),lineWidth:1).frame(width:108,height:108)
+                        .overlay(Text("MOVE").font(.caption)).contentShape(Circle())
+                        .gesture(DragGesture(minimumDistance:0).onChanged{owner.move($0.translation,aim:false)}.onEnded{_ in owner.move(.zero,aim:false)})
+                    Spacer()
+                    VStack(spacing:8){if route.key.kind != .orbit{HStack{holdButton("SHIELD",4);holdButton("LANCE",2);holdButton("ARMORY",16)}}
+                        HStack{if route.key.kind != .orbit{holdButton("BOOST",32)};holdButton("FIRE",1)
+                            Circle().strokeBorder(.white.opacity(0.55),lineWidth:1).frame(width:92,height:92)
+                                .overlay(Text("AIM").font(.caption)).contentShape(Circle())
+                                .gesture(DragGesture(minimumDistance:0).onChanged{owner.move($0.translation,aim:true)}.onEnded{_ in owner.move(.zero,aim:true)})
+                        }
+                    }
+                }.padding(.horizontal,max(18,g.size.width*0.02)).padding(.bottom,22)
+            }.foregroundStyle(.white)
+        }
+    }
+    private func holdButton(_ s:String,_ bit:Int32)->some View{
+        Text(s).font(.caption2).padding(14).background(.black.opacity(0.35),in:Capsule()).contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance:0).onChanged{_ in owner.hold(bit,true)}.onEnded{_ in owner.hold(bit,false)})
+    }
+}
+#endif

@@ -8,7 +8,9 @@ struct AsteroidyMobileApp: App {
         WindowGroup {
             Group {
                 #if NP1160_NATIVE_CORE
-                if ProcessInfo.processInfo.environment["NP1160_NATIVE_SCENE_TEST"] == "1" {
+                if ProcessInfo.processInfo.environment["NP1160_NATIVE_CAMPAIGN_TEST"] == "1" {
+                    NP1160CampaignHost()
+                }else if ProcessInfo.processInfo.environment["NP1160_NATIVE_SCENE_TEST"] == "1" {
                     NP1160NativeCombatProbe()
                 }else{
                     GameView()

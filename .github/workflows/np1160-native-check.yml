@@ -20,10 +20,12 @@ jobs:
           mkdir -p NativeNP1160
           cat NativeNP1160/support-chunks/part-* | gzip -dc > NativeNP1160/libNP1160Support.a
           echo 'fbe3e05361b9ac17b54f95435cd9981255cd48a02dce3a236e3e07df2735dedb  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
+          cat NativeNP1160/core-stage36a/part-* > NativeNP1160/core.a.gz
+          echo '6724305b1d106b3185099f99370416afa87c56abe6738bfc05745a456eb93980  NativeNP1160/core.a.gz' | shasum -a 256 -c
+          gzip -dc NativeNP1160/core.a.gz > NativeNP1160/libNP1160Core.a
+          echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
-      - name: Compile real NP1160 Swift and Metal (diagnostic, no IPA)
+      - name: Compile and link current NP1160 native candidate
         run: |
           set -euo pipefail
-          # The core archive is deliberately absent in this preliminary compiler
-          # pass: link errors for it are expected, but Swift/Metal errors are real.
           xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build

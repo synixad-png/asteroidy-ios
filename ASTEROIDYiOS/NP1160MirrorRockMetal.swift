@@ -13,7 +13,7 @@ final class NP1160MirrorRockMetal {
     private let mesh:[Mesh]
     private let colorPipeline,reflectionPipeline,shadowPipeline:MTLRenderPipelineState
     private let depth:MTLDepthStencilState
-    init(device:MTLDevice)throws{
+    init(device:MTLDevice,format:MTLPixelFormat = .bgra8Unorm)throws{
         mesh=try NP1160NativeAssets.withData(.mirrorRockGeometry){data in
             guard SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined()=="13af4983cb2919c1cf34ac4005c66913208c41027e4f45c9980bbba564e5efb9" else{throw Failure.malformed}
             return try data.withUnsafeBytes{(raw:UnsafeRawBufferPointer) in
@@ -27,7 +27,7 @@ final class NP1160MirrorRockMetal {
         func pipeline(_ reflection:Bool,_ shadow:Bool)throws->MTLRenderPipelineState{
             let d=MTLRenderPipelineDescriptor()
             d.vertexFunction=library.makeFunction(name:shadow ? "np1160MirrorRockShadow":"np1160MirrorRockVertex")
-            if !shadow{d.fragmentFunction=library.makeFunction(name:"np1160MirrorRockFragment");d.colorAttachments[0].pixelFormat = .bgra8Unorm}
+            if !shadow{d.fragmentFunction=library.makeFunction(name:"np1160MirrorRockFragment");d.colorAttachments[0].pixelFormat = format}
             guard d.vertexFunction != nil,shadow || d.fragmentFunction != nil else{throw Failure.metal}
             d.depthAttachmentPixelFormat = reflection ? .depth32Float_stencil8:.depth32Float
             if reflection{d.stencilAttachmentPixelFormat = .depth32Float_stencil8}
@@ -39,13 +39,13 @@ final class NP1160MirrorRockMetal {
     }
     func encode(_ e:MTLRenderCommandEncoder,matrices:NP1160FrameMatrices,instances:MTLBuffer,
                 offset:Int,count:Int,variant:Int,environment:NP1160FilmSkyMetal.Environment,
-                reflectedDepth:MTLDepthStencilState?=nil,tunnel:Bool=false){
+                reflectedDepth:MTLDepthStencilState?=nil,tunnel:Bool=false,film:Bool=false){
         guard mesh.indices.contains(variant),count>0 else{return}
         let m=mesh[variant];var u=Uniforms(view:matrices.view,projection:matrices.projection,
                                           settings:SIMD4(environment.mirrorReady ? 1:0,0,0,0))
         e.setRenderPipelineState(reflectedDepth==nil ? colorPipeline:reflectionPipeline)
         e.setDepthStencilState(reflectedDepth ?? depth)
-        e.setFrontFacing(reflectedDepth==nil ? .counterClockwise:.clockwise);e.setCullMode(tunnel ? .none:.back)
+        e.setFrontFacing(reflectedDepth==nil && !film ? .counterClockwise:.clockwise);e.setCullMode(tunnel ? .none:.back)
         e.setVertexBuffer(m.buffer,offset:0,index:0);e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setVertexBuffer(instances,offset:offset,index:2);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentTexture(environment.cube,index:7)

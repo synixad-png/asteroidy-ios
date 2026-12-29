@@ -1,0 +1,75 @@
+#if NP1160_NATIVE_CORE
+import SwiftUI
+import MetalKit
+import NP1160Core
+
+/// Native renderer ownership at a mission boundary. One persistent queue and
+/// upload arena. Presentation-only draws, no physics timer here.
+struct NP1160CampaignMetalHost:UIViewRepresentable{
+    let driver:NP1160FrameDriver
+    let route:NP1160CampaignRoute
+    let ready:(NP1160CampaignRoute.Key)->Void
+    let presented:()->Void
+    let failed:(String)->Void
+    func makeCoordinator()->Coordinator{Coordinator(driver:driver,ready:ready,presented:presented,failed:failed)}
+    func makeUIView(context:Context)->MTKView{
+        let v=MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
+        v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float
+        v.framebufferOnly=true;v.isOpaque=true;v.backgroundColor = .black
+        v.clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:1);v.preferredFramesPerSecond=60
+        context.coordinator.configure(v,route:route);return v
+    }
+    func updateUIView(_ uiView:MTKView,context:Context){context.coordinator.route=route}
+    static func dismantleUIView(_ uiView:MTKView,coordinator:Coordinator){uiView.isPaused=true;uiView.delegate=nil;coordinator.stop()}
+    final class Coordinator:NSObject,MTKViewDelegate{
+        private let driver:NP1160FrameDriver, ready:(NP1160CampaignRoute.Key)->Void, presented:()->Void,failed:(String)->Void
+        var route:NP1160CampaignRoute?
+        private var q:MTLCommandQueue?,arena:CarbonisFXStreamingBuffers568?,pass:NP1160CombatPass?
+        private var key:NP1160CampaignRoute.Key?,announced=false,stopped=false
+        private var arrival:NP1160MissionArrivalMetal?,orbit:NP1160OrbitMetal?
+        init(driver:NP1160FrameDriver,ready:@escaping(NP1160CampaignRoute.Key)->Void,presented:@escaping()->Void,failed:@escaping(String)->Void){
+            self.driver=driver;self.ready=ready;self.presented=presented;self.failed=failed
+        }
+        func configure(_ view:MTKView,route:NP1160CampaignRoute){
+            self.route=route
+            guard let d=view.device,let q=d.makeCommandQueue()else{failed("Metal device unavailable");return}
+            self.q=q;arena=CarbonisFXStreamingBuffers568(device:d);view.delegate=self
+            let tap=UITapGestureRecognizer(target:self,action:#selector(finaleTap(_:)));tap.cancelsTouchesInView=false;view.addGestureRecognizer(tap)
+        }
+        func stop(){stopped=true;pass=nil;arrival=nil;orbit=nil;arena=nil}
+        @objc private func finaleTap(_ g:UITapGestureRecognizer){guard let v=g.view else{return};pass?.finaleTap(g.location(in:v),size:v.bounds.size)}
+        func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
+        func draw(in view:MTKView){
+            // MTKView UIKit display link is main-thread owned; all game access
+            // also stays on main. Do not start a parallel simulation on a GPU callback.
+            guard Thread.isMainThread,!stopped,let route,let d=view.device,let q,let arena else{return}
+            do{
+                let live=try driver.core.campaignRoute()
+                guard live.key==route.key,(live.key.kind == .combat || live.key.kind == .arrival || live.key.kind == .orbit) else{return}
+                if key != live.key{
+                    pass=nil;arrival=nil;orbit=nil;key=live.key;announced=false
+                    if live.key.kind == .arrival{arrival=try NP1160MissionArrivalMetal(device:d,queue:q,mission:live.level,ship:live.ship)}else if live.key.kind == .orbit{orbit=try NP1160OrbitMetal(device:d,queue:q,driver:driver,ship:live.ship)}else{
+                    pass=try NP1160CombatPass(device:d,queue:q,driver:driver,input:{NPFrameInput()},status:{[weak self] s in
+                        if s.contains("stopped:") || s.contains("failed:"){self?.failed(s)}
+                    })}
+                }
+                if let arrival{let k=live.key;_ = try arrival.draw(in:view,core:driver.core,arena:arena,finished:{[weak self] result in
+                    guard let self,!self.stopped,self.key==k else{return}
+                    switch result{case .success:if !self.announced{self.announced=true;self.ready(k)};self.presented()
+                    case .failure(let e):self.stopped=true;self.failed(String(describing:e))}
+                });return}
+                if let orbit{let k=live.key;_ = try orbit.draw(in:view,arena:arena,finished:{[weak self] result in
+                    guard let self,!self.stopped,self.key==k else{return}
+                    switch result{case .success:if !self.announced{self.announced=true;self.ready(k)};self.presented()
+                    case .failure(let e):self.stopped=true;self.failed(String(describing:e))}
+                });return}
+                guard let pass,try pass.isReady() else{return}
+                if pass.draw(in:view,arena:arena,presentationOnly:true){
+                    if !announced{announced=true;let k=live.key;DispatchQueue.main.async{[weak self] in self?.ready(k)}}
+                    DispatchQueue.main.async{[weak self] in self?.presented()}
+                }
+            }catch{stopped=true;let s=String(describing:error);DispatchQueue.main.async{[weak self] in self?.failed(s)}}
+        }
+    }
+}
+#endif

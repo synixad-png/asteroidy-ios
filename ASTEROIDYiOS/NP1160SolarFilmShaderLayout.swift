@@ -5,6 +5,18 @@ enum NP1160SolarFilmShaderLayout{
  struct Stage{let entry:String;let size:Int;let fields:[String:Field];let textures:[String:Int]}
  struct Pass{let vertex:Stage;let fragment:Stage;let attrs:[String:Int]}
  static let passes:[String:Pass]=[
+  "arrival_background":Pass(
+   vertex:Stage(entry:"np1160FilmArrivalBackgroundVertex",size:112,fields:["time":Field(offset:0,kind:"float",stride:0),"eye":Field(offset:16,kind:"vec3",stride:0),"cam":Field(offset:32,kind:"mat3",stride:16),"focal":Field(offset:80,kind:"float",stride:0),"npOrientation1160":Field(offset:96,kind:"vec4",stride:0)],textures:[:]),
+   fragment:Stage(entry:"np1160FilmArrivalBackgroundFragment",size:112,fields:["time":Field(offset:0,kind:"float",stride:0),"eye":Field(offset:16,kind:"vec3",stride:0),"cam":Field(offset:32,kind:"mat3",stride:16),"focal":Field(offset:80,kind:"float",stride:0),"npOrientation1160":Field(offset:96,kind:"vec4",stride:0)],textures:["grain":6]),
+   attrs:[:]),
+  "arrival_mirror":Pass(
+   vertex:Stage(entry:"np1160FilmArrivalMirrorVertex",size:64,fields:["faceBasis":Field(offset:0,kind:"mat3",stride:16),"npOrientation1160":Field(offset:48,kind:"vec4",stride:0)],textures:[:]),
+   fragment:Stage(entry:"np1160FilmArrivalMirrorFragment",size:64,fields:["faceBasis":Field(offset:0,kind:"mat3",stride:16),"npOrientation1160":Field(offset:48,kind:"vec4",stride:0)],textures:["space":1]),
+   attrs:[:]),
+  "arrival_smoke":Pass(
+   vertex:Stage(entry:"np1160FilmArrivalSmokeVertex",size:96,fields:["time":Field(offset:0,kind:"float",stride:0),"cam":Field(offset:16,kind:"mat3",stride:16),"eye":Field(offset:64,kind:"vec3",stride:0),"focal":Field(offset:76,kind:"float",stride:0),"npOrientation1160":Field(offset:80,kind:"vec4",stride:0)],textures:[:]),
+   fragment:Stage(entry:"np1160FilmArrivalSmokeFragment",size:96,fields:["time":Field(offset:0,kind:"float",stride:0),"cam":Field(offset:16,kind:"mat3",stride:16),"eye":Field(offset:64,kind:"vec3",stride:0),"focal":Field(offset:76,kind:"float",stride:0),"npOrientation1160":Field(offset:80,kind:"vec4",stride:0)],textures:["ash":13,"depth":14,"grain":6]),
+   attrs:[:]),
   "background":Pass(
    vertex:Stage(entry:"np1160FilmBackgroundVertex",size:112,fields:["time":Field(offset:0,kind:"float",stride:0),"eye":Field(offset:16,kind:"vec3",stride:0),"cam":Field(offset:32,kind:"mat3",stride:16),"focal":Field(offset:80,kind:"float",stride:0),"npOrientation1160":Field(offset:96,kind:"vec4",stride:0)],textures:[:]),
    fragment:Stage(entry:"np1160FilmBackgroundFragment",size:112,fields:["time":Field(offset:0,kind:"float",stride:0),"eye":Field(offset:16,kind:"vec3",stride:0),"cam":Field(offset:32,kind:"mat3",stride:16),"focal":Field(offset:80,kind:"float",stride:0),"npOrientation1160":Field(offset:96,kind:"vec4",stride:0)],textures:["grain":6]),

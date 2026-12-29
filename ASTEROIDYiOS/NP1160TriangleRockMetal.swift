@@ -11,7 +11,7 @@ final class NP1160TriangleRockMetal {
     private let bodies,contours,wires:Bank
     private let opaque,overlay,shadowPipeline:MTLRenderPipelineState
     private let depth,noDepth:MTLDepthStencilState
-    init(device:MTLDevice)throws{
+    init(device:MTLDevice,format:MTLPixelFormat = .bgra8Unorm)throws{
         func bank(_ source:NP1160NativeAssets.Source,_ parser:(UnsafeRawBufferPointer)throws->[NP1160PackedGeometry.Mesh])throws->Bank{
             try NP1160NativeAssets.withBytes(source){bytes in
                 let meshes=try parser(bytes)
@@ -32,7 +32,7 @@ final class NP1160TriangleRockMetal {
                 d.fragmentFunction=library.makeFunction(name:"np1160TriangleFragment")
                 guard d.fragmentFunction != nil else{throw Failure.metal}
                 let c=d.colorAttachments[0]!
-                c.pixelFormat = .bgra8Unorm;c.isBlendingEnabled=blend
+                c.pixelFormat = format;c.isBlendingEnabled=blend
                 if blend{c.sourceRGBBlendFactor = .sourceAlpha;c.destinationRGBBlendFactor = .oneMinusSourceAlpha
                     c.sourceAlphaBlendFactor = .one;c.destinationAlphaBlendFactor = .oneMinusSourceAlpha}
             }

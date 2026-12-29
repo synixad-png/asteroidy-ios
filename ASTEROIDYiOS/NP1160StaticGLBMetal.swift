@@ -19,10 +19,17 @@ final class NP1160StaticGLBMetal {
         var maps0=SIMD4<Float>(repeating:0)
         var maps1=SIMD4<Float>(repeating:0)
     }
+    struct SourceMaterialSettings{
+        var ferro=SIMD4<Float>(0.38,0.65,0.65,0.20),env:Float=0.40
+        init(){}
+        init(core:NP1160NativeSession)throws{ferro=SIMD4(Float(try core.settings(.raw,id:85))*0.01,Float(try core.settings(.raw,id:86))*0.01,Float(try core.settings(.raw,id:87))*0.01,Float(try core.settings(.raw,id:88))*0.01);env=Float(try core.settings(.raw,id:89))*0.01}
+    }
+    var sourceMaterial=SourceMaterialSettings()
     private struct Frame {
         var view,projection,node,nodeNormal,shadowViewProjection:simd_float4x4
         var sunEye,centerRadius,settings,flags,morph0,morph1:SIMD4<Float>
         var walker=SIMD4<Float>.zero
+        var materialControls=SIMD4<Float>(0.38,0.65,0.65,0.20),materialEnv=SIMD4<Float>(0.40,0,0,0)
     }
     private struct Primitive {
         let vertices,indices,morphDeltas:MTLBuffer
@@ -311,18 +318,19 @@ final class NP1160StaticGLBMetal {
     @discardableResult
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 instances:MTLBuffer?,offset:Int,count:Int,variant:Int?,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
-                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil) -> Int{
+                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false) -> Int{
         guard count>0 else{return 0}
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder);searchlights.bind(encoder)
         encoder.setRenderPipelineState(reflected?.0 ?? skyPipeline ?? pipeline);encoder.setDepthStencilState(reflected?.1 ?? depth)
         if var skyMatrix{encoder.setVertexBytes(&skyMatrix,length:64,index:2)}else if var filmMatrix{encoder.setVertexBytes(&filmMatrix,length:64,index:2)}else if var atlasMatrix{encoder.setVertexBytes(&atlasMatrix,length:64,index:2)}else if let instances{encoder.setVertexBuffer(instances,offset:offset,index:2)}else{return 0}
         let sun=matrices.view*SIMD4<Float>(frame.sun_x,frame.sun_y,frame.sun_z,0)
-        let center=matrices.view*SIMD4<Float>(0,0,filmMatrix == nil ? 0:-94.5,1)
+        let film = filmMatrix != nil || filmInstances
+        let center=matrices.view*SIMD4<Float>(0,0,film ? -94.5:0,1)
         let home=source == .newHomeRocks,ferro=source == .ferrofluidRocks
         let rock=home || source == .eclipseRocks || ferro
         let fill:Float=itemFill ?? (source == .cargo ? 1.30 : (source == .carrier || source == .station) ? 0.52 : home ? 0.32 : (rock || isPlanet) ? 0 : 1.17)
         let planetProfile:Float=isOrbital ? 8 : source == .boreas ? 2 : source == .mirror ? 3 : source == .morph ? 4 : source == .eclipse ? 7 : 0
-        let secondary:Float=filmMatrix != nil ? 0:skyMatrix != nil ? 0.36 : source == .boreas ? 0.36*0.025 : frame.level>=9 && frame.level<=12 ? 0.48:0.36
+        let secondary:Float=film ? 0:skyMatrix != nil ? 0.36 : source == .boreas ? 0.36*0.025 : frame.level>=9 && frame.level<=12 ? 0.48:0.36
         if let walkerCurve,walkerCurve.count==63{
             walkerCurve.withUnsafeBufferPointer{raw in
                 encoder.setVertexBytes(raw.baseAddress!,length:63*4,index:5)
@@ -346,6 +354,7 @@ final class NP1160StaticGLBMetal {
                                sunEye:sun,centerRadius:SIMD4(center.x,center.y,center.z,frame.shell_radius-15),
                                settings:SIMD4(fill,secondary,environment.mirrorReady ? (environment.objectsReady ? 2:1):0,frame.clock),flags:SIMD4(home ? 1:0,rock ? 1:0,ferro ? 1:0,planetProfile),
                                morph0:resolved.2,morph1:resolved.3)
+            uniforms.materialControls=sourceMaterial.ferro;uniforms.materialEnv.x=sourceMaterial.env
             if skyMatrix != nil{uniforms.walker.y=1}
             if tunnel{uniforms.walker.z=1;uniforms.settings.y=0;uniforms.settings.z=0;uniforms.flags.w=0}
             if source == .walker629,let robotPose,let walkerCurve,walkerCurve.count==63{
@@ -353,8 +362,8 @@ final class NP1160StaticGLBMetal {
                 if k<robotPose.endIndex && robotPose[k]==2{uniforms.walker.x=1}
             }
             var material=p.material
-            if isOrbital{material.coatPolish.w=source == .cargo ? 1 : source == .carrier ? 0.44:(filmMatrix != nil ? 0.64:0.58)}
-            encoder.setCullMode((tunnel || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back);encoder.setFrontFacing(reflected==nil && filmMatrix==nil && atlasMatrix==nil ? .counterClockwise:.clockwise)
+            if isOrbital{material.coatPolish.w=source == .cargo ? 1 : source == .carrier ? 0.44:(film ? 0.64:0.58)}
+            encoder.setCullMode((tunnel || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back);encoder.setFrontFacing(reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise)
             encoder.setVertexBuffer(p.vertices,offset:0,index:0)
             encoder.setVertexBuffer(p.morphDeltas,offset:0,index:4)
             encoder.setVertexBytes(&uniforms,length:MemoryLayout<Frame>.stride,index:1)

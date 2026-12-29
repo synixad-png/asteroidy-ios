@@ -15,14 +15,16 @@ final class NP1160SolarFilmMetal {
     let native:NP1160NativeSolarFilm
     private let device:MTLDevice,library:MTLLibrary,queue:MTLCommandQueue
     private var mesh=[Mesh](),maps=[String:MTLTexture]()
+    private let arrivalMission:Int32?
+    private(set) var arrivalCube:MTLTexture?
     private var pipes=[String:MTLRenderPipelineState]()
     private let repeatMip,clampMip,clampLinear,clampNearest,repeatX:MTLSamplerState
     private let depthWrite,depthOff:MTLDepthStencilState
     private var scene:Target!,copy:Target!,fog:Target!,tunnel:Target!,post:Target!,mask:Target!
     private let layouts=Layout.passes
     var originalNebula:MTLTexture{maps["space"]!}
-    init(device:MTLDevice,queue:MTLCommandQueue)throws{
-        self.device=device;self.queue=queue;native=try NP1160NativeSolarFilm()
+    init(device:MTLDevice,queue:MTLCommandQueue,arrivalMission:Int32?=nil)throws{
+        self.arrivalMission=arrivalMission;self.device=device;self.queue=queue;native=try NP1160NativeSolarFilm()
         guard let l=device.makeDefaultLibrary()else{throw Failure.metal("film library")};library=l
         func sampler(_ s:MTLSamplerAddressMode,_ t:MTLSamplerAddressMode,_ filter:MTLSamplerMinMagFilter,_ mip:MTLSamplerMipFilter)throws->MTLSamplerState{
             let d=MTLSamplerDescriptor();d.sAddressMode=s;d.tAddressMode=t;d.rAddressMode=t;d.minFilter=filter;d.magFilter=filter;d.mipFilter=mip
@@ -36,17 +38,18 @@ final class NP1160SolarFilmMetal {
         ds.depthCompareFunction = .always;ds.isDepthWriteEnabled=false
         guard let o=device.makeDepthStencilState(descriptor:ds)else{throw Failure.metal("depth off")};depthOff=o
         // Stream once. Near draws the exact subset against the first VBO.
-        for j:Int32 in 0..<10{
+        let nativePlanet=(arrivalMission ?? 0)>4
+        for j:Int32 in 0..<(nativePlanet ? 0:arrivalMission == nil ? 10:1){
             let info=try native.mesh(j)
             let vb:MTLBuffer
             if info.sharesCaldera{guard let first=mesh.first else{throw Failure.source};vb=first.vertices}
             else{guard let b=try native.withMeshData(0,{raw in device.makeBuffer(bytes:raw.baseAddress!,length:raw.count,options:.storageModeShared)}) ?? nil else{throw Failure.metal("film vertices")};vb=b}
             guard let ib=try native.withMeshData(1,{raw in device.makeBuffer(bytes:raw.baseAddress!,length:raw.count,options:.storageModeShared)}) ?? nil else{throw Failure.metal("film indices")}
-            mesh.append(Mesh(vertices:vb,indices:ib,count:info.indices));if j != 0{native.releaseMesh()}
+            mesh.append(Mesh(vertices:vb,indices:ib,count:info.indices));if j != 0 || arrivalMission != nil{native.releaseMesh()}
         }
         guard let prep=queue.makeCommandBuffer()else{throw Failure.metal("film setup")}
         let loader=MTKTextureLoader(device:device)
-        for (id,name) in [(1,"rock"),(2,"lava"),(3,"hull"),(4,"normalTex"),(5,"rough"),(6,"hot"),(7,"clr"),(8,"nm"),(12,"logo")]{
+        for (id,name) in [(1,"rock"),(2,"lava"),(3,"hull"),(4,"normalTex"),(5,"rough"),(6,"hot"),(7,"clr"),(8,"nm"),(12,"logo")] where !nativePlanet{
             let t=try native.withAsset(Int32(id)){raw in try loader.newTexture(data:Data(raw),options:[.SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft])}
             guard let t else{throw Failure.source};maps[name]=t
         }
@@ -61,7 +64,7 @@ final class NP1160SolarFilmMetal {
                 return t
             })else{throw Failure.source};maps[name]=t
         }
-        for (id,name,size) in [(9,"ash",160),(10,"mineral",128)]{
+        for (id,name,size) in [(9,"ash",160),(10,"mineral",128)] where !nativePlanet{
             guard let t=try native.withAsset(Int32(id),{raw->MTLTexture in
                 guard raw.count==size*size*size else{throw Failure.source}
                 let d=MTLTextureDescriptor();d.textureType = .type3D;d.pixelFormat = .r8Unorm;d.width=size;d.height=size;d.depth=size;d.mipmapLevelCount=Int(floor(log2(Double(size))))+1;d.storageMode = .shared;d.usage = .shaderRead
@@ -74,7 +77,7 @@ final class NP1160SolarFilmMetal {
         try mip(prep,["grain","space","ash","mineral"].compactMap{maps[$0]})
         // Bake both original material pairs, at the exact NP1160 dimensions.
         // Each offscreen row is stored in source GL order.
-        for i in 0...1{
+        for i in 0..<(nativePlanet ? 0:2){
             let w=i==0 ? 8192:4096,h=4096
             let a=try texture(w,h,.rgba8Unorm,mips:true),b=try texture(w,h,.rgba8Unorm,mips:true)
             let pass=MTLRenderPassDescriptor()
@@ -88,7 +91,7 @@ final class NP1160SolarFilmMetal {
         prep.commit();prep.waitUntilCompleted();guard prep.status == .completed else{throw Failure.metal("material bake GPU")}
         for key in ["hull","normalTex","rough","hot","mineral"]{maps.removeValue(forKey:key)}
         scene=try target(1920,900,depth:true);copy=try target(1920,900,depth:true,mips:true)
-        fog=try target(800,375,depth:false);tunnel=try target(1536,720,depth:true)
+        if !nativePlanet{fog=try target(800,375,depth:false)};if arrivalMission==nil{tunnel=try target(1536,720,depth:true)}
         post=try target(1920,900,depth:false);mask=try target(960,450,depth:false,mips:true)
     }
     private func texture(_ w:Int,_ h:Int,_ f:MTLPixelFormat,mips:Bool=false)throws->MTLTexture{
@@ -163,6 +166,49 @@ final class NP1160SolarFilmMetal {
         defer{e.endEncoding()}
         var uniforms=u;if let r=rect{uniforms.viewport(r,width:target.color.width,height:target.color.height)}
         try draw(e,name,uniforms,format:target.color.pixelFormat,depth:target.depth != nil,overrides:overrides)
+    }
+    typealias ArrivalObjects=(MTLRenderCommandEncoder,NP1160NativeSolarFilm.Arrival)throws->Void
+    func prepareArrivalMirror(_ c:MTLCommandBuffer)throws{
+        guard let mission=arrivalMission,(9...12).contains(mission),arrivalCube==nil else{return}
+        let d=MTLTextureDescriptor.textureCubeDescriptor(pixelFormat:.rgba8Unorm,size:512,mipmapped:false);d.storageMode = .private;d.usage=[.shaderRead,.renderTarget]
+        guard let cube=device.makeTexture(descriptor:d)else{throw Failure.metal("arrival reflection cube")}
+        let dirs:[SIMD3<Float>]=[SIMD3(1,0,0),SIMD3(-1,0,0),SIMD3(0,1,0),SIMD3(0,-1,0),SIMD3(0,0,1),SIMD3(0,0,-1)]
+        let ups:[SIMD3<Float>]=[SIMD3(0,-1,0),SIMD3(0,-1,0),SIMD3(0,0,1),SIMD3(0,0,-1),SIMD3(0,-1,0),SIMD3(0,-1,0)]
+        for i in 0..<6{
+            let z=dirs[i],y=ups[i],x=simd_cross(z,y)
+            let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=cube;pass.colorAttachments[0].slice=i
+            pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
+            guard let e=c.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal("arrival cube face")}
+            var u=NP1160SolarFilmUniforms();u.set("npOrientation1160",[1,512,0,0]);u.set("faceBasis",[x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z])
+            do{try draw(e,"arrival_mirror",u,format:.rgba8Unorm,depth:false)}catch{e.endEncoding();throw error}
+            e.endEncoding()
+        }
+        arrivalCube=cube
+    }
+    /// Source orbitOnly film graph: actual destination, real camera, planet-specific
+    /// props, depth-aware smoke and lens, never the opening flagship/portal.
+    func renderArrival(_ c:MTLCommandBuffer,drawable:MTLTexture,frame:NP1160NativeSolarFilm.Arrival,
+                       world:ArrivalObjects,pilot:ArrivalObjects,exhaust:ArrivalObjects)throws{
+        guard arrivalMission==Int32(frame.mission) else{throw Failure.source}
+        let r=NP1160SolarFilmUniforms.arrivalRows(frame.rows,width:drawable.width,height:drawable.height),dest=Target(color:drawable,depth:nil)
+        let viewport=SIMD4(r[16],r[17],r[18],r[19]),home=frame.mission<=4
+        var output=NP1160SolarFilmUniforms.original(r,offscreen:false,height:drawable.height)
+        let u=NP1160SolarFilmUniforms.original(r,offscreen:true,height:scene.color.height)
+        let e=try encoder(c,scene,clear:true)
+        do{
+            try draw(e,home ? "background":"arrival_background",u,depth:true)
+            if home{var p=u;p.model(r,base:156);p.setInt("ship",0);p.set("portalStrength1065",0);try draw(e,"ship_planet",p,depth:true,writeDepth:true,mesh:0,cull:true)}
+            try world(e,frame)
+        }catch{e.endEncoding();throw error}
+        e.endEncoding()
+        if home{try copyScene(c,depth:true);try screen(c,target:fog,clear:true,"arrival_smoke",u,overrides:["depth":copy.depth!]);try screen(c,target:scene,clear:false,"composite",u,overrides:["env":copy.color,"vapor":fog.color])}
+        if r[15]>0{try copyScene(c,depth:false);try screen(c,target:scene,clear:false,"blur",u,overrides:["env":copy.color])}
+        let hull=try encoder(c,scene,clear:false)
+        do{try pilot(hull,frame);try exhaust(hull,frame)}catch{hull.endEncoding();throw error};hull.endEncoding()
+        try copyScene(c,depth:true)
+        try screen(c,target:post,clear:true,"finish",u,overrides:["scene":copy.color,"escortDepth1088":copy.depth!])
+        try screen(c,target:mask,clear:true,"mask",u,overrides:["depthTex":copy.depth!]);try mip(c,[mask.color])
+        output.set("sun",Array(r[396..<398]));try screen(c,target:dest,clear:true,"lens",output,overrides:["src":post.color,"maskTex":mask.color],rect:viewport)
     }
     /// Objects must come from the existing original ship/station owners using
     /// the exact camera packet and infinite depth, not a second approximate model.

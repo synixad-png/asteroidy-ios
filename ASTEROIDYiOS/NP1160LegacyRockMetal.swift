@@ -13,7 +13,7 @@ final class NP1160LegacyRockMetal {
     private let terrain,amiga,legacy:MTLBuffer?
     private let pipeline,shadowPipeline:MTLRenderPipelineState
     private let depth:MTLDepthStencilState
-    init(device:MTLDevice,mission:Int32)throws{
+    init(device:MTLDevice,mission:Int32,format:MTLPixelFormat = .bgra8Unorm)throws{
         func bank(_ source:NP1160NativeAssets.Source,_ bytes:Int,_ digest:String)throws->MTLBuffer{
             try NP1160NativeAssets.withData(source){d in
                 guard d.count==bytes,SHA256.hash(data:d).map({String(format:"%02x",$0)}).joined()==digest,
@@ -28,7 +28,7 @@ final class NP1160LegacyRockMetal {
         func make(_ shadow:Bool)throws->MTLRenderPipelineState{
             let d=MTLRenderPipelineDescriptor()
             d.vertexFunction=library.makeFunction(name:shadow ? "np1160LegacyShadow":"np1160LegacyVertex")
-            if !shadow{d.fragmentFunction=library.makeFunction(name:"np1160LegacyFragment");d.colorAttachments[0].pixelFormat = .bgra8Unorm}
+            if !shadow{d.fragmentFunction=library.makeFunction(name:"np1160LegacyFragment");d.colorAttachments[0].pixelFormat = format}
             guard d.vertexFunction != nil,shadow || d.fragmentFunction != nil else{throw Failure.metal}
             d.depthAttachmentPixelFormat = .depth32Float
             return try device.makeRenderPipelineState(descriptor:d)
@@ -39,12 +39,12 @@ final class NP1160LegacyRockMetal {
     }
     private func render(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                         shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
-                        mesh:MTLBuffer,meshOffset:Int,vertices:Int,instances:MTLBuffer?,offset:Int,count:Int,coat:Bool,model:simd_float4x4,burrowCut:NP1160BurrowCut=NP1160BurrowCut()){
+                        mesh:MTLBuffer,meshOffset:Int,vertices:Int,instances:MTLBuffer?,offset:Int,count:Int,coat:Bool,model:simd_float4x4,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),film:Bool=false){
         burrowCut.bind(e)
         var u=Uniforms(view:matrices.view,projection:matrices.projection,shadowProjection:shadow.viewProjection,model:model,
                        sun:matrices.view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0),
                        settings:SIMD4(frame.clock,coat ? 1:0,frame.shell_radius-15,instances == nil ? 0:1))
-        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.back);e.setFrontFacing(.counterClockwise)
+        e.setRenderPipelineState(pipeline);e.setDepthStencilState(depth);e.setCullMode(.back);e.setFrontFacing(film ? .clockwise:.counterClockwise)
         e.setVertexBuffer(mesh,offset:meshOffset,index:0)
         e.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         if let instances{e.setVertexBuffer(instances,offset:offset,index:2)}
@@ -54,11 +54,11 @@ final class NP1160LegacyRockMetal {
         e.setCullMode(.none)
     }
     func planet(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
-                shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,burrowCut:NP1160BurrowCut=NP1160BurrowCut()){
+                shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),filmModel:simd_float4x4?=nil){
         guard let terrain else{return}
         let scale=(frame.shell_radius-15)/1.00200009
         render(e,frame:frame,matrices:matrices,shadow:shadow,environment:environment,mesh:terrain,meshOffset:0,
-               vertices:18960,instances:nil,offset:0,count:1,coat:true,model:simd_float4x4(diagonal:SIMD4(scale,scale,scale,1)),burrowCut:burrowCut)
+               vertices:18960,instances:nil,offset:0,count:1,coat:true,model:filmModel ?? simd_float4x4(diagonal:SIMD4(scale,scale,scale,1)),burrowCut:burrowCut,film:filmModel != nil)
     }
     private func rockMesh(_ family:NP1160ActorBatchPlan.Family,_ variant:Int)->(MTLBuffer,Int,Int)?{
         if family == .amigaRock,let amiga{return(amiga,0,4278)}

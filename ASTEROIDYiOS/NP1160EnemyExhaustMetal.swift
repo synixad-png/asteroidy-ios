@@ -164,10 +164,17 @@ final class NP1160EnemyExhaustMetal {
                 for jet in ordered{jets.append(jet.jet)}
                 continue
             }
-            let isCargo=batch.asset == -1,axis=isCargo ? cargoAxis:fighterAxis,u=isCargo ? SIMD3<Float>(0,1,0):SIMD3<Float>(0,0,1)
-            let mv=batch.matrix,localEye=simd_inverse(mv).columns.3
+            let isCargo=batch.asset == -1
+            appendShipJets(matrix:batch.matrix,isCargo:isCargo,nozzles:isCargo ? cargoNozzles:(NP1160EngineFits.source[batch.asset] ?? []),frame:frame)
+
+        }
+    }
+    private func appendShipJets(matrix:simd_float4x4,isCargo:Bool,nozzles:[NP1160EngineFits.Nozzle],frame:NPRenderFrame){
+        ordered.removeAll(keepingCapacity:true)
+            let axis:SIMD3<Float>=isCargo ? SIMD3(-1,0,0):SIMD3(0,-1,0),u=isCargo ? SIMD3<Float>(0,1,0):SIMD3<Float>(0,0,1)
+            let mv=matrix,localEye=simd_inverse(mv).columns.3
             let a=mv*SIMD4(axis.x,axis.y,axis.z,0),eyeAxis=simd_normalize(SIMD3(a.x,a.y,a.z))
-            for (i,nozzle) in (isCargo ? cargoNozzles:(NP1160EngineFits.source[batch.asset] ?? [])).enumerated(){
+            for (i,nozzle) in nozzles.enumerated(){
                 let length=isCargo ? NP1160EngineFits.cargoLength(clock:frame.clock,index:i,mission:frame.level):NP1160EngineFits.length(nozzle,clock:frame.clock,index:i)
                 let radius=nozzle.aperture*1.62,root=nozzle.root
                 let world=mv*SIMD4(root.x,root.y,root.z,1)
@@ -182,7 +189,13 @@ final class NP1160EnemyExhaustMetal {
             }
             ordered.sort{$0.key==$1.key ? $0.index<$1.index:$0.key<$1.key}
             for jet in ordered{jets.append(jet.jet)}
-        }
+    }
+    func prepareFilmCargo(frame:NPRenderFrame,matrices:NP1160FrameMatrices,model:simd_float4x4?,traffic:NP1160NativeTraffic,arena:CarbonisFXStreamingBuffers568)throws{
+        packed.removeAll(keepingCapacity:true);ranges.removeAll(keepingCapacity:true);jets.removeAll(keepingCapacity:true);buffer=nil
+        guard let model else{return}
+        appendShipJets(matrix:matrices.view*model,isCargo:true,nozzles:NP1160EngineFits.cargo(sockets:traffic.sockets,canonical:traffic.canonical),frame:frame)
+        packed.append(contentsOf:jets);ranges[-1]=0..<packed.count
+        if !packed.isEmpty{guard let stream=arena.upload(packed,as:.engineInstances)else{throw Failure.metal};buffer=stream}
     }
     func prepare(frame:NPRenderFrame,matrices:NP1160FrameMatrices,actors:UnsafeBufferPointer<NPRenderActor>,
                  arena:CarbonisFXStreamingBuffers568,cargoModel:simd_float4x4?,traffic:NP1160NativeTraffic?,

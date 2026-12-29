@@ -4,16 +4,16 @@ using namespace metal;
 struct TriRockU {float4x4 view,projection;float4 settings;};
 struct TriRockV {float4 position [[position]];float3 normal,eye;float4 color;float facet,glimmer;};
 inline float3 triLocal(const device float *v,float4 settings,thread float3 &normal,thread float &glimmer){
-    float3 vertex=float3(v[0],v[1],v[2]),center=float3(v[10],v[11],v[12]);
+    float3 localVertex=float3(v[0],v[1],v[2]),center=float3(v[10],v[11],v[12]);
     float seed=v[13],s=seed*6.2831853f,t=fmod(settings.x,32.0f)*.3926990817f;
     float si=sin(t+s),co=cos(t+s),a=.095f*si+.018f*co;
     float3 axis=normalize(float3(.40f+.18f*fract(seed*7.17f),.75f,.25f+.22f*fract(seed*13.11f)));
-    float3 rel=vertex-center,spun=rel*(1.0f-.5f*a*a)+cross(axis,rel)*a;
+    float3 rel=localVertex-center,spun=rel*(1.0f-.5f*a*a)+cross(axis,rel)*a;
     float pulse=1.0f+.025f*co;
     float3 dir=normalize(center+float3(.003f,.004f,.006f)),sway=dir*(.012f*si)+float3(co,si,-co)*.005f;
     float3 n=float3(v[3],v[4],v[5]);
     normal=normalize(n+cross(axis,n)*a*.20f);glimmer=.5f+.5f*co;
-    return settings.y==1 ? vertex*1.055f : settings.y==2 ? vertex*1.065f : center+spun*pulse+sway;
+    return settings.y==1 ? localVertex*1.055f : settings.y==2 ? localVertex*1.065f : center+spun*pulse+sway;
 }
 vertex TriRockV np1160TriangleVertex(uint id [[vertex_id]],uint inst [[instance_id]],const device float *data [[buffer(0)]],constant TriRockU &u [[buffer(1)]],const device float4x4 *world [[buffer(2)]]){
     const device float *v=data+id*14;float3 n;float g;float3 local=triLocal(v,u.settings,n,g);

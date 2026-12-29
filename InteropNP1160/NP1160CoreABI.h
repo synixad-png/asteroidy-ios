@@ -41,6 +41,8 @@ typedef struct {
 } NPCampaignState;
 void* np_campaign_create(int32_t seed,int32_t ship,int32_t difficulty);
 int32_t np_campaign_command(void*,int32_t action,int32_t value);
+int32_t np_ui_orbit_frame(void*,float* dest,int32_t capacity);
+int32_t np_campaign_route(void*,int32_t* dest,int32_t capacity);
 int32_t np_campaign_read(void*,NPCampaignState*);
 int32_t np_core_prepare_frame(void*,float wall_seconds,int32_t ui_blocked,NPFrameInput*,float* time_scale);
 void* np_core_create(int32_t seed,int32_t level,int32_t difficulty);
@@ -69,7 +71,13 @@ float np_core_finale_offset(void *core);
 int32_t np_core_take_finale_new(void *core);
 int32_t np_core_ui_language(void *core,int32_t value); /* -1 reads; 0 EN,1 PL,2 DE,3 RU */
 /* Exact source authored SolarFlare film (one mesh at a time; near reuses caldera vertices). */
+int32_t np_ui_music_frame(void*,double seconds,int32_t action,int32_t key,float x,float y,int32_t reduced,float* dest,int32_t capacity);
+void* np_ui_music_text(void*,int32_t index,const void** data,int32_t* length);
 int32_t np_settings_command(void*,int32_t op,int32_t id,int32_t value);
+int32_t np_ui_summary_frame(void*,float* dest,int32_t capacity);
+void* np_ui_summary_text(void*,int32_t index,const void** data,int32_t* length);
+int32_t np_ui_postshop_frame(void*,double seconds,int32_t action,int32_t key,float x,float y,int32_t reduced,float* dest,int32_t capacity);
+void* np_ui_postshop_text(void*,int32_t index,const void** data,int32_t* length);
 int32_t np_ui_equipment_frame(void*,double seconds,int32_t page,int32_t action,int32_t key,float x,float y,int32_t reduced,float* dest,int32_t capacity);
 void* np_ui_equipment_text(void*,int32_t page,int32_t index,const void** data,int32_t* length);
 int32_t np_ui_atlas_frame(void*,double seconds,int32_t action,int32_t key,float x,float y,int32_t reduced,float* dest,int32_t capacity);
@@ -93,6 +101,8 @@ int32_t np_solar_film_mesh(void*,int32_t id,int32_t *info,int32_t capacity);
 void* np_solar_film_data(void*,int32_t attr,const void **bytes,int32_t *length);
 void* np_solar_film_asset(void*,int32_t asset,const void **bytes,int32_t *length);
 void np_solar_film_release_mesh(void*);
+int32_t np_solar_film_arrival(void*,float time,int32_t mission,int32_t craft,float* target,int32_t capacity);
+int32_t np_solar_film_arrival_rocks(void*,float* target,int32_t capacity);
 int32_t np_solar_film_frame(void*,double seconds,int32_t width,int32_t height,int32_t handoff,float *target,int32_t capacity);
 void np_solar_film_close(void*);
 /* Exact source startup sequence, 88 double packet and star/noise resource leases. */

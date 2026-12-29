@@ -25,8 +25,8 @@ final class SourceCombatWreck214 {
         var sunAndTime:SIMD4<Float>
     }
 
-    init(device:MTLDevice,sector:Int,format:MTLPixelFormat = .bgra8Unorm) throws {
-        let geometry=ResearchWreckGeometry214.make(sector:sector)
+    init(device:MTLDevice,sector:Int,format:MTLPixelFormat = .bgra8Unorm,orbit:Bool=false) throws {
+        let geometry=orbit ? ResearchWreckGeometry214.makeOrbitHome602():ResearchWreckGeometry214.make(sector:sector)
         // Original GpuIntro41 WreckTriangles222 has 131072 vertices,
         // WreckLines222 32768 vertices at most per batch.
         guard geometry.triangleCount>0,geometry.lineCount>0,
@@ -139,6 +139,10 @@ final class SourceCombatWreck214 {
 #if NP1160_NATIVE_CORE
     /// Actual NP1160 world units (legacy port used normalized radius).
     /// Same deterministic 112-debris mesh, source camera-relative placement.
+    func drawOrbit(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,position:SIMD3<Float>,scale:Float){
+        let t=Self.translate(position)*Self.rotateY(31)*Self.rotateZ(-9)*simd_float4x4(diagonal:SIMD4(scale,scale,scale,1))
+        encode(e,transform:t,vp:matrices.projection*matrices.view,time:frame.clock,sourceSun:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0))
+    }
     func drawNative(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices){
         let view=matrices.view
         let right=simd_normalize(SIMD3(view.columns.0.x,view.columns.1.x,view.columns.2.x))
