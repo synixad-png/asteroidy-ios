@@ -1,0 +1,72 @@
+name: NP1160 real simulator screenshots (destination fix)
+on:
+  push:
+    branches: [np1160-ios-test]
+    paths: ['.github/workflows/np1160-screens.yml']
+jobs:
+  simulator-screens:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: afc5beb45346170e761348b1efec38cc84881bcd
+      - name: Configure actual x86_64 iOS simulator project
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          command -v xcodegen || brew install xcodegen
+          command -v zstd || brew install zstd
+          mkdir -p NativeNP1160
+          cat NativeNP1160/core-stage36a/part-* | gzip -dc > NativeNP1160/core-stage36a.a
+          echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/core-stage36a.a' | shasum -a 256 -c
+          echo '7dec84e1291cf8df8633a51ff657492a945fd093b59ff70a83191e3baca5d833  NativeNP1160/sim55.patch.zst' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim55.patch.zst -o NativeNP1160/libNP1160Core.a
+          gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
+          echo 'dafda4c52d809374bb34809f4598c20ca410c22218b3bf40e2094bdb8564c7c1  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
+          mkdir -p sim-screens
+          xcrun simctl list runtimes -j | tee sim-screens/runtimes.json
+          xcrun simctl list devices available -j | tee sim-screens/devices.json
+          python3 -c 'from pathlib import Path; p=Path("project.np1160.yml"); s=p.read_text(); assert "SUPPORTED_PLATFORMS: iphoneos" in s and "ARCHS: arm64" in s; p.write_text(s.replace("SUPPORTED_PLATFORMS: iphoneos","SUPPORTED_PLATFORMS: iphonesimulator").replace("ARCHS: arm64","ARCHS: x86_64"))'
+          xcodegen generate --spec project.np1160.yml
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -showdestinations | tee sim-screens/destinations.txt
+      - name: Build and link the actual iOS simulator app
+        run: |
+          set -euo pipefail
+          UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+      - name: Run actual game menu and several native planet scenes
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/sim-screens"
+          APP="$RUNNER_TEMP/np1160-sim/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
+          test -d "$APP"
+          xcrun simctl list devices available -j | tee sim-screens/devices.json
+          UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          SIMCTL_CHILD_NP1160_SCREENSHOT_MENU=1 xcrun simctl launch "$UDID" "$BID"
+          sleep 12
+          xcrun simctl io "$UDID" screenshot sim-screens/00-menu.png
+          for M in 1 5 9 17; do
+            xcrun simctl terminate "$UDID" "$BID" || true
+            SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID"
+            sleep 25
+            xcrun simctl io "$UDID" screenshot "sim-screens/mission-${M}-a.png"
+            sleep 4
+            xcrun simctl io "$UDID" screenshot "sim-screens/mission-${M}-b.png"
+          done
+          xcrun simctl spawn "$UDID" log show --last 10m --predicate 'process == "ASTEROIDY iOS"' > sim-screens/game.log || true
+          printf 'Actual iOS Simulator screenshots, x86_64 runner; not a physical Apple GPU or signed-device test. Diagnostic missions use the actual native campaign renderer. Verify images before sharing.\n' > sim-screens/README.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NP1160-stage55-simulator-screens-retry2
+          path: sim-screens/
+          if-no-files-found: warn
+          retention-days: 7
