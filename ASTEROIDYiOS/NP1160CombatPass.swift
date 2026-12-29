@@ -115,7 +115,16 @@ final class NP1160CombatPass {
         let relaySource=Source(rawValue:58+min(5,(state.level-1)/4))!
         let robotSource:Source?=state.level<=4 || (21...24).contains(state.level) ? .robot615:(5...8).contains(state.level) ? .walker629:(9...12).contains(state.level) ? .robot640:(13...16).contains(state.level) ? .eclipseSerpent:nil
         let robotModels:[(Family,Source)]=robotSource.map{[(.robot,$0)]} ?? []
-        modelsToLoad=modelSources+((5...8).contains(state.level) ? []:[(.skyBoreas,.boreas)])+robotModels+[(.burrow,.burrowSerpent)]+Self.pickups+(state.level<=24 ? [(.relay,relaySource)]:[])+(state.level<=24 ? [(.orbitCargo,.cargo),(.orbitCarrier,.carrier),(.orbitStation,.station)]:[])
+        var orderedModels:[(Family,Source)]=modelSources
+        if !(5...8).contains(state.level){orderedModels.append((.skyBoreas,.boreas))}
+        orderedModels.append(contentsOf:robotModels)
+        orderedModels.append((.burrow,.burrowSerpent))
+        orderedModels.append(contentsOf:Self.pickups)
+        if state.level<=24{
+            orderedModels.append((.relay,relaySource))
+            orderedModels.append(contentsOf:[(.orbitCargo,.cargo),(.orbitCarrier,.carrier),(.orbitStation,.station)])
+        }
+        modelsToLoad=orderedModels
         traffic=state.level<=24 ? try NP1160NativeTraffic():nil
         if (9...12).contains(state.level){
             mirrorRocks=try NP1160MirrorRockMetal(device:device)
@@ -379,6 +388,8 @@ final class NP1160CombatPass {
                             try objects.encode(e,frame:tunnel,renderFrame:frame,matrices:m,arena:arena,shadow:shadow,environment:environment)
                         }
                         try portalShaft.presentTunnel(command,source:scene,drawable:drawable.texture,rows:[],frozen:nil,aspect:aspect)
+                        if hudStatus==nil{hudStatus=try NP1160HudStatusMetal(device:device)}
+                        try hudStatus?.encodeTunnelPlasma(command,drawable:drawable.texture,core:driver.core,arena:arena,aspect:aspect)
                         return
                     }
                     let normal=NP1160FrameMatrices(frame,aspect:aspect)

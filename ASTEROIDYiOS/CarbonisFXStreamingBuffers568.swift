@@ -8,7 +8,7 @@ import Metal
 final class CarbonisFXStreamingBuffers568 {
     enum Role:Int,CaseIterable {
         case groundVertices,groundIndices,projectileVertices,
-             projectileIndices,debrisVertices,rockInstances,engineInstances,bossParts,particleLines,explosionRows,fractureRows,lanceRows,goldRows,depthSpriteRows,relayFXRows,burrowRock,cosmicDust,domeRows,trophyFallback,transitionGeometry,transitionObjects,orbitBeaconLines,hudStatusVertices
+             projectileIndices,debrisVertices,rockInstances,engineInstances,bossParts,particleLines,explosionRows,fractureRows,lanceRows,goldRows,depthSpriteRows,relayFXRows,burrowRock,cosmicDust,domeRows,trophyFallback,transitionGeometry,transitionObjects,orbitBeaconLines,hudStatusVertices,worldHudBars,worldHudGlyphs,tunnelPlasmaHUD
     }
     private let gpu:MTLDevice
     private let inFlight=DispatchSemaphore(value:3)
@@ -50,10 +50,8 @@ final class CarbonisFXStreamingBuffers568 {
             allocations+=1
         }
         guard let target=buffers[slot][roleIndex] else{return nil}
-        elements.withUnsafeBytes { bytes in
-            if let pointer=bytes.baseAddress {
-                target.contents().copyMemory(from:pointer,byteCount:length)
-            }
+        if let pointer=elements.baseAddress {
+            target.contents().copyMemory(from:UnsafeRawPointer(pointer),byteCount:length)
         }
         uploadedBytes+=length
         return target

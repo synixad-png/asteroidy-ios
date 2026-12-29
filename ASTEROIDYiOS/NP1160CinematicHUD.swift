@@ -5,7 +5,8 @@ import SwiftUI
 /// actual drawable, so it remains aligned on iPhone and iPad aspect ratios.
 struct NP1160CinematicHUD:View{
     let core:NP1160NativeSession,skip:()->Void,paused:Bool,failed:(String)->Void
-    @State private var r=[Float](repeating:0,count:32),labels=[String](repeating:" ",count:9)
+    @State private var r=[Float](repeating:0,count:32)
+    @State private var labels=[String](repeating:" ",count:9)
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let pearl=Color(red:244/255,green:240/255,blue:232/255)
     private func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{NP1160HudPainter.col(r,g,b,a)}

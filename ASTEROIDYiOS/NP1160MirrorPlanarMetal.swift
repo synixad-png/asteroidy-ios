@@ -119,7 +119,11 @@ final class NP1160MirrorPlanarMetal {
                 let from=instances.count
                 for index in batch.indices[key] ?? []{
                     let a=actors[index],center=SIMD3(a.m12,a.m13,a.m14)
-                    let radius:Float=key.family.isRock ? a.radius*frame.world_scale*.78*1.6:key.family.isEnemy ? (a.flags&1 != 0 ? 25:19)*frame.world_scale*.77:key.family == .convoy ? a.radius*frame.world_scale:0
+                    let radius:Float
+                    if key.family.isRock{radius=a.radius*frame.world_scale*0.78*1.6}
+                    else if key.family.isEnemy{let extent:Float=(a.flags&1 != 0) ? 25:19;radius=extent*frame.world_scale*0.77}
+                    else if key.family == .convoy{radius=a.radius*frame.world_scale}
+                    else{radius=0}
                     // Pickups can have larger authored bounds; keep them
                     // fail-open until their exact per-model bounds are supplied.
                     if radius>0 && !plan.visible(center,radius:radius){continue}

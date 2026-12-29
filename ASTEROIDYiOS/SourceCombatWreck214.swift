@@ -151,7 +151,10 @@ final class SourceCombatWreck214 {
         let direction=simd_normalize(SIMD3<Float>(-0.7,0.22,-0.68))
         guard -simd_dot(back,direction*900)>0.4 else{return}
         let camera=simd_inverse(view).columns.3,eye=SIMD3(camera.x,camera.y,camera.z)
-        let origin=eye+direction*900+right*80+up*52
+        let distant:SIMD3<Float>=eye+direction*Float(900)
+        let horizontal:SIMD3<Float>=right*Float(80)
+        let vertical:SIMD3<Float>=up*Float(52)
+        let origin:SIMD3<Float>=distant+horizontal+vertical
         let pos=view*SIMD4(origin.x,origin.y,origin.z,1),depth = -pos.z
         guard depth>0.4 else{return}
         let sx=640+pos.x*720/max(0.01,depth),sy=360-pos.y*720/max(0.01,depth)

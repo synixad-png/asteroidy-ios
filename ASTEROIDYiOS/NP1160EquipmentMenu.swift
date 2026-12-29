@@ -12,9 +12,17 @@ struct NP1160EquipmentMenu: View {
     let back: () -> Void
     let failed: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var r=[Float](repeating:0,count:120), labels=[String](repeating:"",count:38)
-    @State private var logo:UIImage?,art:UIImage?
-    @State private var lastDpad:Int32=0,lastAccept=false,lastBack=false,lastMode=false,lastL=false,lastR=false,finished=false
+    @State private var r=[Float](repeating:0,count:120)
+    @State private var labels=[String](repeating:"",count:38)
+    @State private var logo:UIImage?
+    @State private var art:UIImage?
+    @State private var lastDpad:Int32=0
+    @State private var lastAccept=false
+    @State private var lastBack=false
+    @State private var lastMode=false
+    @State private var lastL=false
+    @State private var lastR=false
+    @State private var finished=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
     private func rect(_ i:Int)->CGRect{CGRect(x:CGFloat(r[i]),y:CGFloat(r[i+1]),width:CGFloat(r[i+2]),height:CGFloat(r[i+3]))}
@@ -33,7 +41,60 @@ struct NP1160EquipmentMenu: View {
                         Color(red:5/255,green:8/255,blue:12/255).opacity(168/255)
                     }
                     if page==1,let logo { Image(uiImage:logo).resizable().frame(width:205,height:44).position(x:142.5,y:31) }
-                    Canvas { c,_ in
+                    Canvas { c,_ in paint(c,ship:ship,cat:cat,count:count,focus:focus)
+                    }.frame(width:1280,height:720)
+                    if page==0 {
+                        ForEach(0..<3,id:\.self) { i in
+                            let b=rect(34+6*i)
+                            NP1160HomeCraftPreview(ship:i,failed:failed,center:SIMD2(Float(b.midX),Float(b.minY+170)),logicalSize:SIMD2(278,134),craftScale:48,roll:-18,pitch:43,yaw:5,wobble:0,plume:0.15)
+                                .frame(width:278,height:134).position(x:b.midX,y:b.minY+170).allowsHitTesting(false)
+                        }
+                    }else if count>0 && cat==4 {
+                        let b=rect(28)
+                        NP1160HomeCraftPreview(ship:row,failed:failed,center:SIMD2(Float(b.midX),Float(b.midY-12)),logicalSize:SIMD2(590,219),craftScale:row==0 ? 90:row==1 ? 70:77)
+                            .frame(width:b.width,height:b.height).position(x:b.midX,y:b.midY-12).allowsHitTesting(false)
+                    }else if count>0 {
+                        Text(labels[31]).font(NP1160UIFont.size(1)).foregroundColor(ink).multilineTextAlignment(.leading)
+                            .frame(width:590,height:110,alignment:.topLeading).position(x:945,y:381).allowsHitTesting(false)
+                    }
+                    ForEach(0..<(page==0 ? 6:14),id:\.self) { i in
+                        if r[33+6*i]>0 {
+                            let b=rect(34+6*i)
+                            Button { step(action:4,x:Float(b.midX),y:Float(b.midY)) } label: {Color.clear.contentShape(Rectangle()).frame(width:b.width,height:b.height)}
+                                .buttonStyle(.plain).accessibilityLabel(buttonLabel(i))
+                                .position(x:b.midX,y:b.midY)
+                        }
+                    }
+                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
+            }.frame(maxWidth:.infinity,maxHeight:.infinity)
+        }.ignoresSafeArea().onAppear{
+            do {
+                guard NP1160UIFont.loaded else { throw NP1160NativeSession.Failure.create }
+                if page==0{art=UIImage(data:try NP1160NativeAssets.ownedData(.mainArt))}
+                else{
+                    logo=try NP1160MenuLogo.load()
+                }
+                step(action:1)
+            }catch{failed(String(describing:error))}
+        }.onReceive(tick){_ in
+            guard !finished else{return}
+            var key:Int32=0
+            if let pad=GCController.current?.extendedGamepad{
+                let d:Int32=pad.dpad.up.isPressed ? 38:pad.dpad.down.isPressed ? 40:pad.dpad.left.isPressed ? 37:pad.dpad.right.isPressed ? 39:0
+                let a=pad.buttonA.isPressed,b=pad.buttonB.isPressed,m=pad.rightThumbstickButton?.isPressed ?? false
+                let l=pad.leftShoulder.isPressed,rr=pad.rightShoulder.isPressed
+                if d != 0 && d != lastDpad{key=d};if a && !lastAccept{key=13};if b && !lastBack{key=27}
+                if page==0 && m && !lastMode{key=9};if page==1 && l && !lastL{key=33};if page==1 && rr && !lastR{key=34}
+                lastDpad=d;lastAccept=a;lastBack=b;lastMode=m;lastL=l;lastR=rr
+            }else{lastDpad=0;lastAccept=false;lastBack=false;lastMode=false;lastL=false;lastR=false}
+            step(action:key==0 ? 0:2,key:key)
+        }
+    }
+    private func buttonLabel(_ i:Int)->String{
+        if page==0{let index:Int=i<3 ? i*5:i==3 ? 20:i==4 ? 22:23;return labels[index]}
+        if i<6{return labels[i]};if i<12{return labels[6+3*(i-6)]};return labels[i==12 ? 34:36]
+    }
+    private func paint(_ c:GraphicsContext,ship:Int,cat:Int,count:Int,focus:Int){
                         func fill(_ b:CGRect,_ color:Color){c.fill(Path(b),with:.color(color))}
                         func line(_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1){var p=Path();p.move(to:CGPoint(x:x,y:y));p.addLine(to:CGPoint(x:x2,y:y2));c.stroke(p,with:.color(color),lineWidth:width)}
                         func text(_ s:String,_ x:CGFloat,_ y:CGFloat,_ size:Int,_ color:Color,_ anchor:UnitPoint = .topLeading){c.draw(Text(s).font(NP1160UIFont.size(size)).foregroundColor(color),at:CGPoint(x:x,y:y),anchor:anchor)}
@@ -98,53 +159,6 @@ struct NP1160EquipmentMenu: View {
                             let b=rect(34+6*13);text(labels[36],b.minX+15,b.midY,1,focus==13 ? pearl:ink,.leading)
                             text(labels[37],195,683,0,muted)
                         }
-                    }.frame(width:1280,height:720)
-                    if page==0 {
-                        ForEach(0..<3,id:\.self) { i in
-                            let b=rect(34+6*i)
-                            NP1160HomeCraftPreview(ship:i,failed:failed,center:SIMD2(Float(b.midX),Float(b.minY+170)),logicalSize:SIMD2(278,134),craftScale:48,roll:-18,pitch:43,yaw:5,wobble:0,plume:0.15)
-                                .frame(width:278,height:134).position(x:b.midX,y:b.minY+170).allowsHitTesting(false)
-                        }
-                    }else if count>0 && cat==4 {
-                        let b=rect(28)
-                        NP1160HomeCraftPreview(ship:row,failed:failed,center:SIMD2(Float(b.midX),Float(b.midY-12)),logicalSize:SIMD2(590,219),craftScale:row==0 ? 90:row==1 ? 70:77)
-                            .frame(width:b.width,height:b.height).position(x:b.midX,y:b.midY-12).allowsHitTesting(false)
-                    }else if count>0 {
-                        Text(labels[31]).font(NP1160UIFont.size(1)).foregroundColor(ink).multilineTextAlignment(.leading)
-                            .frame(width:590,height:110,alignment:.topLeading).position(x:945,y:381).allowsHitTesting(false)
-                    }
-                    ForEach(0..<(page==0 ? 6:14),id:\.self) { i in
-                        if r[33+6*i]>0 {
-                            let b=rect(34+6*i)
-                            Button { step(action:4,x:Float(b.midX),y:Float(b.midY)) } label: {Color.clear.contentShape(Rectangle()).frame(width:b.width,height:b.height)}
-                                .buttonStyle(.plain).accessibilityLabel(page==0 ? labels[i<3 ? i*5 : i==3 ? 20:i==4 ? 22:23]:i<6 ? labels[i]:i<12 ? labels[6+3*(i-6)]:labels[i==12 ? 34:36])
-                                .position(x:b.midX,y:b.midY)
-                        }
-                    }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
-            }.frame(maxWidth:.infinity,maxHeight:.infinity)
-        }.ignoresSafeArea().onAppear{
-            do {
-                guard NP1160UIFont.loaded else { throw NP1160NativeSession.Failure.create }
-                if page==0{art=UIImage(data:try NP1160NativeAssets.ownedData(.mainArt))}
-                else{
-                    logo=try NP1160MenuLogo.load()
-                }
-                step(action:1)
-            }catch{failed(String(describing:error))}
-        }.onReceive(tick){_ in
-            guard !finished else{return}
-            var key:Int32=0
-            if let pad=GCController.current?.extendedGamepad{
-                let d:Int32=pad.dpad.up.isPressed ? 38:pad.dpad.down.isPressed ? 40:pad.dpad.left.isPressed ? 37:pad.dpad.right.isPressed ? 39:0
-                let a=pad.buttonA.isPressed,b=pad.buttonB.isPressed,m=pad.rightThumbstickButton?.isPressed ?? false
-                let l=pad.leftShoulder.isPressed,rr=pad.rightShoulder.isPressed
-                if d != 0 && d != lastDpad{key=d};if a && !lastAccept{key=13};if b && !lastBack{key=27}
-                if page==0 && m && !lastMode{key=9};if page==1 && l && !lastL{key=33};if page==1 && rr && !lastR{key=34}
-                lastDpad=d;lastAccept=a;lastBack=b;lastMode=m;lastL=l;lastR=rr
-            }else{lastDpad=0;lastAccept=false;lastBack=false;lastMode=false;lastL=false;lastR=false}
-            step(action:key==0 ? 0:2,key:key)
-        }
     }
     private func step(action:Int32,key:Int32=0,x:Float=0,y:Float=0){
         guard !finished else{return}

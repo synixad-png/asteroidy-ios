@@ -10,8 +10,11 @@ struct NP1160PostShopMenu: View {
     let changed: () -> Void
     let failed: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var r=[Float](repeating:0,count:128), t=[String](repeating:"",count:45)
-    @State private var last:Int32=0, repeatAt=0.0, finished=false
+    @State private var r=[Float](repeating:0,count:128)
+    @State private var t=[String](repeating:"",count:45)
+    @State private var last:Int32=0
+    @State private var repeatAt=0.0
+    @State private var finished=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255), muted=Color(red:169/255,green:188/255,blue:203/255), pearl=Color(red:1,green:250/255,blue:242/255)
     private func rect(_ i:Int)->CGRect{CGRect(x:CGFloat(r[i]),y:CGFloat(r[i+1]),width:CGFloat(r[i+2]),height:CGFloat(r[i+3]))}

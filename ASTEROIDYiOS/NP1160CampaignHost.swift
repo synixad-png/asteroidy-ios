@@ -10,10 +10,22 @@ final class NP1160CampaignOwner:ObservableObject{
     enum Page{case startup,home,newGame,atlas,hangar,store,settings,ranking,campaign}
     @Published var page:Page = .startup
     @Published private(set) var route:NP1160CampaignRoute?
-    @Published private(set) var black:Float=0,loaded=false,introTime:Float=0
+    @Published private(set) var black:Float=0
+    @Published private(set) var loaded=false
+    @Published private(set) var introTime:Float=0
     @Published private(set) var language:Int32=0
-    @Published private(set) var summary=[Float](),summaryLabels=[String](),orbitRows=[Float](),jumpRows=[Float](),jumpLabels=[String](),wheelRows=[Float](),wheelLabels=[String](),hudRows=[Float](),hudLabels=[String](),hudRadarRows=[Float]()
-    @Published var error:String?,notice:String?
+    @Published private(set) var summary=[Float]()
+    @Published private(set) var summaryLabels=[String]()
+    @Published private(set) var orbitRows=[Float]()
+    @Published private(set) var jumpRows=[Float]()
+    @Published private(set) var jumpLabels=[String]()
+    @Published private(set) var wheelRows=[Float]()
+    @Published private(set) var wheelLabels=[String]()
+    @Published private(set) var hudRows=[Float]()
+    @Published private(set) var hudLabels=[String]()
+    @Published private(set) var hudRadarRows=[Float]()
+    @Published var error:String?
+    @Published var notice:String?
     var core:NP1160NativeSession?,driver:NP1160FrameDriver?,audio:NP1160NativeAudioEngine?
     var settingsBack:Page = .home
     private var rankingBack:Page = .home

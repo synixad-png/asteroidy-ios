@@ -31,10 +31,18 @@ struct NP1160HomeMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let choose:(Int)->Void,failed:(String)->Void
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var r=[Float](repeating:0,count:96),captions=[String](repeating:"",count:21)
-    @State private var art:UIImage?,logo:UIImage?,lastTextKey="",lastDpad=0,lastAccept=false
+    @State private var r=[Float](repeating:0,count:96)
+    @State private var captions=[String](repeating:"",count:21)
+    @State private var art:UIImage?
+    @State private var logo:UIImage?
+    @State private var lastTextKey=""
+    @State private var lastDpad=0
+    @State private var lastAccept=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
+    init(core:NP1160NativeSession,audio:NP1160NativeAudioEngine,choose:@escaping(Int)->Void,failed:@escaping(String)->Void){
+        self.core=core;self.audio=audio;self.choose=choose;self.failed=failed
+    }
     var body:some View{
         GeometryReader{g in
             let k=min(g.size.width/1280,g.size.height/720)

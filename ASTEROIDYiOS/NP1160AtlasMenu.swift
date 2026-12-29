@@ -17,8 +17,11 @@ struct NP1160AtlasMenu: View {
     @State private var r = [Float](repeating: 0, count: 216)
     @State private var labels = [String](repeating: "", count: 46)
     @State private var logo: UIImage?
-    @State private var textKey = "", lastDpad: Int32 = 0
-    @State private var lastAccept = false, lastBack = false, finished = false
+    @State private var textKey = ""
+    @State private var lastDpad: Int32 = 0
+    @State private var lastAccept = false
+    @State private var lastBack = false
+    @State private var finished = false
     private let tick = Timer.publish(every: 1.0 / 60, on: .main, in: .common).autoconnect()
     private let ink = Color(red: 241/255, green: 245/255, blue: 247/255)
     private let muted = Color(red: 169/255, green: 188/255, blue: 203/255)

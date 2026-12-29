@@ -217,6 +217,25 @@ final class NP1160NativeSession {
         guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
         return s
     }
+    private var tunnelPlasmaBuffer=[Float](repeating:0,count:32768)
+    func withTunnelPlasma<R>(aspect:Double,_ body:(UnsafeBufferPointer<Float>)throws->R)throws->R{
+        let n=tunnelPlasmaBuffer.withUnsafeMutableBufferPointer{np_ui_tunnel_plasma(handle,presentedPhase,aspect,$0.baseAddress,32768)}
+        guard n>=0,n<=32768,n%21==0 else{throw Failure.command(n)}
+        return try tunnelPlasmaBuffer.withUnsafeBufferPointer{try body(UnsafeBufferPointer(start:$0.baseAddress,count:Int(n)))}
+    }
+    private var worldMarkBuffer=[Float](repeating:0,count:28)
+    func withWorldMarks<R>(_ body:(UnsafeBufferPointer<Float>)throws->R)throws->R{
+        let n=worldMarkBuffer.withUnsafeMutableBufferPointer{np_ui_world_marks(handle,presentedPhase,$0.baseAddress,28)}
+        guard n>=0,n<=28,n%7==0 else{throw Failure.command(n)}
+        return try worldMarkBuffer.withUnsafeBufferPointer{try body(UnsafeBufferPointer(start:$0.baseAddress,count:Int(n)))}
+    }
+    func worldMarkText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_world_marks_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
     func cinematicHUD(aspect:Double)throws->[Float]{
         var v=[Float](repeating:0,count:32)
         let n=v.withUnsafeMutableBufferPointer{np_ui_cinematic_hud(handle,presentedPhase,aspect,$0.baseAddress,32)}

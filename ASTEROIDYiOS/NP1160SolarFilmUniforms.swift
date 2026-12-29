@@ -84,7 +84,14 @@ struct NP1160SolarFilmUniforms {
     mutating func flagship(_ r:[Float]){
         model(r,base:180);setInt("ship",1)
         let a:[Float]=[-0.442994,-1.588713,-0.167480],b:[Float]=[0.445785,-1.589431,-0.183003]
-        func motor(_ p:[Float])->[Float]{(0..<3).map{i in r[180+i]*p[0]+r[183+i]*p[1]+r[186+i]*p[2]+r[189+i]}}
+        func motor(_ p:[Float])->[Float]{
+            var result=[Float](repeating:0,count:3)
+            for i in 0..<3{
+                let x:Float=r[180+i]*p[0],y:Float=r[183+i]*p[1],z:Float=r[186+i]*p[2]
+                result[i]=x+y+z+r[189+i]
+            }
+            return result
+        }
         set("e1",motor(a));set("e2",motor(b))
     }
 }

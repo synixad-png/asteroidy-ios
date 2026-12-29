@@ -15,10 +15,25 @@ struct NP1160SettingsRow:Decodable,Identifiable{
 struct NP1160SettingsMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let completed:()->Void,failed:(String)->Void
-    @State private var categories=[NP1160SettingsCategory](),values=[Int:Int](),counts=[Int:Int](),rawPercent=[Int:Int]()
-    @State private var lang=0,category=0,rowFocus = -1,first=0
-    @State private var confirm=false,yes=false,finished=false,dirty=false,musicOpen=false,logo:UIImage?
-    @State private var lastDpad:Int32=0,lastA=false,lastB=false,lastL=false,lastR=false
+    @State private var categories=[NP1160SettingsCategory]()
+    @State private var values=[Int:Int]()
+    @State private var counts=[Int:Int]()
+    @State private var rawPercent=[Int:Int]()
+    @State private var lang=0
+    @State private var category=0
+    @State private var rowFocus = -1
+    @State private var first=0
+    @State private var confirm=false
+    @State private var yes=false
+    @State private var finished=false
+    @State private var dirty=false
+    @State private var musicOpen=false
+    @State private var logo:UIImage?
+    @State private var lastDpad:Int32=0
+    @State private var lastA=false
+    @State private var lastB=false
+    @State private var lastL=false
+    @State private var lastR=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
     private func local(_ x:[String])->String {x.indices.contains(lang) ? x[lang]:(x.first ?? "")}

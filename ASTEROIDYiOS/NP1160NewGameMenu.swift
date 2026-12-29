@@ -8,8 +8,14 @@ struct NP1160NewGameMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let completed:()->Void,back:()->Void,failed:(String)->Void
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var r=[Float](repeating:0,count:88),captions=[String](repeating:"",count:22),logo:UIImage?
-    @State private var textKey="",lastDpad=0,lastAccept=false,lastBack=false,finished=false
+    @State private var r=[Float](repeating:0,count:88)
+    @State private var captions=[String](repeating:"",count:22)
+    @State private var logo:UIImage?
+    @State private var textKey=""
+    @State private var lastDpad=0
+    @State private var lastAccept=false
+    @State private var lastBack=false
+    @State private var finished=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
     var body:some View{

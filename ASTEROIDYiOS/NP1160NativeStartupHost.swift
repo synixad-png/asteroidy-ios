@@ -30,7 +30,7 @@ struct NP1160NativeStartupHost:UIViewRepresentable{
         init(audio:NP1160NativeAudioEngine,completed:@escaping()->Void,failed:@escaping(String)->Void){self.audio=audio;self.completed=completed;self.failed=failed}
         func configure(_ view:MTKView){
             do{
-                guard let device=view.device,let q=device.makeCommandBufferQueue()else{throw NP1160SolarFilmMetal.Failure.metal("startup device")}
+                guard let device=view.device,let q=device.makeCommandQueue()else{throw NP1160SolarFilmMetal.Failure.metal("startup device")}
                 queue=q;startup=try NP1160StartupMetal(device:device,queue:q)
                 try audio.core.control(.prepare);try audio.start()
                 view.delegate=self
