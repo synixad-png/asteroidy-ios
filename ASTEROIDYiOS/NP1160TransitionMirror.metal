@@ -1,0 +1,45 @@
+#if NP1160_NATIVE_CORE
+#include "NP1160TransitionShader.metalh"
+vertex TransitionV1160 np1160TransitionMirrorVertex(uint id [[vertex_id]],device const float* buffer [[buffer(0)]],constant TransitionU1160& uni [[buffer(5)]],constant uint &width [[buffer(6)]]){TransitionV1160 out={};out.pointSize=1;device const float* a=buffer+id*width;float3 p=float3(a[0],a[1],a[2]),n=float3(a[3],a[4],a[5]),meta=float3(a[6],a[7],width==13?0.f:a[8]);float2 uv=width==9?float2(0):width==13?float2(a[8],a[9]):float2(a[9],a[10]);float3 eLight=width==13?float3(a[10],a[11],a[12]):width==14?float3(a[11],a[12],a[13]):float3(0);float3 v=p-uni.eye.xyz;float z=dot(v,uni.forward.xyz);out.world=p;out.normal=n;out.info=meta;out.depth=z;out.ray=normalize(-v);out.aetherBary=float3(meta.x<.5f?1.f:0.f,meta.x>.5f&&meta.x<1.5f?1.f:0.f,meta.x>1.5f?1.f:0.f);float nearP=.09f,farP=uni.settings0.w>.5f?5000.f:750.f;out.position=float4(dot(v,uni.right.xyz)*uni.lensViewport.x,dot(v,uni.up.xyz)*uni.lensViewport.y,((farP+nearP)/(farP-nearP))*z-2.f*farP*nearP/(farP-nearP),z);out.position.z=(out.position.z+out.position.w)*.5f;return out;}
+inline float3 np1160TransitionMirrorFSEnv(float3 d,constant TransitionU1160& uni,texture2d<float> texAlloy1160,texture2d<float> texCore1160,texture2d<float> texMirror1160){float band=exp(-pow((d.y+.27f*d.x)*5.f,2.f));float neb=pow(max(0.f,sin(d.x*7.f+d.z*3.f)*cos(d.y*8.f)),3.f);float lamps=pow(max(0.f,dot(d,normalize(float3(.4f,.8f,-.25f)))),28.f)+pow(max(0.f,dot(d,normalize(float3(-.6f,.15f,.65f)))),36.f);return float3(.018f,.023f,.034f)+band*float3(.43f,.58f,.82f)+neb*float3(.29f,.12f,.19f)+lamps*float3(1.f,.92f,.8f);}
+inline float3 np1160TransitionMirrorFSFlyingReflection(float3 o,float3 d,float limit,constant TransitionU1160& uni,texture2d<float> texAlloy1160,texture2d<float> texCore1160,texture2d<float> texMirror1160){float3 c=float3(0.f);if(uni.settings2.y<=0.f)return c;for(int j=0;j<3;j++){float3 delta=uni.flyPosition[j].xyz-o;float t=dot(delta,d);float r=uni.flyColor[j].w;float r2=max(0.f,dot(delta,delta)-t*t);if(t>0.02f&&t<limit){float halo=exp(-r2/max(.001f,r*r)*3.2f);float core=1.f-smoothstep(.035f,.12f,r2/max(.001f,r*r));c+=uni.flyColor[j].rgb*(halo*.80f+core*2.0f)*uni.settings2.y;}}return c;}
+inline float3 np1160TransitionMirrorFSFlyingDirect(float3 p,float3 n,float3 v,float metallic,float shininess,constant TransitionU1160& uni,texture2d<float> texAlloy1160,texture2d<float> texCore1160,texture2d<float> texMirror1160){
+ float3 sum=float3(0.f);if(uni.settings2.y<=0.f)return sum;
+ for(int j=0;j<3;j++){
+  float3 delta=uni.flyPosition[j].xyz-p;float d=length(delta),q=d/max(.01f,uni.flyPosition[j].w);if(q>=1.8f)continue;float3 L=delta/max(d,.001f);
+  
+  float a=(1.f-smoothstep(.85f,1.8f,q))/(1.f+2.8f*q*q);
+  float ndl=max(0.f,dot(n,L));float3 H=normalize(L+v+float3(.00001f));float nh=max(0.f,dot(n,H));
+  float spec=pow(nh,shininess),broad=pow(nh,8.f);
+  
+  float diffuse=ndl*(.78f-.24f*metallic);
+  float reflection=ndl*(spec*(.52f+1.9f*metallic)+broad*(.13f+.32f*metallic));
+  sum+=uni.flyColor[j].rgb*a*(diffuse+reflection);
+ }
+ return sum*(1.15f*uni.settings2.y);
+}
+inline float4 np1160TransitionMirrorFSMirrorFetch(float i,constant TransitionU1160& uni,texture2d<float> texAlloy1160,texture2d<float> texCore1160,texture2d<float> texMirror1160){float y=floor(i/uni.mirrorInfo.x);return texMirror1160.read(uint2(uint(i-y*uni.mirrorInfo.x),uint(y)));}
+inline bool np1160TransitionMirrorFSMirrorBox(float3 o,float3 inv,float3 lo,float3 hi,float best,constant TransitionU1160& uni,texture2d<float> texAlloy1160,texture2d<float> texCore1160,texture2d<float> texMirror1160){float3 a=(lo-o)*inv,b=(hi-o)*inv;float3 mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.008f)),t1=min(min(mx.x,mx.y),mx.z);return t0<=min(t1,best);}
+inline float3 np1160TransitionMirrorFSMirrorContinuous(float3 o,float3 d,float3 n,constant TransitionU1160& uni,texture2d<float> texAlloy1160,texture2d<float> texCore1160,texture2d<float> texMirror1160){
+ float3 fallback=np1160TransitionMirrorFSEnv(d,uni,texAlloy1160,texCore1160,texMirror1160)*1.48f+float3(.035f,.045f,.059f);if(uni.route.w<.5f)return fallback+np1160TransitionMirrorFSFlyingReflection(o,d,600.f,uni,texAlloy1160,texCore1160,texMirror1160);
+ float3 safe=float3(d.x>=0.f?max(d.x,.000001f):min(d.x,-.000001f),d.y>=0.f?max(d.y,.000001f):min(d.y,-.000001f),d.z>=0.f?max(d.z,.000001f):min(d.z,-.000001f));float3 inv=1.f/safe;
+ o+=n*.014f;float node=d.z>=0.f?0.f:uni.mirrorInfo.w,end=node+uni.mirrorInfo.w,best=600.f,hit=-1.f,bu=0.f,bv=0.f,mat=0.f;float3 hn=n;
+ for(int it=0;it<512;it++){if(node>=end)break;float4 l=np1160TransitionMirrorFSMirrorFetch(node*2.f,uni,texAlloy1160,texCore1160,texMirror1160),h=np1160TransitionMirrorFSMirrorFetch(node*2.f+1.f,uni,texAlloy1160,texCore1160,texMirror1160);if(!np1160TransitionMirrorFSMirrorBox(o,inv,l.xyz,h.xyz,best,uni,texAlloy1160,texCore1160,texMirror1160)){node=l.w;continue;}if(h.w<0.f){node+=1.f;continue;}
+  for(int j=0;j<4;j++){float idx=h.w+float(j);float off=uni.mirrorExtra.x+idx*3.f;float4 a=np1160TransitionMirrorFSMirrorFetch(off,uni,texAlloy1160,texCore1160,texMirror1160);if(a.w<0.f)break;float3 e1=np1160TransitionMirrorFSMirrorFetch(off+1.f,uni,texAlloy1160,texCore1160,texMirror1160).xyz,e2=np1160TransitionMirrorFSMirrorFetch(off+2.f,uni,texAlloy1160,texCore1160,texMirror1160).xyz,k=cross(d,e2);float det=dot(e1,k);if(abs(det)<.000001f)continue;float3 q=o-a.xyz;float u=dot(q,k)/det;float3 r=cross(q,e1);float v=dot(d,r)/det,t=dot(e2,r)/det;if(u>=0.f&&v>=0.f&&u+v<=1.f&&t>.008f&&t<best){best=t;hit=off;bu=u;bv=v;mat=a.w;hn=cross(e1,e2);}}
+  node=l.w;
+ }
+ if(hit<0.f)return fallback+np1160TransitionMirrorFSFlyingReflection(o,d,600.f,uni,texAlloy1160,texCore1160,texMirror1160);
+ hn=normalize(hn);float3 ref=reflect(d,hn);float3 exact=np1160TransitionMirrorFSEnv(ref,uni,texAlloy1160,texCore1160,texMirror1160)*1.55f+float3(.043f,.055f,.070f);
+ 
+ float frame=1.f-smoothstep(mat*.65f,mat*1.35f,min(min(bu,bv),1.f-bu-bv));exact=mix(exact,exact*.60f+float3(.012f,.015f,.020f),frame);
+ if(dot(hn,-d)<0.f)hn=-hn;
+ float3 litHit=np1160TransitionMirrorFSFlyingDirect(o+d*best,hn,-d,.95f,120.f,uni,texAlloy1160,texCore1160,texMirror1160)*.33f*(1.f-frame*.9f);
+ exact+=litHit/(1.f+.42f*max(max(litHit.r,litHit.g),litHit.b));
+ float confidence=exp(-best*.003f);return mix(fallback,exact,.86f*confidence)+np1160TransitionMirrorFSFlyingReflection(o,d,best,uni,texAlloy1160,texCore1160,texMirror1160)+np1160TransitionMirrorFSFlyingReflection(o+d*best+ref*.02f,ref,600.f,uni,texAlloy1160,texCore1160,texMirror1160)*.22f*(1.f-frame);
+}
+inline float4 np1160TransitionMirrorShade(TransitionV1160 in,float2 pointCoord,constant TransitionU1160& uni,texture2d<float> texAlloy1160,texture2d<float> texCore1160,texture2d<float> texMirror1160){float3 n=normalize(in.normal),v=normalize(in.ray);float light=.48f+.52f*abs(dot(n,normalize(float3(.4f,.8f,.25f))));float lamp=uni.settings0.w>.5f?0.f:.25f*exp(-max(in.depth,0.f)*.055f);float3 col=float3(.02f);float fog=uni.settings0.w>.5f?exp(-in.depth*.0008f):exp(-max(0.f,in.depth-7.f)*.018f);
+float3 ref=reflect(normalize(in.world-uni.eye.xyz),n);if(in.info.y>8.5f)col=float3(.009f,.012f,.017f)*(light+lamp);else col=uni.settings0.w>.5f?np1160TransitionMirrorFSEnv(ref,uni,texAlloy1160,texCore1160,texMirror1160)*1.45f:np1160TransitionMirrorFSMirrorContinuous(in.world,ref,n,uni,texAlloy1160,texCore1160,texMirror1160);if(uni.settings2.z>0.f){if(in.info.y<8.5f){float e=min(min(in.aetherBary.x,in.aetherBary.y),in.aetherBary.z);float edge=1.f-smoothstep(0.f,.065f,e);col*=1.f-edge*.48f*uni.settings2.z;}else col*=1.f-.30f*uni.settings2.z;}if(uni.settings2.y>0.f){float3 direct=np1160TransitionMirrorFSFlyingDirect(in.world,n,v,in.info.y>8.5f?.08f:.95f,120.f,uni,texAlloy1160,texCore1160,texMirror1160)*(in.info.y>8.5f?.10f:.67f);direct=direct/(1.f+.72f*max(max(direct.r,direct.g),direct.b));col+=direct*(float3(1.f)-.58f*clamp(col,0.f,1.f));}
+if(uni.settings2.w>.5f)for(int j=0;j<4;j++){float3 delta=uni.laserHeads[j].xyz-in.world;float d2=dot(delta,delta);if(d2<16.f && uni.laserHeads[j].w>0.f){float hot=exp(-d2*.9f)*uni.laserHeads[j].w;col+=float3(.85f,.025f,.009f)*hot*(.35f+.65f*max(0.f,dot(n,normalize(delta+float3(.0001f)))));}}col=mix(float3(.004f,.008f,.016f),col,fog);return float4(col,1.f);}
+fragment float4 np1160TransitionMirrorFragment(TransitionV1160 in [[stage_in]],constant TransitionU1160& uni [[buffer(5)]],texture2d<float> texAlloy1160 [[texture(0)]],texture2d<float> texCore1160 [[texture(1)]],texture2d<float> texMirror1160 [[texture(2)]]){return np1160TransitionMirrorShade(in,float2(.5f),uni,texAlloy1160,texCore1160,texMirror1160);}
+fragment float4 np1160TransitionMirrorPointFragment(TransitionV1160 in [[stage_in]],float2 pointCoord [[point_coord]],constant TransitionU1160& uni [[buffer(5)]],texture2d<float> texAlloy1160 [[texture(0)]],texture2d<float> texCore1160 [[texture(1)]],texture2d<float> texMirror1160 [[texture(2)]]){return np1160TransitionMirrorShade(in,pointCoord,uni,texAlloy1160,texCore1160,texMirror1160);}
+#endif

@@ -35,4 +35,12 @@ static inline W3Home290Output sourceHome290Vertex(
     o.uv=float2(mesh[i+10u],mesh[i+11u]);
     return o;
 }
+// NP1160 GpuToon60: canonical heat atlas, real lava self-emission.
+static inline float3 np1160HomeEmission(float3 lava,float power) {
+    float heat=max(0.0f,lava.r);
+    float core=smoothstep(.15f,.80f,heat);
+    float fill=pow(heat,.75f);
+    return (float3(1,.31f,.075f)*core*.88f+
+            float3(.67f,.24f,.06f)*fill*.62f+lava*.40f)*power;
+}
 #endif

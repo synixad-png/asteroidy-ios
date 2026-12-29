@@ -3,6 +3,9 @@ import CryptoKit
 import MetalKit
 import simd
 import SwiftUI
+#if NP1160_NATIVE_CORE
+import NP1160Core
+#endif
 
 /// Real indexed C279 source globe in the iOS mission-01 selection panel.
 /// Uses all source vertices, source UVs, indexed triangles, two material groups
@@ -15,6 +18,11 @@ struct Sector01CarbonisPreview568: UIViewRepresentable {
     // Initial authentic Game.Wave actors; renderer advances positions in Metal draw loop.
     var initialRocks: [SphereAsteroid556] = []
     var gameSession: CarbonisSession568? = nil
+    #if NP1160_NATIVE_CORE
+    var nativeDriver:NP1160FrameDriver? = nil
+    var nativeInput:()->NPFrameInput = {NPFrameInput()}
+    var nativeStatus:(String)->Void = {_ in}
+    #endif
     static let isAvailable: Bool = {
         let files:[(String,String)] = [
             ("Sector01CarbonisVertices","bin"),
@@ -48,7 +56,11 @@ struct Sector01CarbonisPreview568: UIViewRepresentable {
         // The diagnostic planet preview still needs its transparent layer.
         // Do not blend the full-screen game drawable with the SwiftUI
         // background: that forces unnecessary framebuffer composition.
+        #if NP1160_NATIVE_CORE
+        let gameplay=gameSession != nil || nativeDriver != nil
+        #else
         let gameplay=gameSession != nil
+        #endif
         view.isOpaque=gameplay
         view.backgroundColor = gameplay
             ? UIColor(red:0.008,green:0.014,blue:0.032,alpha:1)
@@ -59,22 +71,44 @@ struct Sector01CarbonisPreview568: UIViewRepresentable {
         view.colorPixelFormat = .bgra8Unorm
         view.depthStencilPixelFormat = .depth32Float
         view.framebufferOnly=true
-        view.preferredFramesPerSecond=gameSession == nil ? 30 : 60
+        view.preferredFramesPerSecond=gameplay ? 60 : 30
         // Preserve the iPad and both W3 menu previews byte-for-byte in
         // rendering behaviour; only a playing PHONE gets adaptive pixels.
         let adaptivePhoneCombat568=gameSession != nil &&
             UIDevice.current.userInterfaceIdiom == .phone
         if let device=view.device {
             do {
-                let renderer=try Coordinator.Renderer(device:device,initialRocks:initialRocks,
+                let renderer:Coordinator.Renderer
+                #if NP1160_NATIVE_CORE
+                if let nativeDriver {
+                    renderer=try Coordinator.Renderer(device:device,nativeDriver:nativeDriver,
+                        input:nativeInput,status:nativeStatus)
+                }else{
+                    renderer=try Coordinator.Renderer(device:device,initialRocks:initialRocks,
+                        gameSession:gameSession,adaptivePhoneCombat568:adaptivePhoneCombat568)
+                }
+                #else
+                renderer=try Coordinator.Renderer(device:device,initialRocks:initialRocks,
                     gameSession:gameSession,adaptivePhoneCombat568:adaptivePhoneCombat568)
+                #endif
                 renderer.yawOffset=yawOffset
                 renderer.pitchOffset=pitchOffset
                 view.delegate=renderer
                 context.coordinator.renderer=renderer
+                #if NP1160_NATIVE_CORE
+                if nativeDriver != nil{
+                    let tap=UITapGestureRecognizer(target:context.coordinator,action:#selector(Coordinator.nativeFinaleTap(_:)));tap.cancelsTouchesInView=false;view.addGestureRecognizer(tap)
+                }
+                #endif
             } catch {
                 NSLog("ASTEROIDY sector01 real Carbonis source rejected: %@",
                       String(describing:error))
+                #if NP1160_NATIVE_CORE
+                if nativeDriver != nil {
+                    let report=nativeStatus
+                    DispatchQueue.main.async{report("NP1160 renderer initialization failed: "+String(describing:error))}
+                }
+                #endif
             }
         }
         return view
@@ -84,34 +118,44 @@ struct Sector01CarbonisPreview568: UIViewRepresentable {
         context.coordinator.renderer?.pitchOffset=pitchOffset
     }
 
-    final class Coordinator {
+    final class Coordinator: NSObject {
         var renderer: Renderer?
+        #if NP1160_NATIVE_CORE
+        @objc func nativeFinaleTap(_ gesture:UITapGestureRecognizer){guard let view=gesture.view else{return};renderer?.nativeFinaleTap(gesture.location(in:view),size:view.bounds.size)}
+        #endif
         final class Renderer: NSObject,MTKViewDelegate {
             enum SourceError: Error {case missing,invalid,metal}
             private let gpu:MTLDevice
             private let queue:MTLCommandQueue
-            private let pipeline:MTLRenderPipelineState
-            private let rockPipeline:MTLRenderPipelineState
+            // Legacy-only resources below initialize in the original initializer.
+            // Native diagnostic route has its own scene passes, but shares this
+            // MTKView delegate, command queue and in-flight arena, never the old simulation.
+            #if NP1160_NATIVE_CORE
+            private var nativePass:NP1160CombatPass?
+            func nativeFinaleTap(_ p:CGPoint,size:CGSize){nativePass?.finaleTap(p,size:size)}
+            #endif
+            private var pipeline:MTLRenderPipelineState! = nil
+            private var rockPipeline:MTLRenderPipelineState! = nil
             // GpuSphere67.SphereScene67 calls IntroSky FIRST, before
             // DrawPlanetSolid. Same original source renderer on iOS.
-            private let sourceSky568:SourceCombatSky568?
-            private let sourceWreck214:SourceCombatWreck214?
-            private let rockFallbackPipeline:MTLRenderPipelineState
+            private var sourceSky568:SourceCombatSky568? = nil
+            private var sourceWreck214:SourceCombatWreck214? = nil
+            private var rockFallbackPipeline:MTLRenderPipelineState! = nil
             private var rockBuffers: [Int:MTLBuffer] = [:]
-            private var activeRocks: [SphereAsteroid556]
+            private var activeRocks: [SphereAsteroid556] = []
             private var previousRockFrame: TimeInterval?
-            private let depth:MTLDepthStencilState
-            private let noDepthWrite:MTLDepthStencilState
+            private var depth:MTLDepthStencilState! = nil
+            private var noDepthWrite:MTLDepthStencilState! = nil
             // Shared original PC586 Metal resources, never duplicated for HUD.
-            private let hudIconDepth600:MTLDepthStencilState
+            private var hudIconDepth600:MTLDepthStencilState! = nil
             // Source v568: 3D cap drawn after planet; additive halo only
             // for 2D menu preview, exactly as GpuSphere67/PlanetScreen.
-            private let planetAtmospherePipeline:MTLRenderPipelineState
-            private let planetGlowPipeline:MTLRenderPipelineState
-            private let planetAtmosphereBuffer:MTLBuffer
-            private let planetGlowBuffer:MTLBuffer
-            private let planetAtmosphereCount:Int
-            private let planetGlowCount:Int
+            private var planetAtmospherePipeline:MTLRenderPipelineState! = nil
+            private var planetGlowPipeline:MTLRenderPipelineState! = nil
+            private var planetAtmosphereBuffer:MTLBuffer! = nil
+            private var planetGlowBuffer:MTLBuffer! = nil
+            private var planetAtmosphereCount:Int = 0
+            private var planetGlowCount:Int = 0
             private var visualSettings=CarbonisVisualSettings568.load()
             private var fxBudget=CarbonisIOSFXBudget568.load()
             private var nextVisualReload:TimeInterval=0
@@ -124,21 +168,21 @@ struct Sector01CarbonisPreview568: UIViewRepresentable {
                 forKey:SourceShipScale472.revisionKey)
             private var sourceMissionSize580=SourceMissionSize580.load()
             private var pickupVisual586=SourcePickupVisual586.load()
-            private let missionTerrainScale523:Float
-            private let vertexBuffer:MTLBuffer
-            private let indexBuffer:MTLBuffer
+            private var missionTerrainScale523:Float = 0
+            private var vertexBuffer:MTLBuffer! = nil
+            private var indexBuffer:MTLBuffer! = nil
             // Windows GpuPlanet.cs:CarbonisCombined469 caches one combined
             // map until source brightness changes. Retain original textures
             // solely for a rare brightness-triggered re-bake. The ordinary
             // planet fragment continues sampling ONE combined map.
-            private let carbonisBase469:MTLTexture
-            private let carbonisEmissive469:MTLTexture
-            private let carbonisIrradiance469:MTLTexture
-            private let carbonisBakePipeline469:MTLComputePipelineState
-            private var carbonisCombined469:MTLTexture
+            private var carbonisBase469:MTLTexture! = nil
+            private var carbonisEmissive469:MTLTexture! = nil
+            private var carbonisIrradiance469:MTLTexture! = nil
+            private var carbonisBakePipeline469:MTLComputePipelineState! = nil
+            private var carbonisCombined469:MTLTexture! = nil
             private let started=ProcessInfo.processInfo.systemUptime
-            private let gameSession:CarbonisSession568?
-            private let adaptivePhoneCombat568:Bool
+            private var gameSession:CarbonisSession568? = nil
+            private var adaptivePhoneCombat568:Bool = false
             private var phoneDrawable568=PhoneCombatResolution568()
             // Prepared BEFORE asking CAMetalLayer for a drawable, iPhone
             // only. Arrays are identical to those built in the iPad's
@@ -244,6 +288,16 @@ struct Sector01CarbonisPreview568: UIViewRepresentable {
                 }) else {throw SourceError.metal}
                 return buffer
             }
+            #if NP1160_NATIVE_CORE
+            init(device:MTLDevice,nativeDriver:NP1160FrameDriver,
+                 input:@escaping()->NPFrameInput,status:@escaping(String)->Void) throws {
+                gpu=device
+                guard let q=device.makeCommandQueue() else{throw SourceError.metal}
+                queue=q
+                super.init()
+                nativePass=try NP1160CombatPass(device:device,queue:q,driver:nativeDriver,input:input,status:status)
+            }
+            #endif
             init(device:MTLDevice,initialRocks:[SphereAsteroid556],
                  gameSession:CarbonisSession568?,
                  adaptivePhoneCombat568:Bool=false) throws {
@@ -936,6 +990,9 @@ struct Sector01CarbonisPreview568: UIViewRepresentable {
 
             func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize) {}
             func draw(in view:MTKView) {
+                #if NP1160_NATIVE_CORE
+                if let nativePass {nativePass.draw(in:view,arena:fxStream568);return}
+                #endif
                 let entered=ProcessInfo.processInfo.systemUptime
                 // A sustained 60->30 Hz drop during firing on iPhone
                 // indicates missed draw deadlines. Reduce ONLY the phone

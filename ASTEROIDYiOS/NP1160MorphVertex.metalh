@@ -1,0 +1,16 @@
+#ifndef NP1160_MORPH_VERTEX
+#define NP1160_MORPH_VERTEX
+#include <metal_stdlib>
+using namespace metal;
+inline void np1160Morph(uint id,float4 weights0,float4 weights1,const device float *deltas,
+                        thread float3 &p,thread float3 &n){
+    const uint count=uint(weights1.z),vertices=uint(weights1.w);
+    for(uint i=0;i<count;i++){
+        float w=i<4?weights0[i]:weights1[i-4];
+        if(abs(w)<.000001f)continue;
+        const device float *d=deltas+(i*vertices+id)*6;
+        p+=w*float3(d[0],d[1],d[2]);
+        n+=w*float3(d[3],d[4],d[5]);
+    }
+}
+#endif

@@ -1,0 +1,98 @@
+name: NP1160NativeLinkCandidate
+options:
+  bundleIdPrefix: com.synixad
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+    TARGETED_DEVICE_FAMILY: 1,2
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: true
+    INFOPLIST_KEY_UILaunchScreen_Generation: true
+    INFOPLIST_KEY_UIRequiresFullScreen: false
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationLandscapeLeft
+      UIInterfaceOrientationLandscapeRight
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationLandscapeLeft
+      UIInterfaceOrientationLandscapeRight
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: false
+packages:
+  GLTFKit2:
+    url: https://github.com/warrenm/GLTFKit2
+    exactVersion: 0.5.15
+targets:
+  ASTEROIDYiOS:
+    type: application
+    platform: iOS
+    sources:
+    - path: ASTEROIDYiOS
+      excludes:
+      - Assets/**
+    - path: ASTEROIDYiOS/Assets
+      buildPhase: resources
+    - path: InteropNP1160
+      excludes:
+      - '**/*.cs'
+      - module.modulemap
+      - NP1160CoreABI.h
+      - SettingsSchema1160.json
+      - overlays/**
+    - path: InteropNP1160/SettingsSchema1160.json
+      buildPhase: resources
+    dependencies:
+    - package: GLTFKit2
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.synixad.asteroidyios
+        PRODUCT_NAME: ASTEROIDY iOS
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) NP1160_NATIVE_CORE
+        MTL_PREPROCESSOR_DEFINITIONS: $(inherited) NP1160_NATIVE_CORE=1
+        SWIFT_INCLUDE_PATHS: $(inherited) $(SRCROOT)/InteropNP1160
+        LIBRARY_SEARCH_PATHS: $(inherited) $(SRCROOT)/NativeNP1160
+        SUPPORTED_PLATFORMS: iphoneos
+        ARCHS: arm64
+        OTHER_LDFLAGS:
+        - $(inherited)
+        - -force_load
+        - $(SRCROOT)/NativeNP1160/libNP1160Core.a
+        - -lNP1160Support
+        - -lc++
+        - -lz
+        - -ldl
+        - -lobjc
+        - -licucore
+        - -lswiftCore
+        - -lswiftFoundation
+        - -lm
+        - -framework
+        - CoreFoundation
+        - -framework
+        - CryptoKit
+        - -framework
+        - Foundation
+        - -framework
+        - Network
+        - -framework
+        - Security
+        - -framework
+        - GSS
+  ASTEROIDYW3UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+    - path: W3MenuUITests
+    dependencies:
+    - target: ASTEROIDYiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.synixad.asteroidyios.w3uitests
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  ASTEROIDYiOS:
+    build:
+      targets:
+        ASTEROIDYiOS: all
+        ASTEROIDYW3UITests:
+        - test
+    test:
+      targets:
+      - ASTEROIDYW3UITests

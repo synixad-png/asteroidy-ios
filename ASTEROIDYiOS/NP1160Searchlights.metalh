@@ -1,0 +1,20 @@
+#ifndef NP1160_SEARCHLIGHTS
+#define NP1160_SEARCHLIGHTS
+#include <metal_stdlib>
+using namespace metal;
+inline float3 np1160SearchlightRadiance(constant float4* data,float3 p,float3 n,float3 v,float3 material){
+    if(data[0].w<.5f)return float3(0);
+    float3 radiance=float3(0);
+    for(int j=0;j<2;j++){
+        float3 delta=p-data[j*2].xyz;float d2=dot(delta,delta);
+        if(d2>=32400.f||d2<.001f)continue;
+        float d=sqrt(d2);float3 ray=delta/d;
+        float cone=smoothstep(.34f,.84f,dot(ray,data[j*2+1].xyz));if(cone<=0.f)continue;
+        float fade=1.f-smoothstep(26.f,180.f,d),facing=max(0.f,dot(n,-ray));
+        float3 h=normalize(v-ray+float3(.00001f));
+        float spec=pow(max(0.f,dot(n,h)),8.f)*facing;
+        radiance+=float3(.96f,1.05f,1.18f)*cone*(fade*fade)*(material*(.24f+1.28f*facing)+float3(.55f*spec));
+    }
+    return radiance;
+}
+#endif

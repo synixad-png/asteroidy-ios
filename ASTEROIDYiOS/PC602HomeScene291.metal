@@ -26,8 +26,15 @@ fragment float4 home291Fragment(
     texture2d<float> baseMap [[texture(0)]],
     texture2d<float> glowMap [[texture(1)]])
 {
+#if NP1160_NATIVE_CORE
+    constexpr sampler sourceSampler(coord::normalized,address::repeat,
+                                    filter::linear,mip_filter::linear,max_anisotropy(8));
+    constexpr sampler heatSampler(coord::normalized,address::repeat,
+                                  filter::linear,mip_filter::linear,max_anisotropy(4));
+#else
     constexpr sampler sourceSampler(coord::normalized,address::repeat,
                                     filter::linear);
+#endif
     float4 base=in.color;
     if(u.material==0u)base*=baseMap.sample(sourceSampler,in.uv);
     float3 n=normalize(in.normal);
@@ -48,6 +55,10 @@ fragment float4 home291Fragment(
     // Windows/src/GpuToon60.cs: v293 lava emission and irradiance are
     // composed in the ORIGINAL terrain fragment (not a second coplanar pass).
     if(u.material==0u){
+#if NP1160_NATIVE_CORE
+        ink+=np1160HomeEmission(glowMap.sample(heatSampler,in.uv).rgb,
+                               clamp(u.glowPower,0.0f,4.0f));
+#else
         float3 lava=glowMap.sample(sourceSampler,in.uv).rgb;
         float heat=max(0.0f,lava.r);
         float glowMask=smoothstep(0.24f,0.58f,heat);
@@ -59,6 +70,7 @@ fragment float4 home291Fragment(
         ink+=(float3(1.0f,0.30f,0.07f)*core*0.68f
             +float3(0.66f,0.23f,0.06f)*fill*0.34f
             +hot*crack*0.22f)*glowMask*clamp(u.glowPower,0.0f,4.0f);
+#endif
     }
     return float4(clamp(ink,0.0f,1.0f),clamp(base.a,0.0f,1.0f));
 }

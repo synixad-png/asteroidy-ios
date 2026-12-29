@@ -1,0 +1,8 @@
+#ifndef NP1160_PORTAL_CUT_H
+#define NP1160_PORTAL_CUT_H
+inline bool np1160PortalCut(float3 p,constant float4* portal){
+ if(portal[0].w<=0.f)return false;
+ float3 d=p-portal[0].xyz;float h=dot(d,portal[1].xyz);
+ return h>=-portal[1].w&&dot(d-portal[1].xyz*h,d-portal[1].xyz*h)<portal[0].w*portal[0].w;
+}
+#endif

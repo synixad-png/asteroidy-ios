@@ -130,8 +130,11 @@ final class CarbonisExplosion524Renderer {
     private let pipeline:MTLRenderPipelineState
     private let noise:MTLTexture
     private let noDepthWrite:MTLDepthStencilState
+#if NP1160_NATIVE_CORE
+    private let nativeShardPipeline:MTLRenderPipelineState
+#endif
 
-    init(device:MTLDevice,library:MTLLibrary) throws {
+    init(device:MTLDevice,library:MTLLibrary,format:MTLPixelFormat = .bgra8Unorm) throws {
         enum Setup:Error {case failed}
         guard let vertex=library.makeFunction(
                 name:"sector01ExplosionVertex524"),
@@ -141,7 +144,7 @@ final class CarbonisExplosion524Renderer {
         let desc=MTLRenderPipelineDescriptor()
         desc.vertexFunction=vertex
         desc.fragmentFunction=fragment
-        desc.colorAttachments[0].pixelFormat = .bgra8Unorm
+        desc.colorAttachments[0].pixelFormat = format
         desc.colorAttachments[0].isBlendingEnabled=true
         desc.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
         desc.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
@@ -149,6 +152,18 @@ final class CarbonisExplosion524Renderer {
         desc.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
         desc.depthAttachmentPixelFormat = .depth32Float
         pipeline=try device.makeRenderPipelineState(descriptor:desc)
+#if NP1160_NATIVE_CORE
+        let shard=MTLRenderPipelineDescriptor()
+        shard.vertexFunction=library.makeFunction(name:"np1160ProjectileVertex")
+        shard.fragmentFunction=library.makeFunction(name:"np1160ProjectileFragment")
+        guard shard.vertexFunction != nil,shard.fragmentFunction != nil else{throw Setup.failed}
+        shard.depthAttachmentPixelFormat = .depth32Float
+        shard.colorAttachments[0].pixelFormat = format
+        shard.colorAttachments[0].isBlendingEnabled=true
+        shard.colorAttachments[0].sourceRGBBlendFactor = .one
+        shard.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+        nativeShardPipeline=try device.makeRenderPipelineState(descriptor:shard)
+#endif
 
         // Xcode 16.4: MTLTextureDescriptor provides texture2DDescriptor,
         // but no texture3DDescriptor convenience factory. Configure true
@@ -271,4 +286,43 @@ final class CarbonisExplosion524Renderer {
                                    vertexCount:Self.sourceDiscSides*3)
         }
     }
+#if NP1160_NATIVE_CORE
+    /// Current native PC event bank; old renderer resources and shaders are reused.
+    /// No Swift destruction state, RNG, or mobile quality reduction.
+    func renderNative(core:NP1160NativeSession,vp:simd_float4x4,arena:CarbonisFXStreamingBuffers568,
+                      into encoder:MTLRenderCommandEncoder)throws->Int{
+        try core.withExplosionMesh{a in
+            if a.isEmpty{return 0}
+            guard a.allSatisfy({$0.isFinite}),let stream=arena.upload(a,as:.explosionRows) else{throw NP1160ProjectileMetal.Failure.metal}
+            encoder.setRenderPipelineState(pipeline)
+            encoder.setDepthStencilState(noDepthWrite);encoder.setCullMode(.none)
+            encoder.setFragmentTexture(noise,index:0)
+            encoder.setVertexBuffer(discVertexBuffer,offset:0,index:0)
+            for k in stride(from:0,to:a.count,by:1702){
+                encoder.setRenderPipelineState(pipeline)
+                encoder.setVertexBuffer(discVertexBuffer,offset:0,index:0)
+                var params=Parameters(mvp:vp,centerExtent:SIMD4(a[k],a[k+1],a[k+2],a[k+3]),
+                    right:SIMD4(a[k+4],a[k+5],a[k+6],a[k+7]),
+                    up:SIMD4(a[k+8],a[k+9],a[k+10],a[k+11]),
+                    age:a[k+12],scale:a[k+13],fire:a[k+14],smoke:a[k+15],chaos:a[k+16],spread:a[k+17],
+                    seed:a[k+18],lobes:UInt32(a[k+20]),steps:UInt32(a[k+21]),kind:UInt32(a[k+19]))
+                encoder.setVertexBytes(&params,length:MemoryLayout<Parameters>.stride,index:1)
+                encoder.setFragmentBytes(&params,length:MemoryLayout<Parameters>.stride,index:1)
+                // 17×3 float4 native rows match CarbonisExplosion524Lobe.
+                encoder.setFragmentBytes(a.baseAddress!.advanced(by:k+24),length:17*48,index:2)
+                encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:Self.sourceDiscSides*3)
+                let shardCount=Int(a[k+228])
+                guard shardCount>=0,shardCount<=210,shardCount%3==0 else{throw NP1160ProjectileMetal.Failure.metal}
+                if shardCount>0{
+                    var transform=vp
+                    encoder.setRenderPipelineState(nativeShardPipeline)
+                    encoder.setVertexBuffer(stream,offset:(k+232)*4,index:0)
+                    encoder.setVertexBytes(&transform,length:64,index:1)
+                    encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:shardCount)
+                }
+            }
+            return a.count/1702
+        }
+    }
+#endif
 }

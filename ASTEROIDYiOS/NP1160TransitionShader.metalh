@@ -1,0 +1,16 @@
+#ifndef NP1160_TRANSITION_SHADER
+#define NP1160_TRANSITION_SHADER
+#include <metal_stdlib>
+using namespace metal;
+struct TransitionU1160{
+ float4 eye,right,up,forward,lensViewport,settings0,settings1,settings2,hallOrigin,hallAxis,hallRight,hallUp,route,routeShape,mirrorInfo,mirrorExtra;
+ float4 flyPosition[3],flyColor[3],laserHeads[4],boreasPos,boreasRGB;
+};
+struct TransitionV1160{
+ float4 position [[position]];float pointSize [[point_size]];
+ float3 world,normal,info,ray;float2 tex,morphDir;
+ float depth,morphStretch;float3 aetherBary,aetherDir;
+};
+constexpr sampler transitionSampler1160(address::clamp_to_edge,filter::linear);
+inline float transitionMod1160(float a,float b){return a-b*floor(a/b);}
+#endif

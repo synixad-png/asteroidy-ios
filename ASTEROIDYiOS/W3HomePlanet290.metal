@@ -16,8 +16,15 @@ fragment float4 w3Home290Fragment(
     texture2d<float> baseMap [[texture(0)]],
     texture2d<float> glowMap [[texture(1)]])
 {
+#if NP1160_NATIVE_CORE
+    constexpr sampler sourceSampler(coord::normalized,address::repeat,
+                                    filter::linear,mip_filter::linear,max_anisotropy(8));
+    constexpr sampler heatSampler(coord::normalized,address::repeat,
+                                  filter::linear,mip_filter::linear,max_anisotropy(4));
+#else
     constexpr sampler sourceSampler(coord::normalized, address::repeat,
                                     filter::linear);
+#endif
     float4 base=in.color;
     if(u.material==0u)
         base*=baseMap.sample(sourceSampler,in.uv);
@@ -35,6 +42,10 @@ fragment float4 w3Home290Fragment(
                *smoothstep(0.10f,0.30f,d);
     float3 ink=base.rgb*(band+rim);
     if(u.material==0u){
+#if NP1160_NATIVE_CORE
+        ink+=np1160HomeEmission(glowMap.sample(heatSampler,in.uv).rgb,
+                               clamp(u.glowPower,0.0f,4.0f));
+#else
         // Exact v568 GpuToon60.cs HOME glow recipe in the SAME fragment pass.
         float heat=max(0.0f,glowMap.sample(sourceSampler,in.uv).r);
         float glowMask=smoothstep(0.24f,0.58f,heat);
@@ -46,6 +57,7 @@ fragment float4 w3Home290Fragment(
         ink+=(float3(1.0f,0.30f,0.07f)*core*0.68f
              +float3(0.66f,0.23f,0.06f)*fill*0.34f
              +hot*crack*0.22f)*glowMask*u.glowPower;
+#endif
     }
     return float4(clamp(ink,0.0f,1.0f),clamp(base.a,0.0f,1.0f));
 }

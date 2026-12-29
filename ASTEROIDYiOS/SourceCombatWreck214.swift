@@ -1,6 +1,9 @@
 import Foundation
 import MetalKit
 import simd
+#if NP1160_NATIVE_CORE
+import NP1160Core
+#endif
 
 /// Exact position and camera anchoring of Windows v568
 /// GpuSphere67.DrawCombatResearchWreck214; uses generated original
@@ -22,7 +25,7 @@ final class SourceCombatWreck214 {
         var sunAndTime:SIMD4<Float>
     }
 
-    init(device:MTLDevice,sector:Int) throws {
+    init(device:MTLDevice,sector:Int,format:MTLPixelFormat = .bgra8Unorm) throws {
         let geometry=ResearchWreckGeometry214.make(sector:sector)
         // Original GpuIntro41 WreckTriangles222 has 131072 vertices,
         // WreckLines222 32768 vertices at most per batch.
@@ -54,7 +57,7 @@ final class SourceCombatWreck214 {
             let d=MTLRenderPipelineDescriptor()
             d.vertexFunction=v
             d.fragmentFunction=f
-            d.colorAttachments[0].pixelFormat = .bgra8Unorm
+            d.colorAttachments[0].pixelFormat = format
             d.depthAttachmentPixelFormat = .depth32Float
             // Original DrawCombatResearchWreck214 disables blending.
             d.colorAttachments[0].isBlendingEnabled=false
@@ -131,6 +134,31 @@ final class SourceCombatWreck214 {
         let transform=Self.translate(SIMD3(origin.x,origin.y,origin.z))
             * frame * Self.rotateZ(-11) * Self.rotateY(24)
             * Self.rotateX(26) * scale
+        encode(encoder,transform:transform,vp:vp,time:time,sourceSun:sourceSun)
+    }
+#if NP1160_NATIVE_CORE
+    /// Actual NP1160 world units (legacy port used normalized radius).
+    /// Same deterministic 112-debris mesh, source camera-relative placement.
+    func drawNative(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices){
+        let view=matrices.view
+        let right=simd_normalize(SIMD3(view.columns.0.x,view.columns.1.x,view.columns.2.x))
+        let up=simd_normalize(SIMD3(view.columns.0.y,view.columns.1.y,view.columns.2.y))
+        let back=simd_normalize(SIMD3(view.columns.0.z,view.columns.1.z,view.columns.2.z))
+        let direction=simd_normalize(SIMD3<Float>(-0.7,0.22,-0.68))
+        guard -simd_dot(back,direction*900)>0.4 else{return}
+        let camera=simd_inverse(view).columns.3,eye=SIMD3(camera.x,camera.y,camera.z)
+        let origin=eye+direction*900+right*80+up*52
+        let pos=view*SIMD4(origin.x,origin.y,origin.z,1),depth = -pos.z
+        guard depth>0.4 else{return}
+        let sx=640+pos.x*720/max(0.01,depth),sy=360-pos.y*720/max(0.01,depth)
+        guard sx>=(-150),sx<=1430,sy>=(-110),sy<=830 else{return}
+        let toward=simd_normalize(simd_cross(right,up))
+        let basis=simd_float4x4(columns:(SIMD4(right.x,right.y,right.z,0),SIMD4(up.x,up.y,up.z,0),SIMD4(toward.x,toward.y,toward.z,0),SIMD4(0,0,0,1)))
+        let transform=Self.translate(origin)*basis*Self.rotateZ(-11)*Self.rotateY(24)*Self.rotateX(26)*simd_float4x4(diagonal:SIMD4(2.2,2.2,2.2,1))
+        encode(e,transform:transform,vp:matrices.projection*view,time:frame.clock,sourceSun:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0))
+    }
+#endif
+    private func encode(_ encoder:MTLRenderCommandEncoder,transform:simd_float4x4,vp:simd_float4x4,time:Float,sourceSun:SIMD4<Float>){
         var u=Uniforms(mvp:vp*transform,model:transform,
                        sunAndTime:SIMD4(sourceSun.x,sourceSun.y,
                                        sourceSun.z,time))

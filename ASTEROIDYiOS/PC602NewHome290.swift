@@ -49,12 +49,16 @@ struct PC602NewHome290 {
     }
 
     static func load(bundle:Bundle = .main) throws -> Self {
+        #if NP1160_NATIVE_CORE
+        return try NP1160NativeAssets.withData(.homeHeight) { try Self(heightMapBytes:$0) }
+        #else
         guard let location=bundle.url(
             forResource:"PC602Home290HeightMap",withExtension:"bin")
              ?? bundle.url(forResource:"PC602Home290HeightMap",
                            withExtension:"bin",subdirectory:"Assets")
         else {throw SourceError.missing}
         return try Self(heightMapBytes:Data(contentsOf:location))
+        #endif
     }
 
     private static func normalized(_ p:SIMD3<Float>) -> SIMD3<Float>? {

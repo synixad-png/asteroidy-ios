@@ -37,7 +37,7 @@ struct SourceVanguardMesh431 {
     /// The PC baked-GLB stream has one shared wire format. Existing
     /// Vanguard call sites retain 4311; Bastion v606 uses 6061 and the
     /// same XYZ/normal/RGBA/UV layout without remapping the geometry.
-    init(data: Data, expectedMagic: Int = 4311) throws {
+    init(data: Data, expectedMagic: Int = 4311, expectedEngines:Int = 2) throws {
         var offset=0
         func word() throws -> UInt32 {
             guard offset <= data.count-4 else { throw FormatError.truncated }
@@ -54,14 +54,14 @@ struct SourceVanguardMesh431 {
             return f
         }
         guard Int(try word()) == expectedMagic else { throw FormatError.badMagic }
-        guard Int(try word()) == 2 else { throw FormatError.badEngines }
+        guard (0...8).contains(expectedEngines), Int(try word()) == expectedEngines else { throw FormatError.badEngines }
         var sockets:[Socket]=[]
-        for _ in 0..<2 {
+        for _ in 0..<expectedEngines {
             sockets.append(Socket(x:try f32(),y:try f32(),z:try f32()))
         }
         let floatCount=Int(try word())
-        guard floatCount>0 && floatCount<=3_500_000 &&
-              floatCount%Self.floatsPerVertex==0 else {
+        guard floatCount>0 && floatCount<=5_000_000 &&
+              floatCount%36==0 else {
             throw FormatError.badGPUCount
         }
         let byteCount=floatCount*MemoryLayout<Float>.size
@@ -69,7 +69,7 @@ struct SourceVanguardMesh431 {
         let packed=Data(data[offset..<(offset+byteCount)])
         offset += byteCount
         let count=Int(try word())
-        guard count>0 && count<=13_000 else { throw FormatError.badCPUCount }
+        guard count>0 && count<=20_000 else { throw FormatError.badCPUCount }
         let remaining=count*9*MemoryLayout<Float>.size
         guard offset <= data.count-remaining &&
               offset+remaining==data.count else { throw FormatError.truncated }

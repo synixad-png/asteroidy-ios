@@ -1,0 +1,13 @@
+#ifndef NP1160_TROPHY_BOSS_LIGHT
+#define NP1160_TROPHY_BOSS_LIGHT
+#include <metal_stdlib>
+using namespace metal;
+struct TrophyBossLights1160{float4 enabled,p0,p1,p2,c0,c1,c2;};
+inline float3 trophyBossLight1160(float3 p,float3 n,float3 base,constant TrophyBossLights1160 &u){
+    float3 v=normalize(-p);float fill=.15f+.22f*max(0.f,dot(n,v));float3 light=base*fill;
+    float4 pos[3]={u.p0,u.p1,u.p2},rgb[3]={u.c0,u.c1,u.c2};
+    for(int j=0;j<3;j++){float3 d=pos[j].xyz-p;float l=length(d);float f=1.f-smoothstep(0.f,pos[j].w,l);
+        light+=.55f*rgb[j].rgb*f*f*(base*(.16f+.84f*max(dot(n,normalize(d+float3(.0001f))),0.f))+.07f);}
+    return light;
+}
+#endif

@@ -1,0 +1,43 @@
+#ifndef NP1160_BURROW_CUT
+#define NP1160_BURROW_CUT
+inline float3 burrowHue1081(int theme){if(theme==1)return float3(.34f,.45f,.56f);if(theme==2)return float3(.29f,.54f,.80f);if(theme==3)return float3(.88f,.30f,.065f);if(theme==4)return float3(.63f,.73f,.90f);if(theme==5)return float3(.12f,.81f,1.f);if(theme==6)return float3(.63f,.38f,.34f);return float3(.72f,.14f,.012f);}
+inline float burrowEdge1080(float a,float phase){return clamp(1.02f+.139f*cos(3.f*a+phase)+.102f*sin(7.f*a-phase*.7f)+.058f*cos(13.f*a+phase*.3f)+.035f*sin(23.f*a+phase),.82f,1.28f);}
+inline bool burrowOne1078(float3 p,float4 center,float4 axis,float4 right){
+ if(center.w<=.01f)return false;
+ float3 d=p-center.xyz;float h=dot(d,axis.xyz);if(h< -axis.w)return false;
+ float x=dot(d,right.xyz),y=dot(d,cross(axis.xyz,right.xyz)),ss=x*x+y*y,rr=center.w*center.w;
+ if(ss>rr*1.64f)return false;if(ss<rr*.6724f)return true;
+ float edge=burrowEdge1080(atan2(y,x),right.w);return ss<rr*edge*edge;
+}
+inline bool burrowCut1078(float3 p,constant float4* cut){return burrowOne1078(p,cut[0],cut[1],cut[2])||burrowOne1078(p,cut[3],cut[4],cut[5]);}
+inline float3 burrowFracture1080(float3 p,float3 rgb,float4 center,float4 axis,float4 right,float impact,int theme){
+ if(center.w<.12f)return rgb;
+ float3 d=p-center.xyz;float h=dot(d,axis.xyz);if(h< -axis.w)return rgb;
+ float2 xy=float2(dot(d,right.xyz),dot(d,cross(axis.xyz,right.xyz)))/center.w;
+ float rr=dot(xy,xy);
+ // Shock-driven cracks travel past the still-widening cut. Their length
+ // expands with the actual intrusion, never before the head reaches it.
+ float scale=max(axis.w/24.f,.01f),reach=(center.w+impact*(8.0f*scale+center.w*.52f))/center.w;
+ if(rr>max(3.70f,reach*reach))return rgb;
+ float r=sqrt(rr),a=atan2(xy.y,xy.x),edge=burrowEdge1080(a,right.w),gap=r-edge;if(gap<0.f)return rgb;
+ // Dark fractured seam, asymmetric branch lengths, very narrow hot fissures.
+ // The existing authored planet material stays visible between these cracks.
+ float seam=(1.f-smoothstep(0.f,.12f,gap))*(.48f+.38f*sin(a*13.f+right.w)*sin(a*13.f+right.w));
+ float wiggle=.11f*sin(r*15.f+a*5.f+right.w)+.055f*sin(r*31.f-a*3.f);
+ float shaft=abs(sin(a*4.f+right.w+wiggle));
+ float length1080=.18f+.51f*(.5f+.5f*sin(a*9.f+right.w*2.1f));
+ float branch=(1.f-smoothstep(length1080*.72f,length1080,gap))*(1.f-smoothstep(.025f,.112f,shaft));
+ float core=(1.f-smoothstep(.010f,.045f,shaft))*(1.f-smoothstep(.02f,length1080*.63f,gap));
+ float strength=smoothstep(.13f,2.7f,center.w);
+ float3 hue=burrowHue1081(theme);float3 spill=theme==0?float3(.22f,.047f,.009f):hue*.30f;
+ float reachGap=(r-edge)*center.w/max(scale,.001f);
+ float tearA=abs(sin(a*5.f+right.w+.17f*sin(reachGap*1.45f+a*2.f)+.07f*sin(reachGap*3.1f-a*5.f)));
+ float tearLen=impact*(5.f+7.f*(.45f+.55f*sin(a*8.f+right.w)*sin(a*8.f+right.w)));
+ float tear=(1.f-smoothstep(tearLen*.72f,max(.05f,tearLen),reachGap))*(1.f-smoothstep(.032f,.16f,tearA))*impact;
+ float litTear=tear*(1.f-smoothstep(.015f,.07f,tearA));
+ float3 base=rgb*(1.f-strength*clamp(seam*.68f+branch*.76f,0.f,.92f))+hue*strength*core*(.24f+.52f*sin(a*7.f+right.w)*sin(a*7.f+right.w))+spill*strength*(1.f-smoothstep(0.f,.26f,gap))*(.22f+.78f*sin(a*6.0f+right.w)*sin(a*6.0f+right.w));
+ return base*(1.f-tear*.79f)+hue*litTear*1.65f;
+}
+inline float3 burrowShade1080(float3 p,float3 rgb,constant float4* cut){int theme=int(cut[6].z);return burrowFracture1080(p,burrowFracture1080(p,rgb,cut[0],cut[1],cut[2],cut[6].x,theme),cut[3],cut[4],cut[5],cut[6].y,theme);}
+
+#endif

@@ -15,11 +15,16 @@ final class SourceNewHome290MetalAssets {
     static let geometrySHA256="e93a0bbafc9bb50a25726a828ada81f36675bf88d802c5a8f985b89b6dc96c1b"
     static let baseSHA256="4987f35cd6f021fd98794f406c641f4853c538a82b10625e6b79e860c8a787c0"
     static let glowSHA256="6f1debd175f52b7ce1fbc687e9977597335ee432858d7d6d6e47cf66b5f9aa39"
+    #if NP1160_NATIVE_CORE
+    static let nativeBaseSHA256="d770c5ba764d1d353a6c3c8103b8171ffdfa3b5af6780c68b518fb6d6442cc8b"
+    static let nativeGlowSHA256="e0a72048da3b6daf24d57368b392953f5fd0e3f33951109764b351ce97ea6d4a"
+    #endif
     static let terrainVertices=514176
     static let armorVertices=2448
     static let vertexStride=48
     private static let lock=NSLock()
-    private static var cached:[ObjectIdentifier:SourceNewHome290MetalAssets]=[:]
+    private struct CacheKey:Hashable {let device:ObjectIdentifier;let native:Bool}
+    private static var cached:[CacheKey:SourceNewHome290MetalAssets]=[:]
 
     let vertices:MTLBuffer
     let base:MTLTexture
@@ -37,7 +42,53 @@ final class SourceNewHome290MetalAssets {
         return data
     }
 
-    private init(device:MTLDevice) throws {
+    #if NP1160_NATIVE_CORE
+    private static func checkedNative<R>(_ source:NP1160NativeAssets.Source,
+                  _ hash:String,_ consume:(Data)throws->R) throws -> R {
+        try NP1160NativeAssets.withData(source) { data in
+            let digest=SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
+            guard digest==hash else {throw SourceError.invalid}
+            return try consume(data)
+        }
+    }
+    #endif
+
+    static func resourcesAvailable() -> Bool {
+        return ["W3HomePlanet290OriginalGPU.bin","W3HomePlanet290Base.dat",
+                "W3HomePlanet293Glow.dat"].allSatisfy { name in
+            let ns=name as NSString
+            return Bundle.main.url(forResource:ns.deletingPathExtension,
+                                   withExtension:ns.pathExtension) != nil ||
+                   Bundle.main.url(forResource:ns.deletingPathExtension,
+                                   withExtension:ns.pathExtension,
+                                   subdirectory:"Assets") != nil
+        }
+    }
+
+    private init(device:MTLDevice,nativeSource:Bool) throws {
+        #if NP1160_NATIVE_CORE
+        if nativeSource {
+        vertices=try Self.checkedNative(.homeVertices,Self.geometrySHA256) { mesh in
+            guard mesh.count==(Self.terrainVertices+Self.armorVertices)*Self.vertexStride,
+                  let buffer=mesh.withUnsafeBytes({ raw in raw.baseAddress.flatMap{
+                      device.makeBuffer(bytes:$0,length:raw.count,options:[])
+                  }}) else {throw SourceError.invalid}
+            return buffer
+        }
+        let loader=MTKTextureLoader(device:device)
+        let options:[MTKTextureLoader.Option:Any]=[
+            .SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft]
+        base=try Self.checkedNative(.homeBase,Self.nativeBaseSHA256) {
+            try loader.newTexture(data:$0,options:options)
+        }
+        glow=try Self.checkedNative(.homeHeat,Self.nativeGlowSHA256) {
+            try loader.newTexture(data:$0,options:options)
+        }
+        guard base.width==4096,base.height==2048,glow.width==4096,glow.height==2048,
+              base.mipmapLevelCount>1,glow.mipmapLevelCount>1 else {throw SourceError.invalid}
+        return
+        }
+        #endif
         let mesh=try Self.checkedResource("W3HomePlanet290OriginalGPU","bin",
                                          Self.geometrySHA256)
         guard mesh.count == (Self.terrainVertices + Self.armorVertices) * Self.vertexStride
@@ -58,12 +109,12 @@ final class SourceNewHome290MetalAssets {
             "W3HomePlanet293Glow","dat",Self.glowSHA256),options:options)
     }
 
-    static func shared(device:MTLDevice) throws -> SourceNewHome290MetalAssets {
+    static func shared(device:MTLDevice,nativeSource:Bool=false) throws -> SourceNewHome290MetalAssets {
         lock.lock()
         defer {lock.unlock()}
-        let key=ObjectIdentifier(device)
+        let key=CacheKey(device:ObjectIdentifier(device),native:nativeSource)
         if let existing=cached[key] {return existing}
-        let original=try SourceNewHome290MetalAssets(device:device)
+        let original=try SourceNewHome290MetalAssets(device:device,nativeSource:nativeSource)
         cached[key]=original
         return original
     }

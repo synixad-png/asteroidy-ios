@@ -24,9 +24,11 @@ vertex PC602HomePlasmaVertex491 pc602HomePlasmaVertex491(
     const uint layerVertices=3u*planeVertices;
     const uint engineVertices=3u*layerVertices;
     float time=u.timePowerSideSize.x;
-    float power=clamp(u.timePowerSideSize.y,0.0f,1.0f);
+    bool blue=u.timePowerSideSize.w<0.f;
+    bool tunnel=u.engine0.w>.5f;
+    float power=clamp(u.timePowerSideSize.y,0.0f,(blue||tunnel)?2.4f:1.0f);
     float side=u.timePowerSideSize.z;
-    float visualSize=u.timePowerSideSize.w;
+    float visualSize=abs(u.timePowerSideSize.w);
     float3 point;
     float4 rgba;
     if(id<2u*engineVertices) {
@@ -47,7 +49,7 @@ vertex PC602HomePlasmaVertex491 pc602HomePlasmaVertex491(
         float3 origin=(engine==0u?u.engine0:u.engine1).xyz;
         float x=origin.x,ey=origin.y,z=origin.z;
         float plume=.17f+power*1.47f;
-        float radial=layer==0u?.12f:(layer==1u?.072f:.030f);
+        float radial=(layer==0u?.12f:(layer==1u?.072f:.030f))*((blue||tunnel)?(1.f+.35f*max(0.f,power-1.f)):1.f);
         float alpha=layer==0u?.21f:(layer==1u?.48f:.82f);
         float angle=float(plane)*3.14159265359f/3.0f;
         float dx=cos(angle),dz=sin(angle);
@@ -64,7 +66,7 @@ vertex PC602HomePlasmaVertex491 pc602HomePlasmaVertex491(
         float sign=positive ? 1.0f:-1.0f;
         point=float3(x+offset+sign*dx*width,
                      ey-plume*t,z+sign*dz*width);
-        rgba=float4(1.0f,g,b,fade);
+        rgba=blue?float4(layer==2u?.94f-.69f*t:layer==1u?.115f:.055f,layer==2u?1.f-.39f*t:layer==1u?.443f:.24f,1.f,fade):float4(1.0f,g,b,fade);
     } else {
         // Source Ship.cs:62 side-thruster uses 8 authored triangle wedges,
         // only when SideThrust is nonzero; the native caller skips this

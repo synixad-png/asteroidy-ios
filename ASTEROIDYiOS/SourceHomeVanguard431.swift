@@ -2,6 +2,9 @@ import Foundation
 import CryptoKit
 import MetalKit
 import simd
+#if NP1160_NATIVE_CORE
+import NP1160Core
+#endif
 
 /// REAL original PC v602 Vanguard431 ShipType=1 in HomeScene291.
 /// Source proof: original v602 Vanguard431.Mesh gzip decompresses to
@@ -40,6 +43,13 @@ final class SourceHomeVanguard431 {
     private let buffer:MTLBuffer
     private let texture:MTLTexture
     private let count:Int
+    #if NP1160_NATIVE_CORE
+    private var nativePBR:NP1160PilotMetal?
+    private var reflectedPlasma,tunnelPlasma:MTLRenderPipelineState?
+    private var portalHull,portalMirrorHull,portalTunnelHull,startupHull:MTLRenderPipelineState?
+    private struct PortalCraftU{var shadowModel:simd_float4x4;var centerRadius,settings:SIMD4<Float>}
+    var nativeRock:MTLTexture?{nativePBR?.rock}
+    #endif
 
     private static func verified(_ name:String,_ ext:String,
                                  _ expected:String) throws->(Data,URL) {
@@ -55,26 +65,30 @@ final class SourceHomeVanguard431 {
         return (bytes,url)
     }
 
-    init(device:MTLDevice,shipType:Int=1) throws {
+    init(device:MTLDevice,shipType:Int=1,nativeSource:Bool=false,nativeQueue:MTLCommandQueue?=nil,nativeReflection:Bool=false,nativeFormat:MTLPixelFormat = .bgra8Unorm,cinematicOnly:Bool=false) throws {
         guard (0...2).contains(shipType) else{throw SourceError.missing}
         self.shipType=shipType
         let baked:SourceBakedShipMesh
         let skinURL:URL?
         let skinData:Data
+        let resolved: (SourceBakedShipMesh,Data,URL?) = try {
+        #if NP1160_NATIVE_CORE
+        if nativeSource {
+            guard let kind=NP1160NativeShipSource.Kind(rawValue:shipType) else{throw SourceError.missing}
+            let native=try NP1160NativeShipSource.load(kind)
+            return (native.mesh,native.texture,nil)
+        }
+        #endif
         if shipType==0 {
             guard let kestrel=SourceKestrel603.load() else {
                 throw SourceError.missing
             }
-            baked=kestrel.mesh
-            skinData=kestrel.jpeg
-            skinURL=nil
+            return (kestrel.mesh,kestrel.jpeg,nil)
         } else if shipType==2 {
             guard let bastion=SourceBastion606.load() else {
                 throw SourceError.missing
             }
-            baked=bastion.mesh
-            skinData=bastion.jpeg
-            skinURL=nil
+            return (bastion.mesh,bastion.jpeg,nil)
         } else {
             let (originalMesh,_)=try Self.verified(
                 "Vanguard431Source","mesh",
@@ -82,10 +96,10 @@ final class SourceHomeVanguard431 {
             let (originalSkin,originalSkinURL)=try Self.verified(
                 "Vanguard431Base","jpg",
                 SourceVanguardMesh431.exactBaseJPEG_SHA256)
-            baked=try SourceVanguardMesh431(data:originalMesh)
-            skinData=originalSkin
-            skinURL=originalSkinURL
+            return (try SourceVanguardMesh431(data:originalMesh),originalSkin,originalSkinURL)
         }
+        }()
+        baked=resolved.0;skinData=resolved.1;skinURL=resolved.2
         guard !skinData.isEmpty else{throw SourceError.missing}
         guard baked.engines.count==2 else {throw SourceError.missing}
         engine0=SIMD4(baked.engines[0].x,baked.engines[0].y,
@@ -101,7 +115,7 @@ final class SourceHomeVanguard431 {
         buffer=vertex
         let loader=MTKTextureLoader(device:device)
         let opts:[MTKTextureLoader.Option:Any]=[
-            .SRGB:false,.generateMipmaps:false,
+            .SRGB:false,.generateMipmaps:nativeSource,
             .origin:MTKTextureLoader.Origin.topLeft
         ]
         if let skinURL {
@@ -117,7 +131,7 @@ final class SourceHomeVanguard431 {
         let descriptor=MTLRenderPipelineDescriptor()
         descriptor.vertexFunction=vert
         descriptor.fragmentFunction=frag
-        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        descriptor.colorAttachments[0].pixelFormat = nativeFormat
         descriptor.depthAttachmentPixelFormat = .depth32Float
         descriptor.colorAttachments[0].isBlendingEnabled=false
         pipeline=try device.makeRenderPipelineState(descriptor:descriptor)
@@ -129,7 +143,7 @@ final class SourceHomeVanguard431 {
         let exhaust=MTLRenderPipelineDescriptor()
         exhaust.vertexFunction=plasmaVertex
         exhaust.fragmentFunction=plasmaFragment
-        exhaust.colorAttachments[0].pixelFormat = .bgra8Unorm
+        exhaust.colorAttachments[0].pixelFormat = nativeFormat
         exhaust.depthAttachmentPixelFormat = .depth32Float
         exhaust.colorAttachments[0].isBlendingEnabled=true
         exhaust.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
@@ -149,6 +163,33 @@ final class SourceHomeVanguard431 {
         guard let state=device.makeDepthStencilState(descriptor:stencil)
         else {throw SourceError.metal}
         depth=state
+        #if NP1160_NATIVE_CORE
+        if nativeSource {
+            guard let nativeQueue else{throw SourceError.metal}
+            if !cinematicOnly{nativePBR=try NP1160PilotMetal(device:device,queue:nativeQueue,base:texture,ship:shipType,mesh:baked,reflection:nativeReflection,format:nativeFormat)}
+            func portal(_ format:MTLPixelFormat,_ reflected:Bool)throws->MTLRenderPipelineState{
+                let p=MTLRenderPipelineDescriptor();p.vertexFunction=vert;p.fragmentFunction=library.makeFunction(name:"np1160PortalCraftFragment")
+                p.colorAttachments[0].pixelFormat=format;p.depthAttachmentPixelFormat=reflected ? .depth32Float_stencil8:.depth32Float
+                if reflected{p.stencilAttachmentPixelFormat = .depth32Float_stencil8}
+                return try device.makeRenderPipelineState(descriptor:p)
+            }
+            let startup=MTLRenderPipelineDescriptor()
+            startup.vertexFunction=library.makeFunction(name:"np1160StartupCraftVertex");startup.fragmentFunction=library.makeFunction(name:"np1160StartupCraftFragment")
+            startup.colorAttachments[0].pixelFormat = nativeFormat;startup.depthAttachmentPixelFormat = .depth32Float
+            startupHull=try device.makeRenderPipelineState(descriptor:startup)
+            let nativePortal=try portal(nativeFormat,false);portalHull=nativePortal
+            portalTunnelHull=nativeFormat == .bgra8Unorm ? nativePortal:try portal(.bgra8Unorm,false)
+            if nativeFormat == .bgra8Unorm{tunnelPlasma=plasmaPipeline}
+            else{exhaust.colorAttachments[0].pixelFormat = .bgra8Unorm;tunnelPlasma=try device.makeRenderPipelineState(descriptor:exhaust)}
+            if nativeReflection{
+                portalMirrorHull=try portal(.bgra8Unorm,true)
+                exhaust.colorAttachments[0].pixelFormat = .bgra8Unorm
+                exhaust.depthAttachmentPixelFormat = .depth32Float_stencil8
+                exhaust.stencilAttachmentPixelFormat = .depth32Float_stencil8
+                reflectedPlasma=try device.makeRenderPipelineState(descriptor:exhaust)
+            }
+        }
+        #endif
     }
 
     private static func matrix(_ m:[Float])->simd_float4x4? {
@@ -188,6 +229,114 @@ final class SourceHomeVanguard431 {
         let bank=pose.bankDegrees*Float.pi/180
         let pitch=pose.pitchDegrees*Float.pi/180
         let model=basis*Self.rotateY(bank)*Self.rotateX(pitch)
+        encode(encoder:encoder,model:model,projection:projection,view:view,
+               time:flight.orbitTime,power:max(0.12,flight.flight.flight.visualPower),sideThrust:flight.sideThrust)
+    }
+    #if NP1160_NATIVE_CORE
+    /// Reuse the exact existing Metal hull pass, without advancing an old
+    /// Swift flight simulation. PBR and engine shader parity are still pending.
+    func draw(encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,
+              matrices:NP1160FrameMatrices,hullOnly:Bool=false,shadow:NP1160HomeTerrainMetal.Shadow?=nil,searchlights:NP1160SearchlightUniforms=NP1160SearchlightUniforms()) {
+        guard frame.ship_type==shipType,frame.pilot_visible != 0 else{return}
+        if hullOnly{if let shadow{encodePortalCraft(encoder,frame:frame,matrices:matrices,shadow:shadow,searchlights:searchlights)};return}
+        nativePBR?.hull(encoder,frame:frame,matrices:matrices,mesh:buffer,count:count)
+        nativePlume(encoder,frame:frame,matrices:matrices)
+        nativePBR?.glow(encoder,frame:frame,matrices:matrices)
+    }
+    /// Same current NP1160 metallic hull and blue engine passes as combat.
+    /// Source menu uses its original orthographic camera, not an old preview skin.
+    func encodeHomeCraft(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices)throws{
+        guard let nativePBR else{throw SourceError.metal}
+        nativePBR.hull(e,frame:frame,matrices:matrices,mesh:buffer,count:count)
+        nativePlume(e,frame:frame,matrices:matrices)
+        nativePBR.glow(e,frame:frame,matrices:matrices)
+    }
+    func encodeReflectedHull(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
+                             hullDepth:MTLDepthStencilState,fxDepth:MTLDepthStencilState,hullOnly:Bool=false,shadow:NP1160HomeTerrainMetal.Shadow?=nil,searchlights:NP1160SearchlightUniforms=NP1160SearchlightUniforms()){
+        if hullOnly{if let shadow{encodePortalCraft(e,frame:frame,matrices:matrices,shadow:shadow,searchlights:searchlights,reflectedDepth:hullDepth)};return}
+        nativePBR?.hull(e,frame:frame,matrices:matrices,mesh:buffer,count:count,refDepth:hullDepth)
+        nativePlume(e,frame:frame,matrices:matrices,reflectedDepth:fxDepth)
+        nativePBR?.glow(e,frame:frame,matrices:matrices,refDepth:fxDepth)
+    }
+    func encodePortalCraft(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
+                           shadow:NP1160HomeTerrainMetal.Shadow,searchlights:NP1160SearchlightUniforms=NP1160SearchlightUniforms(),
+                           reflectedDepth:MTLDepthStencilState?=nil,tunnel:Bool=false,hit:Bool=false){
+        guard let pipe=tunnel ? portalTunnelHull:(reflectedDepth==nil ? portalHull:portalMirrorHull)else{return}
+        var geometry=Uniforms(mvp:matrices.projection*matrices.view*matrices.pilot,model:matrices.pilot,eyeView:matrices.view)
+        let center=matrices.view.columns.3
+        var style=PortalCraftU(shadowModel:shadow.viewProjection*matrices.pilot,
+            centerRadius:SIMD4(center.x,center.y,center.z,frame.shell_radius-15),
+            settings:SIMD4(tunnel ? 0:1,tunnel ? 0:1,reflectedDepth==nil ? 0.36:0.48,hit ? 1:0))
+        e.setRenderPipelineState(pipe);e.setDepthStencilState(reflectedDepth ?? depth);e.setCullMode(.none)
+        e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&geometry,length:MemoryLayout<Uniforms>.stride,index:1)
+        e.setFragmentBytes(&style,length:MemoryLayout<PortalCraftU>.stride,index:2)
+        searchlights.bind(e);e.setFragmentTexture(texture,index:0);e.setFragmentTexture(shadow.map,index:1)
+        e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count)
+    }
+    /// v909 non-solar hull and warm sustained engine plasma from DrawFighterMesh.
+    /// Source tunnel boost is 1.3, not the old preview clamp of 1.0.
+    func encodeTransitionCraft(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
+                               shadow:NP1160HomeTerrainMetal.Shadow,time:Float,boost:Bool,hit:Bool)throws{
+        guard frame.ship_type==shipType,let tunnelPlasma,portalTunnelHull != nil else{throw SourceError.metal}
+        encodePortalCraft(e,frame:frame,matrices:matrices,shadow:shadow,tunnel:true,hit:hit)
+        var warmEngine=engine0;warmEngine.w=1
+        var u=PlasmaUniforms491(mvp:matrices.projection*matrices.view*matrices.pilot,engine0:warmEngine,engine1:engine1,
+            timePowerSideSize:SIMD4(time,boost ? 1.3:1,0,1.06))
+        e.setRenderPipelineState(tunnelPlasma);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
+        e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0)
+        e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
+    }
+    /// DrawStartupEscortCore970 uses unmodified source hull material with
+    /// legacy per-vertex lighting and warm, sustained exhaust (no PBR override).
+    func encodeStartupCraft(_ e:MTLRenderCommandEncoder,projection:simd_float4x4,model:simd_float4x4,
+                            light:SIMD4<Float>,time:Float,power:Float)throws{
+        guard let startupHull,let tunnelPlasma else{throw SourceError.metal}
+        var geometry=Uniforms(mvp:projection*model,model:model,eyeView:matrix_identity_float4x4),key=light
+        e.setRenderPipelineState(startupHull);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&geometry,length:MemoryLayout<Uniforms>.stride,index:1)
+        e.setVertexBytes(&key,length:16,index:2);e.setFragmentTexture(texture,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count)
+        var warmEngine=engine0;warmEngine.w=1
+        var u=PlasmaUniforms491(mvp:projection*model,engine0:warmEngine,engine1:engine1,timePowerSideSize:SIMD4(time,power,0,1.06))
+        e.setRenderPipelineState(tunnelPlasma);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
+        e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
+    }
+    /// Solar Flare uses the existing original craft geometry/material and 3D
+    /// blue exhaust. The model is the source escort camera-space transform;
+    /// depth is the film's exact infinite perspective.
+    func encodeSolarEscort(_ e:MTLRenderCommandEncoder,projection:simd_float4x4,model:simd_float4x4,
+                           light:SIMD4<Float>,time:Float,power:Float)throws{
+        guard let startupHull else{throw SourceError.metal}
+        var geometry=Uniforms(mvp:projection*model,model:model,eyeView:matrix_identity_float4x4),key=light
+        e.setRenderPipelineState(startupHull);e.setDepthStencilState(depth);e.setCullMode(.none)
+        e.setVertexBuffer(buffer,offset:0,index:0);e.setVertexBytes(&geometry,length:MemoryLayout<Uniforms>.stride,index:1)
+        e.setVertexBytes(&key,length:16,index:2);e.setFragmentTexture(texture,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count)
+        if power>0{
+            var u=PlasmaUniforms491(mvp:projection*model,engine0:engine0,engine1:engine1,timePowerSideSize:SIMD4(time,power,0,-1.06))
+            e.setRenderPipelineState(plasmaPipeline);e.setDepthStencilState(plasmaDepth);e.setCullMode(.none)
+            e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
+        }
+    }
+    private func nativePlume(_ e:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,reflectedDepth:MTLDepthStencilState?=nil){
+        guard let pipeline:MTLRenderPipelineState=reflectedDepth==nil ? plasmaPipeline:reflectedPlasma else{return}
+        var u=PlasmaUniforms491(mvp:matrices.projection*matrices.view*matrices.pilot,engine0:engine0,engine1:engine1,
+            timePowerSideSize:SIMD4(frame.clock,frame.pilot_flame_power,0,-1.06))
+        e.setRenderPipelineState(pipeline);e.setDepthStencilState(reflectedDepth ?? plasmaDepth);e.setCullMode(.none)
+        e.setVertexBytes(&u,length:MemoryLayout<PlasmaUniforms491>.stride,index:0)
+        e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:1728)
+    }
+    func encodeDepth(_ e:MTLRenderCommandEncoder,pipeline:MTLRenderPipelineState,
+                     vp:simd_float4x4,instance:MTLBuffer,offset:Int) {
+        var uniforms=(vp,matrix_identity_float4x4)
+        e.setRenderPipelineState(pipeline)
+        e.setVertexBuffer(buffer,offset:0,index:0)
+        e.setVertexBytes(&uniforms,length:MemoryLayout.size(ofValue:uniforms),index:1)
+        e.setVertexBuffer(instance,offset:offset,index:2)
+        e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:count,instanceCount:1)
+    }
+    #endif
+    private func encode(encoder:MTLRenderCommandEncoder,model:simd_float4x4,
+                        projection:simd_float4x4,view:simd_float4x4,
+                        time:Float,power:Float,sideThrust:Float) {
         var data=Uniforms(mvp:projection*view*model,model:model,
                           eyeView:view)
         encoder.setRenderPipelineState(pipeline)
@@ -205,19 +354,17 @@ final class SourceHomeVanguard431 {
         // travelling layers and three crossing planes in each plume.
         // Vertex positions are generated by the Metal vertex program
         // from the current source time/power, NEVER on the Swift CPU.
-        let sourcePower=max(0.12,flight.flight.flight.visualPower)
         var plasma=PlasmaUniforms491(
             mvp:projection*view*model,
             engine0:engine0,engine1:engine1,
-            timePowerSideSize:SIMD4(flight.orbitTime,sourcePower,
-                                    flight.sideThrust,1.06))
+            timePowerSideSize:SIMD4(time,power,sideThrust,1.06))
         encoder.setRenderPipelineState(plasmaPipeline)
         encoder.setDepthStencilState(plasmaDepth)
         encoder.setVertexBytes(&plasma,
             length:MemoryLayout<PlasmaUniforms491>.stride,index:0)
         encoder.drawPrimitives(type:.triangle,vertexStart:0,
                                vertexCount:1728)
-        if abs(flight.sideThrust)>0.0001 {
+        if abs(sideThrust)>0.0001 {
             encoder.drawPrimitives(type:.triangle,vertexStart:1728,
                                    vertexCount:24)
         }

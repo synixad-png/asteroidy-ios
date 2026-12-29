@@ -8,7 +8,7 @@ import Metal
 final class CarbonisFXStreamingBuffers568 {
     enum Role:Int,CaseIterable {
         case groundVertices,groundIndices,projectileVertices,
-             projectileIndices,debrisVertices,rockInstances
+             projectileIndices,debrisVertices,rockInstances,engineInstances,bossParts,particleLines,explosionRows,fractureRows,lanceRows,goldRows,depthSpriteRows,relayFXRows,burrowRock,cosmicDust,domeRows,trophyFallback,transitionGeometry,transitionObjects
     }
     private let gpu:MTLDevice
     private let inFlight=DispatchSemaphore(value:3)
@@ -36,6 +36,9 @@ final class CarbonisFXStreamingBuffers568 {
         return n
     }
     func upload<T>(_ elements:[T],as role:Role)->MTLBuffer? {
+        elements.withUnsafeBufferPointer{upload($0,as:role)}
+    }
+    func upload<T>(_ elements:UnsafeBufferPointer<T>,as role:Role)->MTLBuffer? {
         guard slot>=0,!elements.isEmpty else{return nil}
         let length=elements.count*MemoryLayout<T>.stride
         let roleIndex=role.rawValue

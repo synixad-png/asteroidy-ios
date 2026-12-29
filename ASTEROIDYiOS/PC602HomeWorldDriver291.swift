@@ -134,12 +134,13 @@ final class PC602HomeWorldDriver291:ObservableObject {
               exists("Vanguard431Base","jpg")
             : ship==2 ? SourceBastion606.load() != nil
             : ship==0 && SourceKestrel603.load() != nil
-        return exists("PC602Home290HeightMap","bin") &&
-               exists("PC602OrbitBelt51","bin") &&
-               playerModelReady &&
-               exists("W3HomePlanet290OriginalGPU","bin") &&
-               exists("W3HomePlanet290Base","dat") &&
-               exists("W3HomePlanet293Glow","dat")
+        #if NP1160_NATIVE_CORE
+        let heightReady=(try? PC602NewHome290.load()) != nil
+        #else
+        let heightReady=exists("PC602Home290HeightMap","bin")
+        #endif
+        return heightReady && exists("PC602OrbitBelt51","bin") &&
+               playerModelReady && SourceNewHome290MetalAssets.resourcesAvailable()
     }
 
     /// Called explicitly by W3 after a player presses ENTER ORBIT; the

@@ -1,0 +1,64 @@
+#ifndef NP1160_FILM_FINISH
+#define NP1160_FILM_FINISH
+#include <metal_stdlib>
+using namespace metal;
+struct NP1160FinishU{float4 lensSun;float4 settings;}; // HDR, bloom strength, wheel focus, visible sun
+constexpr sampler npFilmLinear(coord::normalized,address::clamp_to_edge,filter::linear);
+constexpr sampler npFilmDepth(coord::normalized,address::clamp_to_edge,filter::nearest);
+inline float npFilmLuma(float3 c){return dot(c,float3(.2126f,.7152f,.0722f));}
+inline float npFilmPeak(float3 c){return max(c.r,max(c.g,c.b));}
+inline float2 npFilmTop(float2 uv){return float2(uv.x,1.f-uv.y);}
+inline float3 npFilmGrade(float3 c,float3 bloom,constant NP1160FinishU& u){
+    if(u.settings.x>.5f){
+        float3 radiance=pow(max(c,0.f),float3(2.2f))+pow(max(bloom,0.f),float3(2.2f))*u.settings.y*.28f;
+        float3 x=radiance*.90f;
+        return pow(clamp(x*(2.51f*x+.03f)/(x*(2.43f*x+.59f)+.14f),0.f,1.f),float3(.45454545f));
+    }
+    float3 glow=clamp(bloom*u.settings.y*(1.f-.22f*smoothstep(.80f,1.f,npFilmPeak(c))),0.f,.82f);
+    return 1.f-(1.f-c)*(1.f-glow);
+}
+inline float3 npLensHighlight(float2 p,texture2d<float> scene,bool hdr){
+    float3 c=scene.sample(npFilmLinear,npFilmTop(p)).rgb;if(hdr)c=min(c,1.f);
+    return c*smoothstep(.48f,.91f,npFilmPeak(c));
+}
+inline float3 npLensDefocus(float2 p,float2 spread,texture2d<float> scene,texture2d<float> bloom,bool hdr){
+    float3 c=npLensHighlight(p,scene,hdr)*.36f;
+    c+=(npLensHighlight(p+float2(spread.x,0),scene,hdr)+npLensHighlight(p-float2(spread.x,0),scene,hdr)+npLensHighlight(p+float2(0,spread.y),scene,hdr)+npLensHighlight(p-float2(0,spread.y),scene,hdr))*.16f;
+    float3 b=bloom.sample(npFilmLinear,npFilmTop(p)).rgb;
+    return mix(c,hdr ? min(b,1.f):b,.24f);
+}
+inline float npLensSky(depth2d<float> depth,float2 p){
+    if(any(p<0.f)||any(p>1.f))return 0.f;
+    return step(.999985f,depth.sample(npFilmDepth,npFilmTop(p)));
+}
+inline float npLensCoverage(depth2d<float> depth,float4 lens){
+    float2 s=lens.xy,r=lens.z*float2(1.f/lens.w,1.f)*.68f,q=r*.70710678f;
+    return (npLensSky(depth,s)+npLensSky(depth,s+float2(r.x,0))+npLensSky(depth,s-float2(r.x,0))+npLensSky(depth,s+float2(0,r.y))+npLensSky(depth,s-float2(0,r.y))+npLensSky(depth,s+q)+npLensSky(depth,s-q)+npLensSky(depth,s+float2(q.x,-q.y))+npLensSky(depth,s+float2(-q.x,q.y)))/9.f;
+}
+inline float3 npLensGhost(float2 p,float2 center,float2 dir,float radius,float stretch,float strength,float3 tint,float energy,float tile,texture2d<float> atlas){
+    float2 tangent=float2(-dir.y,dir.x),rel=p-center,q=float2(dot(rel,dir),dot(rel,tangent)/stretch)/radius;
+    if(max(abs(q.x),abs(q.y))>=1.f)return float3(0);
+    float2 uv=(q*.5f+.5f)*126.f+1.f;
+    return atlas.sample(npFilmLinear,float2((tile*128.f+uv.x)/384.f,uv.y/128.f)).rgb*tint*strength*energy;
+}
+inline float3 npLensOptics(float2 uv,constant NP1160FinishU& u,texture2d<float> scene,depth2d<float> depth,texture2d<float> bloom,texture2d<float> atlas){
+    float4 lens=u.lensSun;bool hdr=u.settings.x>.5f;
+    float2 aspect=float2(lens.w,1),sun=(lens.xy-.5f)*aspect,p=(npFilmTop(uv)-.5f)*aspect,d=p-sun;
+    float r=length(d),axis=smoothstep(.025f,.19f,length(sun));
+    float streak=(1.f-smoothstep(.02f,.84f,abs(d.x)))*(1.f-smoothstep(.001f,.010f,abs(d.y)));
+    float fine=(1.f-smoothstep(.015f,.61f,abs(d.x)))*(1.f-smoothstep(.0008f,.0028f,abs(d.y)));
+    float halo=exp(-r*r/.009f)*(1.f-smoothstep(.11f,.20f,r));
+    float3 source=npLensDefocus(lens.xy,float2(lens.z*.19f)/aspect,scene,bloom,hdr);
+    float energy=npFilmPeak(source);float3 e=float3(0);
+    if(streak+fine+halo>.0008f){e+=(float3(.11f,.20f,.32f)*streak+float3(.25f,.36f,.48f)*fine)*energy;e+=source*halo*.09f;}
+    float2 dir=sun/max(length(sun),.001f),tanv=float2(-dir.y,dir.x);
+    e+=axis*(hdr ? .42f:1.f)*(npLensGhost(p,-sun*.88f+tanv*.010f,dir,.082f,1.10f,.85f,float3(1,.78f,.56f),energy,0,atlas)
+          +npLensGhost(p,-sun*.62f-tanv*.007f,dir,.115f,1.08f,.90f,float3(.60f,.83f,1),energy,1,atlas)
+          +npLensGhost(p,-sun*.27f+tanv*.006f,dir,.079f,1.05f,.95f,float3(.58f,1,.76f),energy,0,atlas)
+          +npLensGhost(p,sun*.12f-tanv*.005f,dir,.105f,1.12f,.73f,float3(1,.85f,.58f),energy,2,atlas)
+          +npLensGhost(p,sun*.46f+tanv*.004f,dir,.048f,1.12f,.65f,float3(.65f,.85f,1),energy,0,atlas));
+    if(npFilmPeak(e)<.0008f)return float3(0);
+    float fade=smoothstep(0.f,.045f,lens.x)*smoothstep(0.f,.045f,1.f-lens.x)*smoothstep(0.f,.06f,lens.y)*smoothstep(0.f,.06f,1.f-lens.y);
+    return clamp(e*npLensCoverage(depth,lens)*fade,0.f,.55f);
+}
+#endif

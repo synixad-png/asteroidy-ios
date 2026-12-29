@@ -109,7 +109,7 @@ final class SourceCombatSky568 {
               drawableHeight:Float,glow:Bool=true,
               nebula:Bool=true,rays:Bool=true,
               worldEye:SIMD3<Float>?=nil,
-              worldScale:Float=1) {
+              worldScale:Float=1,drawLegacyStars:Bool=true) {
         let basis=SphereCameraView556(camera:camera)
         encoder.setCullMode(.none)
         encoder.setDepthStencilState(skyDepthState)
@@ -222,6 +222,7 @@ final class SourceCombatSky568 {
         // none writes depth or changes the scene PBR pipeline.
         // PC602 H290: camera radius 400, original star sphere radius 900.
         // Combat's normalized camera and star scale remain unchanged.
+        if drawLegacyStars {
         let skyEye=worldEye ?? SIMD3<Float>(basis.eye.x,basis.eye.y,basis.eye.z)
         let skyScale=simd_float4x4(diagonal:SIMD4<Float>(
             worldScale,worldScale,worldScale,1))
@@ -240,6 +241,7 @@ final class SourceCombatSky568 {
         encoder.drawPrimitives(
             type:.point,vertexStart:0,
             vertexCount:glow ? starCount : starCoreCount)
+        }
         // GpuIntro41.cs:454: only draw solar effects when the source
         // 900-unit sky direction is in the original extended screen
         // bounds. SkyProject55 uses the camera rotation, NOT its eye.

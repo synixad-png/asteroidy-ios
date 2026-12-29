@@ -12,20 +12,8 @@ struct W3HomePlanetMetal568: UIViewRepresentable {
     var yaw: Float
     var pitch: Float
 
-    static let isAvailable: Bool = {
-        ["W3HomePlanet290OriginalGPU.bin","W3HomePlanet290Base.dat",
-         "W3HomePlanet293Glow.dat"].allSatisfy { name in
-            let url=Bundle.main.url(forResource:
-                    String(name.split(separator: ".")[0]),
-                    withExtension:String(name.split(separator: ".").last ?? ""))
-                ?? Bundle.main.url(
-                    forResource:String(name.split(separator: ".")[0]),
-                    withExtension:String(name.split(separator: ".").last ?? ""),
-                    subdirectory:"Assets")
-            return url != nil
-        }
-    }()
-
+    static let isAvailable = SourceNewHome290MetalAssets.resourcesAvailable()
+    
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> MTKView {

@@ -1,0 +1,24 @@
+#ifndef NP1160_RELAY_LIGHT
+#define NP1160_RELAY_LIGHT
+// NP1160 RelayLightShader962: same eye-space attenuation. Zero vec4 rows
+// are inactive; no new light actors or duplicated terrain pass.
+inline float3 np1160RelayLight(constant float4* lights,float3 p,float3 n,float3 c){
+    float3 light=0;
+    if(lights[3].w>0.5f){
+        float3 q=normalize(p-lights[3].xyz);float d=dot(q,lights[4].xyz);
+        float rd=abs((1.f-d)/max(.001f,lights[5].y*lights[5].y)-.01372f);
+        float heat=exp(-rd*rd*11000.f),inner=exp(-rd*rd*53000.f);
+        float sector=.85f+.15f*sin(dot(q,float3(51,29,17))-lights[5].x*5.f);
+        light+=(c*float3(1.7f,.51f,.08f)*heat*.78f+float3(.22f,.038f,.002f)*inner)*sector;
+    }
+    for(int i=0;i<3;i++){
+        if(lights[i].w<=0.0f)continue;
+        float3 d=lights[i].xyz-p;float r2=dot(d,d);
+        if(r2<1156.0f){
+            float fall=max(0.0f,1.0f-r2/1156.0f),nl=max(0.0f,dot(normalize(n),d*rsqrt(max(0.001f,r2))));
+            light+=(c*0.72f+float3(0.09f))*float3(0.20f,0.70f,1.25f)*lights[i].w*nl*fall*fall/(1.0f+r2*0.008f);
+        }
+    }
+    return light;
+}
+#endif

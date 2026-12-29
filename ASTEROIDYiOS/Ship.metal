@@ -406,6 +406,7 @@ struct FighterSourceUniform431 {
 };
 struct FighterSourceRaster431 {
     float4 position [[position]];
+    float3 localPosition;
     float3 eyePosition;
     float3 eyeNormal;
     float2 uv;
@@ -419,7 +420,7 @@ vertex FighterSourceRaster431 sourceVanguardVertex431(
     float4 p=float4(packed[i],packed[i+1u],packed[i+2u],1.0f);
     float3 n=float3(packed[i+3u],packed[i+4u],packed[i+5u]);
     FighterSourceRaster431 out;
-    out.position=scene.mvp*p;
+    out.position=scene.mvp*p;out.localPosition=p.xyz;
     out.eyePosition=(scene.eyeView*scene.model*p).xyz;
     out.eyeNormal=normalize(
         (scene.eyeView*scene.model*float4(n,0.0f)).xyz);
@@ -428,9 +429,7 @@ vertex FighterSourceRaster431 sourceVanguardVertex431(
     out.uv=float2(packed[i+10u],packed[i+11u]);
     return out;
 }
-fragment float4 sourceVanguardTexturedToonFragment431(
-    FighterSourceRaster431 in [[stage_in]],
-    texture2d<float> originalBaseColor [[texture(0)]]) {
+inline float4 np1160SourceFighterShade(FighterSourceRaster431 in,texture2d<float> originalBaseColor) {
     // Actual Windows/src/GpuRenderer.cs:144-146 sets
     // GL_TEXTURE_WRAP_S/T=GL_CLAMP_TO_EDGE and GL_MIN/MAG_FILTER=GL_LINEAR
     // without mipmaps; glTexImage2D(...GL_RGBA8,...GL_BGRA) does not
@@ -450,6 +449,11 @@ fragment float4 sourceVanguardTexturedToonFragment431(
     float rim=0.10f*smoothstep(0.72f,0.86f,edge)*
               smoothstep(0.10f,0.30f,d);
     return float4(clamp(base.rgb*(band+rim),0.0f,1.0f),base.a);
+}
+
+fragment float4 sourceVanguardTexturedToonFragment431(FighterSourceRaster431 in [[stage_in]],
+    texture2d<float> originalBaseColor [[texture(0)]]){
+    return np1160SourceFighterShade(in,originalBaseColor);
 }
 
 
@@ -474,3 +478,117 @@ fragment float4 w3HomeVanguardFragment431(
                     smoothstep(0.10f,0.30f,d);
     return float4(clamp(base.rgb*(band+rim),0.0f,1.0f),base.a);
 }
+
+#if NP1160_NATIVE_CORE
+#include "NP1160Searchlights.metalh"
+// Same baked hull layout and existing material fragment as the legacy port.
+// Instance transforms are the original PC-renderer interpolated matrices.
+struct NP1160EnemyUniform {float4x4 view,projection;};
+vertex FighterSourceRaster431 np1160EnemyHullVertex(
+    uint id [[vertex_id]],uint instance [[instance_id]],
+    const device float *packed [[buffer(0)]],
+    constant NP1160EnemyUniform &scene [[buffer(1)]],
+    const device float4x4 *model [[buffer(2)]]) {
+    uint i=id*12u;
+    float4x4 mv=scene.view*model[instance];
+    float4 eye=mv*float4(packed[i],packed[i+1],packed[i+2],1.0f);
+    FighterSourceRaster431 o;
+    o.position=scene.projection*eye;o.eyePosition=eye.xyz;o.localPosition=float3(packed[i],packed[i+1],packed[i+2]);
+    o.eyeNormal=normalize((mv*float4(packed[i+3],packed[i+4],packed[i+5],0.0f)).xyz);
+    o.color=float4(packed[i+6],packed[i+7],packed[i+8],packed[i+9]);
+    o.uv=float2(packed[i+10],packed[i+11]);return o;
+}
+
+// Portal approach calls DrawCraftHull (metallic1096=false), NOT
+// DrawPlayerFighter1095. Reuse the same authored mesh, original texture and
+// source default GpuToon60 material branches with TrophyBossFill893 lights.
+struct PortalCraftU1160{float4x4 shadowModel;float4 centerRadius,settings;};
+constexpr sampler portalCraftCompare1160(address::clamp_to_edge,filter::linear,compare_func::less_equal);
+fragment float4 np1160PortalCraftFragment(FighterSourceRaster431 in [[stage_in]],
+  texture2d<float> originalBaseColor [[texture(0)]],depth2d<float> shadowMap [[texture(1)]],
+  constant PortalCraftU1160& u [[buffer(2)]],constant float4* searchlights [[buffer(13)]]){
+    constexpr sampler tex(address::clamp_to_edge,filter::linear);
+    float4 base=in.color*originalBaseColor.sample(tex,in.uv);float3 n=normalize(in.eyeNormal),view=normalize(-in.eyePosition);
+    float3 l=normalize(float3(-.38f,.62f,1.f)),fill=normalize(float3(.65f,-.2f,.8f));
+    float ndl=max(0.f,dot(n,l)),ndv=max(.001f,dot(n,view));
+    float band=u.settings.x>0.f?.54f+.62f*ndl:.25f+.78f*ndl;
+    float rim=.10f*smoothstep(.72f,.86f,1.f-max(0.f,dot(n,view)))*smoothstep(.10f,.30f,ndl);
+    float3 ink=base.rgb*(band+rim)+float3(.36f,.025f,.01f)*u.settings.w;
+    // Source default materialPbr106 and materialRim106, not SolarFlare texture bake.
+    float3 h=normalize(l+view);float ndh=max(.001f,dot(n,h)),vdh=max(0.f,dot(view,h));
+    const float rough=.46f,metallic=.55f,alpha=rough*rough,aa=alpha*alpha,k=(rough+1.f)*(rough+1.f)/8.f;
+    float den=ndh*ndh*(aa-1.f)+1.f,dist=aa/(3.1415927f*den*den+.0001f);
+    float geo=(ndl/(ndl*(1.f-k)+k))*(ndv/(ndv*(1.f-k)+k));
+    float3 F0=mix(float3(.04f),base.rgb,metallic),fres=F0+(1.f-F0)*pow(1.f-vdh,5.f);
+    ink+=clamp(dist*geo*fres/(4.f*ndl*ndv+.001f),0.f,1.f)*ndl*.45f*.28f;
+    ink+=float3(.34f,.70f,1.f)*pow(1.f-max(0.f,dot(n,view)),3.4f)*.45f*.20f;
+    if(u.settings.x>0.f){
+        float3 delta=u.centerRadius.xyz-in.eyePosition;float ahead=dot(delta,l),radius=u.centerRadius.w;
+        if(ahead>0.f&&length(delta)>radius+1.5f){
+            float visibility=smoothstep(radius*.997f,radius*1.028f,length(delta-l*ahead));ink*=mix(.80f,1.f,visibility);
+        }
+    }
+    if(u.settings.y>0.f){
+        float4 shadowPosition=u.shadowModel*float4(in.localPosition,1.f);float3 ndc=shadowPosition.xyz/max(.0001f,shadowPosition.w);
+        float2 s=ndc.xy*float2(.5f,-.5f)+.5f;
+        if(s.x>.003f&&s.x<.997f&&s.y>.003f&&s.y<.997f&&ndc.z>0.f&&ndc.z<1.f){
+            float z=ndc.z-(.00105f+.0014f*(1.f-ndl)),visible=0.f;
+            const float stride=.00048828125f*2.4f;
+            for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+                float weight=float((x==0?2:1)*(y==0?2:1));
+                visible+=weight*shadowMap.sample_compare(portalCraftCompare1160,s+float2(x,y)*stride,z);
+            }
+            ink*=mix(.24f,1.f,visible/16.f);
+        }
+    }
+    if(u.settings.x>0.f)ink+=base.rgb*float3(.85f,.94f,1.f)*u.settings.z*max(0.f,dot(n,fill));
+    if(searchlights[0].w>.5f)ink+=np1160SearchlightRadiance(searchlights,in.eyePosition,n,view,max(base.rgb,float3(.13f)));
+    return float4(clamp(ink,0.f,1.f),base.a);
+}
+
+// NP1160 source relay dissolve; local mesh coordinates, no screen-space fade.
+float np1160RelayHash(float3 p){p=fract(p*0.1031f);p+=dot(p,p.yzx+33.33f);return fract((p.x+p.y)*p.z);}
+float np1160RelayNoise(float3 p){
+    float3 i=floor(p),f=fract(p);f=f*f*(3.0f-2.0f*f);
+    return mix(mix(mix(np1160RelayHash(i),np1160RelayHash(i+float3(1,0,0)),f.x),
+        mix(np1160RelayHash(i+float3(0,1,0)),np1160RelayHash(i+float3(1,1,0)),f.x),f.y),
+        mix(mix(np1160RelayHash(i+float3(0,0,1)),np1160RelayHash(i+float3(1,0,1)),f.x),
+        mix(np1160RelayHash(i+float3(0,1,1)),np1160RelayHash(i+float3(1,1,1)),f.x),f.y),f.z);
+}
+fragment float4 np1160EnemyHullFragment(FighterSourceRaster431 in [[stage_in]],
+    texture2d<float> originalBaseColor [[texture(0)]],constant float &relayProgress [[buffer(3)]],constant float4* searchlights [[buffer(13)]]){
+    float4 color=np1160SourceFighterShade(in,originalBaseColor);
+    if(searchlights[0].w>.5f){constexpr sampler smp(address::clamp_to_edge,filter::linear);
+        float3 material=max((in.color*originalBaseColor.sample(smp,in.uv)).rgb,float3(.13f));
+        color.rgb=clamp(color.rgb+np1160SearchlightRadiance(searchlights,in.eyePosition,normalize(in.eyeNormal),normalize(-in.eyePosition),material),0.f,1.f);}
+
+    if(relayProgress>0.0f){
+        float u=clamp(relayProgress-1.0f,0.0f,1.0f),f=np1160RelayNoise(in.localPosition*10.0f)*0.65f+np1160RelayNoise(in.localPosition*27.0f)*0.35f;
+        float threshold=mix(.94f,-.16f,smoothstep(0.0f,.95f,u));
+        if(f<threshold)discard_fragment();
+        float edge=(1.0f-smoothstep(0.0f,.105f,f-threshold))*(1.0f-smoothstep(.82f,1.0f,u));
+        color.rgb=clamp(color.rgb+edge*float3(.42f,1.7f,3.8f)*1.45f,0.0f,1.0f);
+    }
+    return color;
+}
+#endif
+
+#if NP1160_NATIVE_CORE
+struct StartupCraftV1160{float4 position [[position]];float2 uv;float4 lit;};
+vertex StartupCraftV1160 np1160StartupCraftVertex(uint id [[vertex_id]],device const float* packed [[buffer(0)]],
+    constant FighterSourceUniform431& scene [[buffer(1)]],constant float4& key [[buffer(2)]]){
+    uint i=id*12u;float4 p=float4(packed[i],packed[i+1],packed[i+2],1.f);
+    float3 n=normalize((scene.eyeView*scene.model*float4(packed[i+3],packed[i+4],packed[i+5],0.f)).xyz);
+    float3 eye=(scene.eyeView*scene.model*p).xyz;
+    float4 color=float4(packed[i+6],packed[i+7],packed[i+8],packed[i+9]);
+    float3 l=normalize(key.xyz),fill=normalize(float3(1.f,-.3f,.45f)),v=normalize(-eye);
+    float ndl=max(0.f,dot(n,l)),ndf=max(0.f,dot(n,fill)),ndh=max(0.f,dot(n,normalize(l+v)));
+    float3 lit=color.rgb*(float3(.2f)+float3(.17f,.18f,.21f)+float3(.90f,.95f,1.f)*ndl+float3(.3f,.21f,.15f)*ndf);
+    if(ndl>0.f)lit+=float3(.16f,.19f,.21f)*float3(.82f,.88f,1.f)*pow(ndh,24.f);
+    StartupCraftV1160 out;out.position=scene.mvp*p;out.uv=float2(packed[i+10],packed[i+11]);out.lit=float4(clamp(lit,0.f,1.f),color.a);return out;
+}
+fragment float4 np1160StartupCraftFragment(StartupCraftV1160 in [[stage_in]],texture2d<float> skin [[texture(0)]]){
+    constexpr sampler tex(address::clamp_to_edge,filter::linear);
+    return in.lit*skin.sample(tex,in.uv);
+}
+#endif

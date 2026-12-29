@@ -1,0 +1,68 @@
+#ifndef NP1160_PLANET_FILM
+#define NP1160_PLANET_FILM
+#include <metal_stdlib>
+using namespace metal;
+// PC FilmLookPreview1097/1101 and MissionFilm. These are native translations
+// of the approved B materials, retaining source masks and exact controls.
+inline float3 np1160ToWorld(float3 eye,float4x4 view){
+    return float3(dot(eye,view[0].xyz),dot(eye,view[1].xyz),dot(eye,view[2].xyz));
+}
+inline float3 np1160PanoramaReflection(float3 ray,float bias,float4x4 view,float clock,texture2d<float> panorama){
+    constexpr sampler tex(s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
+    float3 world=normalize(np1160ToWorld(ray,view));
+    float angle=clock*.0015f,cs=cos(angle),sn=sin(angle);
+    float3 d=float3(world.x*cs-world.z*sn,-world.x*sn-world.z*cs,world.y);
+    float2 uv=float2(.5f+atan2(d.x,d.y)/6.2831853f,.31f-asin(clamp(d.z,-1.0f,1.0f))/1.570796f);
+    float3 neb=panorama.sample(tex,uv,metal::bias(bias)).rgb*float3(.87f,.91f,.98f);
+    float3 sky=1.f-(1.f-float3(.012f,.021f,.040f))*exp(-neb*1.65f);
+    return pow(max(sky,float3(0)),float3(1.8f))*3.8f;
+}
+inline float3 np1160MirrorRadiance(float3 c){return c+(1.0f-c)*(.025f+.55f*c);}
+inline float4 np1160MirrorFilm(float3 eye,float3 normal,float3 local,float2 uv,float4x4 view,
+                               float3 sun,bool chrome,texturecube<float> cube,texture2d<float> objects,
+                               bool objectsReady,float2 pixel){
+    constexpr sampler cubeSampler(address::clamp_to_edge,filter::linear);
+    constexpr sampler objSampler(address::clamp_to_edge,filter::nearest,coord::pixel);
+    float3 N=normalize(normal),V=normalize(-eye);
+    float3 W=normalize(np1160ToWorld(N,view));
+    if(!chrome){
+        float trim=clamp(uv.y,0.0f,1.0f);
+        float3 R=normalize(np1160ToWorld(reflect(-V,N),view));
+        float3 reflected=cube.sample(cubeSampler,R).rgb;
+        // The GL source intentionally uses this authored space convention.
+        float3 L=normalize(np1160ToWorld(sun,view));
+        float3 halfV=L+normalize(np1160ToWorld(V,view));halfV*=rsqrt(max(dot(halfV,halfV),.00001f));
+        float ndl=max(0.0f,dot(W,L)),nh=max(0.0f,dot(W,halfV));
+        float fres=pow(1.0f-clamp(dot(N,V),0.0f,1.0f),3.0f);
+        float3 metal=float3(.004f,.006f,.010f);
+        metal+=reflected*(.018f+.82f*trim)*(.72f+.28f*fres);
+        metal+=float3(.23f,.25f,.29f)*trim*(.40f+.60f*ndl);
+        metal+=float3(.95f,.83f,.68f)*trim*ndl*(.72f*pow(nh,8.0f)+1.65f*pow(nh,55.0f));
+        return float4(clamp(metal,0.0f,1.0f),1);
+    }
+    float3 q=local;
+    float grade=.5f+.5f*sin(dot(W,float3(19.2f,31.7f,23.1f)));
+    float3 field=float3(sin(dot(q,float3(39,27,31))),cos(dot(q,float3(-23,43,17))),sin(dot(q,float3(29,-19,47))));
+    float aa=1.0f-smoothstep(.10f,.70f,max(length(dfdx(q)*43.0f),length(dfdy(q)*43.0f)));
+    field-=W*dot(field,W);
+    float3 pe=(view*float4(field,0)).xyz;
+    float3 perturbed=normalize(N+pe*(.0035f+.0035f*grade)*aa);
+    float3 R=normalize(np1160ToWorld(reflect(-V,perturbed),view));
+    float3 T=normalize(cross(R,abs(R.y)>.94f?float3(1,0,0):float3(0,1,0)));
+    float3 B=cross(R,T);float spread=mix(.0015f,.0085f,grade);
+    float3 sharp=np1160MirrorRadiance(cube.sample(cubeSampler,R).rgb);
+    float3 soft=.5f*(np1160MirrorRadiance(cube.sample(cubeSampler,normalize(R+spread*(T+.46f*B))).rgb)+np1160MirrorRadiance(cube.sample(cubeSampler,normalize(R-spread*(T+.46f*B))).rgb));
+    float3 sky=mix(sharp,soft,mix(.08f,.38f,grade));
+    float y=clamp(dot(sky,float3(.2126f,.7152f,.0722f)),0.0f,1.0f);
+    float shaped=y+.52f*y*(1.0f-y)*smoothstep(.075f,.48f,y);
+    sky=clamp(sky*(shaped/max(y,.00001f)),0.0f,1.0f);
+    float edge=pow(1.0f-clamp(abs(dot(-V,N)),0.0f,1.0f),4.0f);
+    sky=clamp(sky+sky*(.16f*edge)*(1.0f-y),0.0f,1.0f);
+    if(objectsReady){
+        float4 obj=objects.sample(objSampler,pixel);
+        sky=sky*(1.0f-obj.a)+obj.rgb;
+    }
+    // Local relay lights still pending; actual reflection data only.
+    return float4(sky*.982f,1);
+}
+#endif

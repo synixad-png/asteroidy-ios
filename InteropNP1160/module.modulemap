@@ -1,0 +1,4 @@
+module NP1160Core {
+  header "NP1160CoreABI.h"
+  export *
+}
