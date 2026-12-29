@@ -1,4 +1,4 @@
-name: NP1160 stage58 iPhone music memory and texture decode optimized lean IPA
+name: NP1160 stage59b GLB metadata, Windows menu, lower-memory music IPA
 on:
   push:
     branches: [np1160-ios-test]
@@ -26,15 +26,15 @@ jobs:
           gzip -dc NativeNP1160/core.a.gz > NativeNP1160/libNP1160Core.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           command -v zstd || brew install zstd
-          echo '63dd6921ba21bc20c1b6890ab95f48e81334da327a2eff8add7bf3e9381c0f66  NativeNP1160/core-stage58.patch.zst' | shasum -a 256 -c
+          echo 'c9d80e568b3b967b1e61fec72d3addaa9096e1fad18d2d30083bd74027a88889  NativeNP1160/core-stage59b.patch.zst' | shasum -a 256 -c
           mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage36a.a
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage58.patch.zst -o NativeNP1160/libNP1160Core.a
-          echo 'eed1beb1c9ea2e2f44a12b932d1d54c5d6719e5b9a3b9c54f39af13f065f0b80  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage59b.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '28f288654020a1ff55b970626960072fa500424885c22bfb2283d61f906aa71b  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |
           set -euo pipefail
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=60 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=61 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
 
       - name: Package actual built iOS and iPadOS application
         run: |
@@ -54,10 +54,10 @@ jobs:
           python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); rows=[r for c in p for r in c["rows"]]; ids=[r["id"] for r in rows]; assert 40 not in ids and 41 not in ids and 0 in ids; assert next(r for r in rows if r["id"]==0)["count"]==6; assert next(r for r in rows if r["id"]==23)["count"]==3; assert next(r for r in rows if r["id"]==185)["count"]==2; assert next(r for r in rows if r["id"]==7)["count"]==2; assert next(r for r in rows if r["id"]==84)["count"]==4; assert "fsr" not in json.dumps(rows,ensure_ascii=False).lower(); print("MOBILE_SCHEMA_NATIVE_PASS",len(rows))' "$SCHEMA"
           cp "$APP/$EXE" "$RUNNER_TEMP/np1160-executable-original"
           mkdir -p "$GITHUB_WORKSPACE/native-symbols"
-          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage58-symbols.txt"
-          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage58-uuid.txt"
-          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage58-symbols.txt"
-          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage58-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
+          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage59B-symbols.txt"
+          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage59B-uuid.txt"
+          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage59B-symbols.txt"
+          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage59B-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
           if xcrun strip -S -x "$APP/$EXE" && python3 Tools/verify_np1160_strip.py "$RUNNER_TEMP/np1160-executable-original" "$APP/$EXE"; then
             xcrun nm -gU "$APP/$EXE" > "$RUNNER_TEMP/np1160-exports.txt"
             grep -E " _np_campaign_create$| _np_core_tick$| _np_asset_open$" "$RUNNER_TEMP/np1160-exports.txt"
@@ -72,21 +72,21 @@ jobs:
           plutil -extract UIDeviceFamily json -o - "$APP/Info.plist" | python3 -c 'import json,sys; assert sorted(json.load(sys.stdin)) == [1,2], "missing iPhone/iPad support"'
           mkdir -p "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output"
           ditto "$APP" "$RUNNER_TEMP/np1160-package/Payload/ASTEROIDY iOS.app"
-          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE58_TEXTURE_AUDIO_NATIVE_LEAN_UNSIGNED.ipa"
+          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE59B_GLB_AUDIO_NATIVE_LEAN_UNSIGNED.ipa"
           cd "$GITHUB_WORKSPACE/ipa-output"
-          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE58_TEXTURE_AUDIO_NATIVE_LEAN_UNSIGNED.ipa
-          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE58_TEXTURE_AUDIO_NATIVE_LEAN_UNSIGNED.ipa | tee SHA256.txt
+          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE59B_GLB_AUDIO_NATIVE_LEAN_UNSIGNED.ipa
+          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE59B_GLB_AUDIO_NATIVE_LEAN_UNSIGNED.ipa | tee SHA256.txt
           printf 'NP1160 native campaign; iPhone/iPad arm64; unsigned optimized test build (-O), not production or performance-certified.\n' > README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NEBULANCE-PRIME-NP1160-iOS-stage58-texture-audio-native-lean-unsigned
+          name: NEBULANCE-PRIME-NP1160-iOS-stage59b-texture-audio-native-lean-unsigned
           path: ipa-output/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: NP1160-stage58-native-symbols
+          name: NP1160-stage59b-native-symbols
           path: native-symbols/
           if-no-files-found: error
           retention-days: 7

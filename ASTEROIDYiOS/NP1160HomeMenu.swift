@@ -64,7 +64,7 @@ struct NP1160HomeMenu:View{
                             c.fill(path,with:.color(Color(red:225/255,green:222/255,blue:215/255).opacity(104/255)))
                             c.stroke(path,with:.color(Color(red:244/255,green:240/255,blue:232/255).opacity(191/255)),lineWidth:1)
                         }
-                        for i in 0..<11{
+                        for i in 0..<8{
                             let b=24+i*6;guard r[b+1]>0 else{continue}
                             let x=CGFloat(r[b+2]),y=CGFloat(r[b+3]),w=CGFloat(r[b+4]),h=CGFloat(r[b+5])
                             line(x,y+h,x+w,y+h,rule)
@@ -76,7 +76,7 @@ struct NP1160HomeMenu:View{
                         text(captions[16],40,684,0,muted);text(captions[17],1240,684,0,muted,.topTrailing)
                     }.frame(width:1280,height:720)
                     NP1160HomeCraftPreview(ship:Int(r[4]),failed:failed).frame(width:770,height:400).position(x:855,y:355).allowsHitTesting(false)
-                    ForEach(0..<11,id:\.self){i in
+                    ForEach(0..<8,id:\.self){i in
                         let b=24+i*6
                         if r[b+1]>0{
                             Button(action:{step(action:4,x:r[b+2]+r[b+4]/2,y:r[b+3]+r[b+5]/2)}){

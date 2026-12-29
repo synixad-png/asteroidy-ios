@@ -1,7 +1,7 @@
 import Foundation
 import NP1160Core
 final class NP1160NativeStartupSequence{
-    enum Failure:Error{case source(Int32),malformed}
+    enum Failure:Error{case source(Int32),malformed,detail(String)}
     private let handle:UnsafeMutableRawPointer
     private var values=[Double](repeating:0,count:88)
     struct Frame{
@@ -31,13 +31,19 @@ final class NP1160NativeStartupSequence{
     func frame(dt:Double,effects:Int32,music:Int32,audio:Bool,visual:Bool,film:Bool,actions:Int32=0,x:Double=0,y:Double=0,scroll:Double=0,width:Int,height:Int)throws->Frame{
         guard width>0,height>0,width<=16384,height<=16384 else{throw Failure.malformed}
         let n=values.withUnsafeMutableBufferPointer{np_startup_sequence_frame(handle,dt,effects,music,audio ? 1:0,visual ? 1:0,film ? 1:0,actions,x,y,scroll,Int32(width),Int32(height),$0.baseAddress,88)}
-        guard n==88,values.allSatisfy({$0.isFinite}),(0...6).contains(values[44]),values[48]>=0,values[48]<=1000 else{throw Failure.source(n)}
+        guard n==88,values.allSatisfy({$0.isFinite}),(0...6).contains(values[44]),values[48]>=0,values[48]<=1000 else{
+            let info=(try? withData(-1){String(decoding:$0,as:UTF8.self)}) ?? "Unavailable"
+            throw Failure.detail("Startup sequence frame \(n), size \(width)x\(height), effects \(effects), music work \(music), stage \(values[44]): \(info)")
+        }
         return Frame(rows:values)
     }
     func handoff(dt:Double,seconds:Double,aspect:Double)throws->NP1160NativeStartupFlight.Frame{
         var row=[Double](repeating:0,count:44)
         let n=row.withUnsafeMutableBufferPointer{np_startup_sequence_handoff(handle,dt,seconds,aspect,$0.baseAddress,44)}
-        guard n==44,row.allSatisfy({$0.isFinite})else{throw Failure.source(n)}
+        guard n==44,row.allSatisfy({$0.isFinite})else{
+            let info=(try? withData(-1){String(decoding:$0,as:UTF8.self)}) ?? "Unavailable"
+            throw Failure.detail("Startup handoff \(n), seconds \(seconds), aspect \(aspect): \(info)")
+        }
         return NP1160NativeStartupFlight.Frame(rows:row)
     }
     func withData<R>(_ attr:Int32,_ body:(UnsafeRawBufferPointer)throws->R)throws->R?{

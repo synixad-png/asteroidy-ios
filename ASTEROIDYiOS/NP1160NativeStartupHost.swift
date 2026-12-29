@@ -4,6 +4,7 @@ import UIKit
 import MetalKit
 import QuartzCore
 import GameController
+import OSLog
 /// Source startup (SPACE LAB + Solar Flare) attached to the existing native
 /// iOS renderer infrastructure, not an old v568 splash. The campaign host
 /// transfers the same audio engine and does not recreate music after the intro.
@@ -27,6 +28,7 @@ struct NP1160NativeStartupHost:UIViewRepresentable{
         private let lock=NSLock()
         private var material=NP1160StaticGLBMetal.SourceMaterialSettings()
         private var queue:MTLCommandQueue?,startup:NP1160StartupMetal?,film:NP1160FilmStartupOwner?,prepareError:String?
+        private var lastLoggedWork:Int32 = -1
         private var preparing=false,stopped=false,filmAudioReady=false,filmStarted=false,filmDone=false,finished=false
         private var clock:Double?,frame:NP1160NativeStartupSequence.Frame?,actions:Int32=0
         private var x=0.0,y=0.0,scroll=0.0,oldAccept=false,oldEscort=false
@@ -77,6 +79,11 @@ struct NP1160NativeStartupHost:UIViewRepresentable{
             do{
                 let state=try audio.core.state()
                 if state.failed{throw NP1160NativeAudioSession.Failure.detail(audio.core.failureDescription())}
+                #if targetEnvironment(simulator)
+                let bucket=state.work/250
+                if bucket != lastLoggedWork{lastLoggedWork=bucket;Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_AUDIO_WORK \(state.work,privacy:.public), effects=\(state.effects,privacy:.public)")}
+                if state.ready && !preparing{Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_AUDIO_READY")}
+                #endif
                 if state.ready && !preparing{prepare(view)}
                 let now=CACurrentMediaTime(),dt=clock.map{max(0,min(0.15,now-$0))} ?? 0;clock=now
                 if let pad=GCController.current?.extendedGamepad{

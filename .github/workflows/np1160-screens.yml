@@ -1,4 +1,4 @@
-name: NP1160 actual iOS simulator screenshots (API compatibility)
+name: NP1160 Stage59B actual iOS and iPadOS game launch tests
 on:
   push:
     branches: [np1160-ios-test]
@@ -6,7 +6,7 @@ on:
 jobs:
   simulator-screens:
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Configure actual x86_64 iOS simulator project
@@ -20,10 +20,10 @@ jobs:
           mkdir -p NativeNP1160
           cat NativeNP1160/core-stage36a/part-* | gzip -dc > NativeNP1160/core-stage36a.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/core-stage36a.a' | shasum -a 256 -c
-          echo 'fd69082d654247c7a78649c88c165f0b8907d5b15969f164142b1f82795221be  NativeNP1160/sim57.patch.zst' | shasum -a 256 -c
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim57.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '8de4daf7eb1e779c0c1f68140a503884ef57b38983dfb6c1c5bca8c634ff6ecf  NativeNP1160/sim59b.patch.zst' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim59b.patch.zst -o NativeNP1160/libNP1160Core.a
           gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
-          echo 'f12c05c6e7d148c6c42baf8481a10f6785b59590b4ac80e73744f0cf63a30d13  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo '8167df8195ba534ef5e83ae8c118f9cdb0aeb8a8d3dcbdfc00f73b9f2ca12026  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
           mkdir -p sim-screens
           xcrun simctl list runtimes -j | tee sim-screens/runtimes.json
@@ -35,37 +35,61 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
-      - name: Run actual game menu and several native planet scenes
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=61 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+
+      - name: Boot and exercise actual game on simulators
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/sim-screens"
           APP="$RUNNER_TEMP/np1160-sim/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
           test -d "$APP"
-          xcrun simctl list devices available -j | tee sim-screens/devices.json
-          UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          trap 'xcrun simctl spawn "$UDID" log show --last 10m --predicate "process == \"ASTEROIDY iOS\"" > sim-screens/game.log || true' EXIT
-          SIMCTL_CHILD_NP1160_SCREENSHOT_MENU=1 xcrun simctl launch "$UDID" "$BID"
-          sleep 12
-          xcrun simctl io "$UDID" screenshot sim-screens/00-menu.png
-          for M in 1 5 9 17; do
+          FAILED=0
+          for KIND in iPhone iPad; do
+            UDID=$(KIND="$KIND" python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available simulator"; a.sort(key=lambda x:("Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > "sim-screens/$KIND-live.log" 2>&1 &
+            LOGPID=$!
+            sleep 3
+            if [ "$KIND" = iPhone ]; then MISSIONS="1 5 9 13 17 21"; else MISSIONS="1 5"; fi
+            for M in $MISSIONS; do
+              xcrun simctl terminate "$UDID" "$BID" || true
+              START=$(wc -l < "sim-screens/$KIND-live.log")
+              SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID"
+              OK=0
+              for I in $(seq 1 36); do
+                sleep 3
+                tail -n +$((START+1)) "sim-screens/$KIND-live.log" > "sim-screens/$KIND-mission-$M.log"
+                if grep -q 'NP1160_RENDER_PRESENTED mission=' "sim-screens/$KIND-mission-$M.log"; then OK=1; break; fi
+                if grep -q 'integration.*NP1160 build' "sim-screens/$KIND-mission-$M.log"; then break; fi
+              done
+              echo "$KIND mission $M presented=$OK" | tee -a sim-screens/results.txt
+              if [ "$OK" -ne 1 ]; then FAILED=1; fi
+            done
             xcrun simctl terminate "$UDID" "$BID" || true
-            SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID"
-            sleep 25
-            xcrun simctl io "$UDID" screenshot "sim-screens/mission-${M}-a.png"
-            sleep 4
-            xcrun simctl io "$UDID" screenshot "sim-screens/mission-${M}-b.png"
+            if [ "$KIND" = iPhone ]; then
+              START=$(wc -l < "sim-screens/$KIND-live.log")
+              xcrun simctl launch "$UDID" "$BID"
+              AUDIO=0
+              for I in $(seq 1 180); do
+                sleep 5
+                tail -n +$((START+1)) "sim-screens/$KIND-live.log" > sim-screens/music-startup.log
+                if grep -q 'NP1160_AUDIO_READY' sim-screens/music-startup.log; then AUDIO=1; break; fi
+                if grep -q 'integration.*NP1160 build' sim-screens/music-startup.log; then break; fi
+              done
+              echo "IPHONE_COLD_AUDIO_READY=$AUDIO" | tee -a sim-screens/results.txt
+              if [ "$AUDIO" -ne 1 ]; then FAILED=1; fi
+            fi
+            kill "$LOGPID" 2>/dev/null || true
+            xcrun simctl terminate "$UDID" "$BID" || true
+            xcrun simctl shutdown "$UDID" || true
           done
-          xcrun simctl spawn "$UDID" log show --last 10m --predicate 'process == "ASTEROIDY iOS"' > sim-screens/game.log || true
-          printf 'Actual iOS Simulator screenshots, x86_64 runner; not a physical Apple GPU or signed-device test. Diagnostic missions use the actual native campaign renderer. Verify images before sharing.\n' > sim-screens/README.txt
+          exit "$FAILED"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage57-simulator-compatibility-screens
+          name: NP1160-stage59b-simulator-runtime-diagnostics
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

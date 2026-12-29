@@ -1,5 +1,7 @@
 #if NP1160_NATIVE_CORE
 import SwiftUI
+import UIKit
+import OSLog
 import GameController
 import NP1160Core
 
@@ -7,7 +9,7 @@ import NP1160Core
 /// Native campaign, source settings, saved progress and audio are instantiated
 /// once and never replaced when SwiftUI menus or a mission scene change.
 final class NP1160CampaignOwner:ObservableObject{
-    enum Page{case startup,home,newGame,atlas,hangar,store,settings,ranking,campaign}
+    enum Page{case startup,home,newGame,atlas,store,settings,ranking,campaign}
     @Published var page:Page = .startup
     @Published private(set) var route:NP1160CampaignRoute?
     @Published private(set) var black:Float=0
@@ -38,6 +40,7 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var physicalPad=false
     private var meter=NP1160PresentationMeter()
     private var showCounter=true
+    private var lastVerifiedKey:NP1160CampaignRoute.Key?
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
     private var oldKeyboard:Int32=0
@@ -67,7 +70,14 @@ final class NP1160CampaignOwner:ObservableObject{
             #endif
         }catch{fail(String(describing:error))}
     }
-    func fail(_ message:String){error=message;release();driver?.resetClock()}
+    func fail(_ message:String){
+        guard error==nil else{return}
+        let build=Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        let r=route.map{"mission \($0.level), route \($0.key.kind)"} ?? "no active mission"
+        let report="NP1160 build \(build), \(UIDevice.current.model), iOS \(UIDevice.current.systemVersion), page \(page), \(r)\n\(message)"
+        Logger(subsystem:"com.synixad.nebulance",category:"integration").error("\(report,privacy:.public)")
+        error=report;release();driver?.resetClock()
+    }
     func startDone(){page = .home;driver?.resetClock()}
     private func local(_ en:String,_ pl:String,_ de:String,_ ru:String)->String{
         let lang=(try? core?.language()) ?? 0;return [en,pl,de,ru][Int(max(0,min(3,lang)))]
@@ -78,7 +88,6 @@ final class NP1160CampaignOwner:ObservableObject{
             switch id{
             case 0:page = .newGame
             case 7:if try c.command(.continueSaved){enterCampaign()}else{notice=local("No valid save","Brak prawidłowego zapisu","Kein gültiger Spielstand","Нет сохранения")}
-            case 8:page = .hangar
             case 9:page = .store
             case 1:settingsBack = .home;page = .settings
             case 13:atlasFromRanking=false;page = .atlas
@@ -89,7 +98,7 @@ final class NP1160CampaignOwner:ObservableObject{
             driver?.resetClock()
         }catch{fail(String(describing:error))}
     }
-    func enterCampaign(){page = .campaign;readyKey=nil;loaded=false;release();driver?.resetClock()}
+    func enterCampaign(){page = .campaign;readyKey=nil;lastVerifiedKey=nil;loaded=false;release();driver?.resetClock()}
     func home(){page = .home;exitRequested=false;release();readyKey=nil;loaded=false;driver?.resetClock()}
     func settings(){settingsBack = .campaign;page = .settings;release();driver?.resetClock()}
     func settingsDone(){page=settingsBack;driver?.resetClock()}
@@ -118,7 +127,12 @@ final class NP1160CampaignOwner:ObservableObject{
         }catch{fail(String(describing:error))}
     }
     func rendererReady(_ key:NP1160CampaignRoute.Key){guard route?.key==key else{return};readyKey=key;loaded=true;driver?.resetClock()}
-    func rendererPresented(){presented=true}
+    func rendererPresented(){
+        #if targetEnvironment(simulator)
+        if lastVerifiedKey != route?.key{lastVerifiedKey=route?.key;Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_RENDER_PRESENTED mission=\(self.route?.level ?? -1,privacy:.public) route=\(String(describing:self.route?.key.kind),privacy:.public)")}
+        #endif
+        presented=true
+    }
     func rendererDisplayed(_ t:Double){guard page == .campaign,showCounter,!photoActive else{return};if let sample=meter.record(t){displayReading=sample}}
     private func refreshDisplay()throws{
         guard let c=core else{return};let next=try c.settings(.raw,id:6)==1,retro=try c.settings(.raw,id:5)==1
@@ -260,7 +274,6 @@ struct NP1160CampaignHost:View{
                 case .home:NP1160HomeMenu(core:core,audio:audio,choose:owner.choose,failed:owner.fail)
                 case .newGame:NP1160NewGameMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
                 case .atlas:NP1160AtlasMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,scores:owner.ranking,failed:owner.fail,resumeFromScores:owner.atlasFromRanking)
-                case .hangar:NP1160EquipmentMenu(core:core,audio:audio,page:0,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
                 case .store:NP1160EquipmentMenu(core:core,audio:audio,page:1,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
                 case .settings:NP1160SettingsMenu(core:core,audio:audio,completed:owner.settingsDone,failed:owner.fail)
                 case .ranking:NP1160RankingMenu(core:core,audio:audio,back:owner.rankingDone,failed:owner.fail)
@@ -317,7 +330,15 @@ struct NP1160CampaignHost:View{
                     }
                 }
             }else{ProgressView().tint(.white)}
-            if let error=owner.error{VStack{Text("NP1160 integration error").bold();Text(error).font(.caption)}.padding().foregroundStyle(.white).background(.black)}
+            if let error=owner.error{
+                VStack(spacing:16){
+                    Text("NP1160 integration error").bold()
+                    ScrollView{Text(error).font(.caption).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)}
+                        .frame(maxHeight:200)
+                    Button("Copy diagnostic log"){UIPasteboard.general.string=error}
+                    ShareLink(item:error){Text("Share diagnostic log")}
+                }.padding(24).frame(maxWidth:720).foregroundStyle(.white).background(.black)
+            }
         }.ignoresSafeArea().onAppear{owner.begin()}
          .onReceive(tick){_ in owner.pulse(ProcessInfo.processInfo.systemUptime)}
          .onChange(of:lifecycle){value in owner.background(value == .active)}
