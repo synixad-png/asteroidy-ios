@@ -11,6 +11,21 @@ struct NP1160FrameMatrices {
     init(view:simd_float4x4,projection:simd_float4x4,pilot:simd_float4x4){
         self.view=view;self.projection=projection;self.pilot=pilot
     }
+    /// The second pilot is a native snapshot, never a second Swift simulation.
+    func forSecondPilot(_ frame:NPRenderFrame)->NP1160FrameMatrices{
+        let pose=simd_float4x4(columns:(
+            SIMD4(frame.pilot_two0,frame.pilot_two1,frame.pilot_two2,frame.pilot_two3),
+            SIMD4(frame.pilot_two4,frame.pilot_two5,frame.pilot_two6,frame.pilot_two7),
+            SIMD4(frame.pilot_two8,frame.pilot_two9,frame.pilot_two10,frame.pilot_two11),
+            SIMD4(frame.pilot_two12,frame.pilot_two13,frame.pilot_two14,frame.pilot_two15)))
+        return .init(view:view,projection:projection,pilot:pose)
+    }
+    static func secondPilotFrame(_ frame:NPRenderFrame)->NPRenderFrame{
+        var f=frame
+        f.pilot_visible=frame.pilot_two_visible
+        f.pilot_flame_power=frame.pilot_two_flame_power
+        return f
+    }
     static func projection(lens:SIMD2<Float>,near:Float,far:Float)->simd_float4x4{
         simd_float4x4(columns:(SIMD4(lens.x,0,0,0),SIMD4(0,lens.y,0,0),
             SIMD4(0,0,far/(near-far),-1),SIMD4(0,0,near*far/(near-far),0)))

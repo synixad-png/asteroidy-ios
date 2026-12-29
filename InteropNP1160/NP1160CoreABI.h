@@ -26,6 +26,8 @@ typedef struct {
     float pilot0,pilot1,pilot2,pilot3,pilot4,pilot5,pilot6,pilot7,pilot8,pilot9,pilot10,pilot11,pilot12,pilot13,pilot14,pilot15;
     int32_t pilot_visible;float pilot_flame_power;
     int32_t planet_surface,planet_asset_level;float world_scale,shell_radius;
+    float pilot_two0,pilot_two1,pilot_two2,pilot_two3,pilot_two4,pilot_two5,pilot_two6,pilot_two7,pilot_two8,pilot_two9,pilot_two10,pilot_two11,pilot_two12,pilot_two13,pilot_two14,pilot_two15;
+    int32_t pilot_two_visible,pilot_two_shadow;float pilot_two_flame_power;
 } NPRenderFrame;
 typedef struct {
     int32_t kind,source_kind,flags,shape_seed,armor_tier,health,max_health,original_health,owner,value,damage,pierce,burst;

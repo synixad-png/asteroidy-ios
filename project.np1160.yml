@@ -44,7 +44,8 @@ targets:
     - package: GLTFKit2
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.synixad.asteroidyios
+        PRODUCT_BUNDLE_IDENTIFIER: com.synixad.asteroidyios.np1160test
+        INFOPLIST_KEY_CFBundleDisplayName: NEBULANCE TEST
         PRODUCT_NAME: ASTEROIDY iOS
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) NP1160_NATIVE_CORE
         MTL_PREPROCESSOR_DEFINITIONS: $(inherited) NP1160_NATIVE_CORE=1
@@ -86,7 +87,7 @@ targets:
     - target: ASTEROIDYiOS
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.synixad.asteroidyios.w3uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.synixad.asteroidyios.np1160test.w3uitests
         GENERATE_INFOPLIST_FILE: true
 schemes:
   ASTEROIDYiOS:

@@ -75,7 +75,7 @@ final class NP1160CombatPass {
     private var orbitShapeRanges:[Int:Range<Int>]=[:]
     private var triangleShapeRanges:[Int:Range<Int>]=[:]
     private var casterRanges:[NP1160ActorBatchPlan.Key:Range<Int>]=[:]
-    private var pilotIndex,pilotShadowIndex,planetIndex:Int?
+    private var pilotIndex,pilotShadowIndex,pilotTwoShadowIndex,planetIndex:Int?
     private var robotBatch=NP1160RobotBatch(),robotInstances=[Int]()
     private var relayInstances:[(index:Int,clip:Int32,seconds:Float,fill:Float)]=[]
     private var relayJets:[NP1160EnemyExhaustMetal.RelayJet]=[]
@@ -267,7 +267,7 @@ final class NP1160CombatPass {
         }
         // PC ShadowCasters720's exact radial visibility threshold; only
         // actual rocks, ordinary fighters and visible pilot cast shadows.
-        casterRanges.removeAll(keepingCapacity:true);pilotIndex=nil;pilotShadowIndex=nil;planetIndex=nil
+        casterRanges.removeAll(keepingCapacity:true);pilotIndex=nil;pilotShadowIndex=nil;pilotTwoShadowIndex=nil;planetIndex=nil
         if let m=planet?.modelMatrix(radius:frame.shell_radius-15){
             planetIndex=instances.count;instances.append(m)
         }
@@ -287,7 +287,12 @@ final class NP1160CombatPass {
         // Original ShadowGameCraft720 always stamps the gameplay pose.
         // Cinematic hull positions only affect visible/reflective rendering.
         if let rawPilot{pilotShadowIndex=instances.count;instances.append(rawPilot)}
-        else{pilotShadowIndex=pilotIndex}
+        else if let pilotIndex{pilotShadowIndex=pilotIndex}
+        else{pilotShadowIndex=instances.count;instances.append(matrices.pilot)}
+        if frame.pilot_two_shadow != 0{
+            pilotTwoShadowIndex=instances.count
+            instances.append(matrices.forSecondPilot(frame).pilot)
+        }
         try prepareOrbits(frame)
         try prepareTraffic(frame,models:models)
         relayInstances.removeAll(keepingCapacity:true);relayJets.removeAll(keepingCapacity:true)
@@ -315,7 +320,7 @@ final class NP1160CombatPass {
         burrowIndex=nil
         if !burrow.pose.isEmpty{burrowIndex=instances.count;instances.append(matrix_identity_float4x4)}
         try planar?.prepare(frame:frame,matrices:matrices,width:width,height:height,actors:actors,batch:batch,
-                            orbitKeys:orbitKeys,orbitRanges:orbitRanges,instances:&instances)
+                            enemyScale:Float(try driver.core.settings(.raw,id:142))*0.01,orbitKeys:orbitKeys,orbitRanges:orbitRanges,instances:&instances)
         let buffer=arena.upload(instances,as:.rockInstances)
         if !instances.isEmpty && buffer==nil{throw Failure.metal}
         return buffer
@@ -364,6 +369,7 @@ final class NP1160CombatPass {
                 if !presentationOnly{try driver.advance(at:at,primary:input())}
                 try driver.present{snapshot,actors in
                     var frame=snapshot
+                    let enemyVisualScale=Float(try driver.core.settings(.raw,id:142))*0.01
                     guard frame.level==mission else{throw Failure.unsupportedMission(frame.level)}
                     let policy=try driver.core.transitionPolicy()
                     if policy.finale{
@@ -486,7 +492,11 @@ final class NP1160CombatPass {
                                     vp:depthPass.1,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant))
                             }
                         }
-                        if let index=pilotShadowIndex {
+                        if let index=pilotShadowIndex{
+                            pilot.encodeDepth(depthPass.0,pipeline:solarDepth.hullPipeline,
+                                vp:depthPass.1,instance:buffer,offset:index*MemoryLayout<simd_float4x4>.stride)
+                        }
+                        if let index=pilotTwoShadowIndex{
                             pilot.encodeDepth(depthPass.0,pipeline:solarDepth.hullPipeline,
                                 vp:depthPass.1,instance:buffer,offset:index*MemoryLayout<simd_float4x4>.stride)
                         }
@@ -520,7 +530,7 @@ final class NP1160CombatPass {
                                 guard let range=ranges[key] else{continue}
                                 for (j,id) in (batch.indices[key] ?? []).enumerated(){
                                     let a=actors[id],p=SIMD3(a.m12,a.m13,a.m14)
-                                    if !pane.visible(p,radius:25*frame.world_scale*0.77){continue}
+                                    if !pane.visible(p,radius:25*frame.world_scale*enemyVisualScale){continue}
                                     enemy.encode(e,matrices:pane.matrices,instances:buffer,offset:(range.lowerBound+j)*64,instanceCount:1,
                                         reflected:(reflectedHull,planar.reflectedDepth),relayProgress:1+max(0,a.age)/0.72)
                                 }
@@ -571,6 +581,14 @@ final class NP1160CombatPass {
                                 let p=matrices.pilot.columns.3
                                 if pane.visible(SIMD3(p.x,p.y,p.z),radius:25*frame.world_scale){
                                     pilot.encodeReflectedHull(e,frame:frame,matrices:pane.matrices,hullDepth:planar.reflectedDepth,fxDepth:planar.reflectedFXDepth,hullOnly:approach,shadow:shadow,searchlights:searchlights)
+                                }
+                            }
+                            if frame.pilot_two_visible != 0{
+                                let m=pane.matrices.forSecondPilot(frame),p=m.pilot.columns.3,x=m.pilot.columns.0
+                                let bound=simd_length(SIMD3(x.x,x.y,x.z))*(2/0.65)
+                                if pane.visible(SIMD3(p.x,p.y,p.z),radius:bound){
+                                    pilot.encodeReflectedHull(e,frame:NP1160FrameMatrices.secondPilotFrame(frame),
+                                        matrices:m,hullDepth:planar.reflectedDepth,fxDepth:planar.reflectedFXDepth,shadow:shadow,searchlights:searchlights)
                                 }
                             }
                             special.encode(e,frame:frame,matrices:pane.matrices,shadowMap:shadow.map,shadowMatrix:shadow.viewProjection,pane:pane,reflectedDepth:planar.reflectedDepth)
@@ -712,6 +730,10 @@ final class NP1160CombatPass {
                     finalBoss?.encode(encoder,matrices:matrices)
                     vortex?.encode(encoder,matrices:matrices,width:width,height:height)
                     pilot.draw(encoder:encoder,frame:frame,matrices:matrices,hullOnly:approach,shadow:shadow,searchlights:searchlights)
+                    if frame.pilot_two_visible != 0{
+                        pilot.draw(encoder:encoder,frame:NP1160FrameMatrices.secondPilotFrame(frame),
+                            matrices:matrices.forSecondPilot(frame),shadow:shadow,searchlights:searchlights)
+                    }
                     special.encode(encoder,frame:frame,matrices:matrices,shadowMap:shadow.map,shadowMatrix:shadow.viewProjection)
                     special.encode(encoder,frame:frame,matrices:matrices,shadowMap:shadow.map,shadowMatrix:shadow.viewProjection,crabOnly:true)
                     let nozzles=exhaust.encode(encoder,matrices:matrices)

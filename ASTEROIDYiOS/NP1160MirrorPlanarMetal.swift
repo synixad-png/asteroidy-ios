@@ -84,7 +84,7 @@ final class NP1160MirrorPlanarMetal {
                               SIMD4(m[8],m[9],m[10],m[11]),SIMD4(m[12],m[13],m[14],m[15])))
     }
     func prepare(frame:NPRenderFrame,matrices:NP1160FrameMatrices,width:Int,height:Int,
-                 actors:UnsafeBufferPointer<NPRenderActor>,batch:NP1160ActorBatchPlan,
+                 actors:UnsafeBufferPointer<NPRenderActor>,batch:NP1160ActorBatchPlan,enemyScale:Float=0.77,
                  orbitKeys:[NP1160ActorBatchPlan.Key],orbitRanges:[NP1160ActorBatchPlan.Key:Range<Int>],
                  instances:inout [simd_float4x4])throws{
         plans.removeAll(keepingCapacity:true)
@@ -121,7 +121,7 @@ final class NP1160MirrorPlanarMetal {
                     let a=actors[index],center=SIMD3(a.m12,a.m13,a.m14)
                     let radius:Float
                     if key.family.isRock{radius=a.radius*frame.world_scale*0.78*1.6}
-                    else if key.family.isEnemy{let extent:Float=(a.flags&1 != 0) ? 25:19;radius=extent*frame.world_scale*0.77}
+                    else if key.family.isEnemy{let extent:Float=(a.flags&1 != 0) ? 25:19;radius=extent*frame.world_scale*enemyScale}
                     else if key.family == .convoy{radius=a.radius*frame.world_scale}
                     else{radius=0}
                     // Pickups can have larger authored bounds; keep them
