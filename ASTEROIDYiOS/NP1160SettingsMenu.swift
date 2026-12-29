@@ -21,7 +21,8 @@ struct NP1160SettingsMenu:View{
     @State private var counts=[Int:Int]()
     @State private var rawPercent=[Int:Int]()
     @State private var rawPreview=[Int:Int]()
-    @State private var previewEpoch=Date(),explosionEpoch=Date()
+    @State private var previewEpoch=Date()
+    @State private var explosionEpoch=Date()
     @State private var lang=0
     @State private var category=0
     @State private var rowFocus = -1
@@ -40,6 +41,9 @@ struct NP1160SettingsMenu:View{
     @State private var lastR=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
+    init(core:NP1160NativeSession,audio:NP1160NativeAudioEngine,completed:@escaping ()->Void,failed:@escaping (String)->Void){
+        self.core=core;self.audio=audio;self.completed=completed;self.failed=failed
+    }
     private func local(_ x:[String])->String {x.indices.contains(lang) ? x[lang]:(x.first ?? "")}
     private func t(_ en:String,_ pl:String,_ de:String,_ ru:String)->String{local([en,pl,de,ru])}
     private var rows:[NP1160SettingsRow]{categories.indices.contains(category) ? categories[category].rows:[]}
