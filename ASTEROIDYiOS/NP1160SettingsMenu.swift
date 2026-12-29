@@ -150,7 +150,7 @@ struct NP1160SettingsMenu:View{
             previewEpoch=Date();explosionEpoch=previewEpoch
             try refresh()
             #if targetEnvironment(simulator)
-            if ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1"{musicOpen=true}
+            if (ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1" || ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1"){musicOpen=true}
             #endif
         }catch{failed(String(describing:error))}
     }

@@ -20,6 +20,10 @@ struct NP1160MusicLibraryMenu: View {
     @State private var revision:Int32 = -1
     #if targetEnvironment(simulator)
     @State private var nightTraceLogged=false
+    @State private var allMusicIndex=0
+    @State private var allMusicWaiting=false
+    @State private var allMusicStarted=false
+    @State private var allMusicLogTime=0.0
     #endif
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
@@ -58,6 +62,8 @@ struct NP1160MusicLibraryMenu: View {
                 #if targetEnvironment(simulator)
                 if ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1"{
                     let b=rect(18+6*17);step(action:4,x:Float(b.midX),y:Float(b.midY))
+                }else if ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1"{
+                    Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_ALL_MUSIC_MENU_APPEARED")
                 }
                 #endif
             }catch{failed(String(describing:error))}
@@ -98,6 +104,36 @@ struct NP1160MusicLibraryMenu: View {
                     labels[47].contains("NIGHT TRACE") && labels[47].contains("·") && !labels[47].hasSuffix("0:00"){
                     nightTraceLogged=true
                     Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_NIGHT_TRACE_PREVIEW_READY \(labels[47],privacy:.public)")
+                }
+            }
+            if ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1" && allMusicIndex<19 && !allMusicWaiting {
+                let state=try audio.core.state()
+                if state.failed{throw NP1160NativeAudioSession.Failure.detail(audio.core.failureDescription())}
+                let now=ProcessInfo.processInfo.systemUptime
+                if now-allMusicLogTime>=10 {
+                    allMusicLogTime=now
+                    Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_ALL_MUSIC_STATE index=\(allMusicIndex,privacy:.public) ready=\(state.ready,privacy:.public) work=\(state.work,privacy:.public) playing=\(state.playing,privacy:.public) queued=\(state.queued,privacy:.public) selected=\(Int(r[3]),privacy:.public) preview=\(Int(r[5]),privacy:.public) text=\(labels[47],privacy:.public)")
+                }
+                if !allMusicStarted && state.ready {
+                    allMusicStarted=true;allMusicWaiting=true
+                    DispatchQueue.main.async {guard !finished else{return};let b=rect(18);allMusicWaiting=false;step(action:4,x:Float(b.midX),y:Float(b.midY))}
+                }
+                if allMusicStarted && Int(r[3])==allMusicIndex && r[4]>0 && state.playing &&
+                    ["ODSŁUCH","Preview","Vorhören","Прослушивание"].contains(labels[19+allMusicIndex]) &&
+                    labels[47].contains("·") && !labels[47].hasSuffix("0:00") {
+                    Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_TRACK_READY index=\(allMusicIndex,privacy:.public) \(labels[47],privacy:.public)")
+                    allMusicIndex+=1
+                    if allMusicIndex==19 {
+                        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_ALL_MUSIC_NATIVE_PREVIEW_READY count=19")
+                    }else{
+                        allMusicWaiting=true
+                        DispatchQueue.main.async {
+                            guard !finished else{return}
+                            let b=rect(18+6*allMusicIndex)
+                            allMusicWaiting=false
+                            step(action:4,x:Float(b.midX),y:Float(b.midY))
+                        }
+                    }
                 }
             }
             #endif

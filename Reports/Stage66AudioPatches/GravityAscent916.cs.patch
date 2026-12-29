@@ -1,0 +1,47 @@
+--- base/GravityAscent916.cs
++++ mobile/GravityAscent916.cs
+@@ -377,6 +377,6 @@
+   // as the original SciPy Butterworth design. No native DSP DLL is necessary.
+-  var y=new float[count];double z1=0,z2=0,w1=0,w2=0;
++  var y=new float[count];FilterInto(x,sos,count,y);return y;}
++ static void FilterInto(float[] x,double[] sos,int count,float[] y){double z1=0,z2=0,w1=0,w2=0;
+   for(int i=0;i<count;i++){double v=x[i],q=sos[0]*v+z1;z1=sos[1]*v-sos[4]*q+z2;z2=sos[2]*v-sos[5]*q;
+    double p=sos[6]*q+w1;w1=sos[7]*q-sos[10]*p+w2;w2=sos[8]*q-sos[11]*p;y[i]=(float)p;}
+-  return y;
+  }
+@@ -395,5 +395,5 @@
+  static float[][] Echo(float[] mono,double[][] filters,double interval,double initial,double feedback,double cross,bool cello,Action<string> progress){
+-  int n=mono.Length;var result=Bus(n);for(int k=1;k<=filters.Length;k++){
++  int n=mono.Length;var result=Bus(n);var z=new float[n];for(int k=1;k<=filters.Length;k++){
+    if(progress!=null&&k%3==1)progress(cello?"Gravity Ascent — echo wiolonczeli":"Gravity Ascent — echo pianina");
+-   int d=cello?(int)(interval*k*Rate):(int)Math.Round(interval*k*Rate);var z=Filter(mono,filters[k-1],n-d);double gain=initial*Math.Pow(feedback,k-1);int ch=k%2;
++   int d=cello?(int)(interval*k*Rate):(int)Math.Round(interval*k*Rate);FilterInto(mono,filters[k-1],n-d,z);double gain=initial*Math.Pow(feedback,k-1);int ch=k%2;
+    for(int i=d;i<n;i++){float v=z[i-d];result[ch][i]+=(float)(v*gain);result[1-ch][i]+=(float)(v*gain*cross);}
+@@ -446,14 +446,19 @@
+  static double BoundResonance(double d,double l,double r){double available=Math.Max(0,d>=0?.965-Math.Max(l,r):.965+Math.Min(l,r)),k=.85*available,m=Math.Abs(d);if(m>k){double w=Math.Max(available-k,1e-8);m=k+w*Math.Tanh((m-k)/w);}return d>=0?m:-m;}
++ [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
++ static void BuildScoreMobile66(Action<string> progress,out float[][] strings,out float[][] cello){
++  var b=new[]{new double[Frames],new double[Frames]};var cello64=new[]{new double[Frames],new double[Frames]};MusicWork955.Phase(0,220);Score(b,cello64,progress);
++  strings=ConvertBus(b);b=null;GC.Collect();cello=ConvertBus(cello64);
++ }
+  internal static short[] Generate(Action<string> progress){
+-  if(progress!=null)progress("Gravity Ascent — aranżacja 180 s");var b=new[]{new double[Frames],new double[Frames]};var cello64=new[]{new double[Frames],new double[Frames]};MusicWork955.Phase(0,220);Score(b,cello64,progress);float[][] strings=ConvertBus(b),cello=ConvertBus(cello64);b=null;cello64=null;GC.Collect();
++  if(progress!=null)progress("Gravity Ascent — aranżacja 180 s");float[][] strings,cello;BuildScoreMobile66(progress,out strings,out cello);GC.Collect();
+   var rng=Seed91503();var ir00=StringImpulse(rng,0,0);var ir01=StringImpulse(rng,0,1);var ir10=StringImpulse(rng,1,0);var ir11=StringImpulse(rng,1,1);
+-  var conv=new GravityConvolver916(ir00.Length);MusicWork955.Phase(220,320);var wet=conv.Process(strings,new[]{ir00,ir11},progress,"Pogłos smyczków");MusicWork955.Phase(320,420);var cross=conv.Process(new[]{strings[1],strings[0]},new[]{ir01,ir10},progress,"Przestrzeń smyczków");Add(wet,cross,1);cross=null;
+-  var mono=Mono(cello);cello=null;MusicWork955.Phase(420,455);var delay=Echo(mono,CelloEcho,.375,.48,.49,.23,true,progress);rng=Seed91504();int irLen=6*Rate;var ir=new[]{HallImpulse(rng,irLen,CelloHall,.055,5.2,.12),HallImpulse(rng,irLen,CelloHall,.055,5.2,.12)};
+-  MusicWork955.Phase(455,545);var celloHall=new GravityConvolver916(irLen).Process(InputHall(mono,delay,.34),ir,progress,"Pogłos wiolonczeli");mono=null;
+-  MusicWork955.Phase(545,565);var lead=Lead(progress);var bass=new float[Frames];var resonance=new float[Frames];MusicWork955.Phase(565,695);Bass(bass,resonance,progress);
++  var conv=new GravityConvolver916(ir00.Length);MusicWork955.Phase(220,320);var wet=conv.Process(strings,new[]{ir00,ir11},progress,"Pogłos smyczków");GC.Collect();MusicWork955.Phase(320,420);var cross=conv.Process(new[]{strings[1],strings[0]},new[]{ir01,ir10},progress,"Przestrzeń smyczków");Add(wet,cross,1);cross=null;float[] resonance;using(var wetSpool=new MobileAudioStem66(wet)){wet=null;GC.Collect();
++  var mono=Mono(cello);cello=null;GC.Collect();MusicWork955.Phase(420,455);var delay=Echo(mono,CelloEcho,.375,.48,.49,.23,true,progress);GC.Collect();rng=Seed91504();int irLen=6*Rate;var ir=new[]{HallImpulse(rng,irLen,CelloHall,.055,5.2,.12),HallImpulse(rng,irLen,CelloHall,.055,5.2,.12)};
++  MusicWork955.Phase(455,545);var celloHall=new GravityConvolver916(irLen).Process(InputHall(mono,delay,.34),ir,progress,"Pogłos wiolonczeli");mono=null;GC.Collect();
++  MusicWork955.Phase(545,565);var lead=Lead(progress);var bass=new float[Frames];resonance=new float[Frames];MusicWork955.Phase(565,695);Bass(bass,resonance,progress);
+   // Base score and room signals use the same fitted scalar mix as the approved recording.
+-  for(int c=0;c<2;c++)for(int i=0;i<Frames;i++)strings[c][i]=(float)(Master*(strings[c][i]+.97*bass[i]+WetGain*wet[c][i]+LeadGain*lead[i]+delay[c][i]+CelloHallGain*celloHall[c][i]));
+-  wet=null;delay=null;celloHall=null;lead=null;bass=null;GC.Collect();
++  for(int c=0;c<2;c++)for(int i=0;i<Frames;i++)strings[c][i]=(float)(Master*(strings[c][i]+.97*bass[i]+WetGain*wetSpool.Read(c,i)+LeadGain*lead[i]+delay[c][i]+CelloHallGain*celloHall[c][i]));
++  delay=null;celloHall=null;lead=null;bass=null;}GC.Collect();
+   rng=Seed91505();var piano=Bus(PianoFrames);MusicWork955.Phase(700,730);for(int i=0;i<18;i++){MusicWork955.Advance(i,18);if(progress!=null&&i%4==0)progress("Gravity Ascent — pianino, fraza I");PianoNote(piano,rng,PianoScore[i]);}
+-  var oldPiano=Bus(OldPianoFrames);for(int c=0;c<2;c++)Array.Copy(piano[c],oldPiano[c],OldPianoFrames);MusicWork955.Phase(730,800);oldPiano=PianoFx(oldPiano,rng.Fork916(),true,progress);
++  var oldPiano=Bus(OldPianoFrames);for(int c=0;c<2;c++)Array.Copy(piano[c],oldPiano[c],OldPianoFrames);MusicWork955.Phase(730,800);oldPiano=PianoFx(oldPiano,rng.Fork916(),true,progress);GC.Collect();
+   MusicWork955.Phase(800,830);for(int i=18;i<PianoScore.Length;i++){MusicWork955.Advance(i-18,PianoScore.Length-18);if(progress!=null&&i%4==0)progress("Gravity Ascent — pianino, fraza II");PianoNote(piano,rng,PianoScore[i]);}

@@ -1,0 +1,25 @@
+MISSION_NATIVE_PLAYTHROUGH mission=1 outcome=COMPLETED ticks=4037 time=33.64 shots=190 hits=98 score=4320 lives=5 tokens=10037 wall=00:00:00.9416702
+MISSION_NATIVE_PLAYTHROUGH mission=2 outcome=COMPLETED ticks=4800 time=40.00 shots=302 hits=143 score=7820 lives=5 tokens=10049 wall=00:00:00.6973775
+MISSION_NATIVE_PLAYTHROUGH mission=3 outcome=COMPLETED ticks=3910 time=32.58 shots=181 hits=99 score=4350 lives=5 tokens=10044 wall=00:00:00.3692406
+MISSION_NATIVE_PLAYTHROUGH mission=4 outcome=COMPLETED ticks=5787 time=48.23 shots=271 hits=108 score=6710 lives=5 tokens=10083 wall=00:00:00.6320998
+MISSION_NATIVE_PLAYTHROUGH mission=5 outcome=COMPLETED ticks=6000 time=50.00 shots=395 hits=217 score=11750 lives=5 tokens=10074 wall=00:00:00.7804600
+MISSION_NATIVE_PLAYTHROUGH mission=6 outcome=COMPLETED ticks=4204 time=35.03 shots=201 hits=186 score=7460 lives=5 tokens=10075 wall=00:00:00.5118501
+MISSION_NATIVE_PLAYTHROUGH mission=7 outcome=COMPLETED ticks=4823 time=40.19 shots=242 hits=178 score=8430 lives=5 tokens=10078 wall=00:00:00.6763842
+MISSION_NATIVE_PLAYTHROUGH mission=8 outcome=COMPLETED ticks=8012 time=66.77 shots=419 hits=171 score=9130 lives=5 tokens=10161 wall=00:00:01.2232259
+MISSION_NATIVE_PLAYTHROUGH mission=9 outcome=COMPLETED ticks=5760 time=48.00 shots=371 hits=246 score=12870 lives=5 tokens=10095 wall=00:00:00.8722748
+MISSION_NATIVE_PLAYTHROUGH mission=10 outcome=COMPLETED ticks=5978 time=49.82 shots=359 hits=175 score=10870 lives=5 tokens=10120 wall=00:00:01.1256020
+MISSION_NATIVE_PLAYTHROUGH mission=11 outcome=COMPLETED ticks=6001 time=50.01 shots=320 hits=227 score=11950 lives=5 tokens=10120 wall=00:00:00.8088404
+MISSION_NATIVE_PLAYTHROUGH mission=12 outcome=COMPLETED ticks=9772 time=81.44 shots=578 hits=173 score=12710 lives=5 tokens=10190 wall=00:00:01.5682354
+MISSION_NATIVE_PLAYTHROUGH mission=13 outcome=COMPLETED ticks=6056 time=50.47 shots=187 hits=146 score=15100 lives=5 tokens=10195 wall=00:00:00.7055703
+MISSION_NATIVE_PLAYTHROUGH mission=14 outcome=COMPLETED ticks=7201 time=60.01 shots=231 hits=155 score=16860 lives=5 tokens=10189 wall=00:00:01.0462320
+MISSION_NATIVE_PLAYTHROUGH mission=15 outcome=COMPLETED ticks=6054 time=50.45 shots=187 hits=148 score=15090 lives=5 tokens=10216 wall=00:00:00.8737902
+MISSION_NATIVE_PLAYTHROUGH mission=16 outcome=COMPLETED ticks=10712 time=89.27 shots=346 hits=157 score=18580 lives=5 tokens=10304 wall=00:00:01.3192772
+MISSION_NATIVE_PLAYTHROUGH mission=17 outcome=COMPLETED ticks=6961 time=58.01 shots=222 hits=189 score=17480 lives=5 tokens=10232 wall=00:00:01.0993200
+MISSION_NATIVE_PLAYTHROUGH mission=18 outcome=COMPLETED ticks=6355 time=52.96 shots=199 hits=171 score=15120 lives=5 tokens=10236 wall=00:00:00.9472092
+MISSION_NATIVE_PLAYTHROUGH mission=19 outcome=COMPLETED ticks=6359 time=53.00 shots=199 hits=178 score=17220 lives=5 tokens=10248 wall=00:00:01.1314974
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13312 time=110.93 shots=446 hits=197 score=22020 lives=5 tokens=10348 wall=00:00:02.9810151
+MISSION_NATIVE_PLAYTHROUGH mission=21 outcome=COMPLETED ticks=6799 time=56.66 shots=216 hits=195 score=20420 lives=5 tokens=10252 wall=00:00:01.2181521
+MISSION_NATIVE_PLAYTHROUGH mission=22 outcome=COMPLETED ticks=7162 time=59.69 shots=230 hits=222 score=21290 lives=5 tokens=10276 wall=00:00:01.2796443
+MISSION_NATIVE_PLAYTHROUGH mission=23 outcome=COMPLETED ticks=7238 time=60.32 shots=233 hits=213 score=24360 lives=5 tokens=10264 wall=00:00:01.6669697
+MISSION_NATIVE_PLAYTHROUGH mission=24 outcome=COMPLETED ticks=34633 time=288.56 shots=1291 hits=270 score=31470 lives=5 tokens=10472 wall=00:00:03.7215291
+NATIVE_MISSION_RESULT complete=24/24 controls=3154 elapsed=00:00:28.6661690 test-only DEV entry with existing DEV invulnerability, max equipment, real player inputs

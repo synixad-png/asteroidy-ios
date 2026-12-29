@@ -89,8 +89,8 @@ final class NP1160CampaignOwner:ObservableObject{
             else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_ORBIT"]=="1"{
                 guard try c.command(.startFresh) else{throw NP1160NativeSession.Failure.command(-1)}
                 route=try c.campaignRoute();page = .campaign
-            }else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_NEW_GAME"]=="1"{page = .newGame}else if ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1"{
-                try a.core.control(.prepare);try a.start();page = .settings
+            }else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_NEW_GAME"]=="1"{page = .newGame}else if (ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1" || ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1"){
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_SETTINGS_BEGIN");try a.core.control(.prepare);try a.start();page = .settings;Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_SETTINGS_READY")
             }
             #endif
         }catch{fail(String(describing:error))}
