@@ -74,6 +74,10 @@ int32_t np_core_ui_language(void *core,int32_t value); /* -1 reads; 0 EN,1 PL,2 
 int32_t np_ui_music_frame(void*,double seconds,int32_t action,int32_t key,float x,float y,int32_t reduced,float* dest,int32_t capacity);
 void* np_ui_music_text(void*,int32_t index,const void** data,int32_t* length);
 int32_t np_settings_command(void*,int32_t op,int32_t id,int32_t value);
+int32_t np_ui_wheel_frame(void*,float* dest,int32_t capacity);
+void* np_ui_wheel_text(void*,int32_t index,const void** data,int32_t* length);
+int32_t np_ui_jump_frame(void*,float* dest,int32_t capacity);
+void* np_ui_jump_text(void*,int32_t index,const void** data,int32_t* length);
 int32_t np_ui_summary_frame(void*,float* dest,int32_t capacity);
 void* np_ui_summary_text(void*,int32_t index,const void** data,int32_t* length);
 int32_t np_ui_postshop_frame(void*,double seconds,int32_t action,int32_t key,float x,float y,int32_t reduced,float* dest,int32_t capacity);

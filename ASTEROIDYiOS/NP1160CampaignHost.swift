@@ -12,7 +12,7 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var route:NP1160CampaignRoute?
     @Published private(set) var black:Float=0,loaded=false,introTime:Float=0
     @Published private(set) var language:Int32=0
-    @Published private(set) var summary=[Float](),summaryLabels=[String](),orbitRows=[Float]()
+    @Published private(set) var summary=[Float](),summaryLabels=[String](),orbitRows=[Float](),jumpRows=[Float](),jumpLabels=[String](),wheelRows=[Float](),wheelLabels=[String]()
     @Published var error:String?,notice:String?
     var core:NP1160NativeSession?,driver:NP1160FrameDriver?,audio:NP1160NativeAudioEngine?
     var settingsBack:Page = .home
@@ -101,8 +101,21 @@ final class NP1160CampaignOwner:ObservableObject{
         if route != r{route=r}
         if black != state.scene_black{black=state.scene_black}
         if introTime != state.intro_time{introTime=state.intro_time}
-        let lang=try c.language();if language != lang{language=lang}
+        let lang=try c.language();let languageChanged=language != lang;if languageChanged{language=lang}
         if r.key.kind == .orbit{orbitRows=try c.orbitUIFrame()}else if !orbitRows.isEmpty{orbitRows=[]}
+        if state.wheel_open != 0{
+            let next=try c.wheelUIFrame(),changed=wheelRows.count != next.count || (wheelRows.count>6 && (wheelRows[2] != next[2] || wheelRows[3] != next[3] || wheelRows[4] != next[4] || wheelRows[5] != next[5] || wheelRows[6] != next[6]))
+            wheelRows=next
+            if changed || wheelLabels.isEmpty || languageChanged{wheelLabels=try (0..<21).map{try c.wheelUIText(Int32($0))}}
+        }else if !wheelRows.isEmpty{wheelRows=[];wheelLabels=[]}
+
+        if r.key.kind == .jump{
+            let next=try c.jumpUIFrame()
+            let changed=jumpRows.count != next.count || (jumpRows.count>5 && (jumpRows[2] != next[2] || jumpRows[4] != next[4] || jumpRows[5] != next[5]))
+            jumpRows=next
+            if changed || jumpLabels.isEmpty || languageChanged{jumpLabels=try (0..<20).map{try c.jumpUIText(Int32($0))}}
+        }else if !jumpRows.isEmpty{jumpRows=[];jumpLabels=[]}
+
 
         if r.summary && !r.paused{
             let v=try c.summaryUIFrame()
@@ -182,6 +195,8 @@ struct NP1160CampaignHost:View{
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels)}
+                                if !owner.wheelRows.isEmpty{NP1160WheelOverlay(rows:owner.wheelRows,labels:owner.wheelLabels,failed:owner.fail)}
+
                                 if !route.paused && !route.lost && owner.loaded{touchControls(route)}
                             case .orbit:
                                 NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail).ignoresSafeArea()
@@ -195,6 +210,10 @@ struct NP1160CampaignHost:View{
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{NP1160ArrivalHUD(mission:Int(route.level),time:owner.introTime,language:Int(owner.language),skip:{owner.command(.skipCinematic)})}
+                            case .jump:
+                                NP1160JumpOverlay(rows:owner.jumpRows,labels:owner.jumpLabels)
+                                    .onAppear{owner.rendererReady(route.key)}
+                                if !route.paused{VStack{HStack{Spacer();Button("II"){owner.command(.pause)}}.padding(18);Spacer()}.foregroundStyle(.white)}
                             case .service:
                                 NP1160PostShopMenu(core:core,audio:audio,changed:{},failed:owner.fail).id(route.paused)
                             case .menu:ProgressView().tint(.white)

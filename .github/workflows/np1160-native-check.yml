@@ -24,6 +24,11 @@ jobs:
           echo '6724305b1d106b3185099f99370416afa87c56abe6738bfc05745a456eb93980  NativeNP1160/core.a.gz' | shasum -a 256 -c
           gzip -dc NativeNP1160/core.a.gz > NativeNP1160/libNP1160Core.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          command -v zstd || brew install zstd
+          echo '9b383be137f77dc473533c956c914fd5ee22132c59f1ad1c28d7365e005924a5  NativeNP1160/core-stage37b.patch.zst' | shasum -a 256 -c
+          mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage36a.a
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage37b.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '982b29ae911e8414494d92aea96b89ef821108f4464d1f71b780eb37babd36b9  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |

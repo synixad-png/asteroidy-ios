@@ -65,6 +65,33 @@ final class NP1160NativeSession {
         guard n >= 0 || ((action == .choice || action == .raw) && n == -1) else{throw Failure.command(n)}
         return n
     }
+    func wheelUIFrame()throws->[Float]{
+        var v=[Float](repeating:0,count:726)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_wheel_frame(handle,$0.baseAddress,726)}
+        guard n==726,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        return v
+    }
+    func wheelUIText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_wheel_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
+    func jumpUIFrame()throws->[Float]{
+        var v=[Float](repeating:0,count:300)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_jump_frame(handle,$0.baseAddress,300)}
+        guard n==300,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        return v
+    }
+    func jumpUIText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_jump_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        if n==1 && p.load(as:UInt8.self)==0{return ""}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
     func orbitUIFrame()throws->[Float]{
         var v=[Float](repeating:0,count:282)
         let n=v.withUnsafeMutableBufferPointer{np_ui_orbit_frame(handle,$0.baseAddress,282)}
