@@ -56,7 +56,7 @@ final class NP1160SolarPostMetal{
     enum Failure:Error{case metal}
     private struct Uniforms{
         var view,projection,shadowVP:simd_float4x4
-        var resolutionSun,eyeTime,rightLens,upLens,forwardNear,sunRadius:SIMD4<Float>
+        var resolutionSun,eyeTime,rightLens,upLens,forwardNear,sunRadius,postSwitches:SIMD4<Float>
     }
     private struct Finish{var lensSun,settings:SIMD4<Float>}
     private let device:MTLDevice,sceneFormat:MTLPixelFormat
@@ -126,24 +126,31 @@ final class NP1160SolarPostMetal{
         let uv=SIMD2<Float>(0.5+p.x*proj.columns.0.x*0.5,0.5-p.y*proj.columns.1.y*0.5)
         var eye=simd_inverse(view).columns.3;eye.w=frame.clock
         let c0=view.columns.0,c1=view.columns.1,c2=view.columns.2
+        let spaceEffects=try core.settings(.choice,id:11)>0
+        let sunRays=try core.settings(.choice,id:13)>0
+        let bloomOn=try core.settings(.choice,id:19)>0
+        let bloomStrength=Float(try core.settings(.raw,id:21))/100*2.35*0.88
         var u=Uniforms(view:view,projection:proj,shadowVP:shadow.viewProjection,resolutionSun:SIMD4(Float(scene.width),Float(scene.height),uv.x,uv.y),
             eyeTime:eye,rightLens:SIMD4(c0.x,c1.x,c2.x,1/proj.columns.0.x),upLens:SIMD4(c0.y,c1.y,c2.y,1/proj.columns.1.y),
-            forwardNear:SIMD4(-c0.z,-c1.z,-c2.z,matrices.near),sunRadius:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,(frame.shell_radius-15)*0.96))
+            forwardNear:SIMD4(-c0.z,-c1.z,-c2.z,matrices.near),sunRadius:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,(frame.shell_radius-15)*0.96),postSwitches:SIMD4(spaceEffects ? 1:0,sunRays ? 1:0,0,0))
         func target(_ texture:MTLTexture,load:MTLLoadAction = .dontCare,withDepth:Bool=false)throws->MTLRenderCommandEncoder{
             let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=texture
             pass.colorAttachments[0].loadAction=load;pass.colorAttachments[0].storeAction = .store
+            if load == .clear{pass.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0)}
             if withDepth{pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .load;pass.depthAttachment.storeAction = .store}
             guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal};e.setCullMode(.none);return e
         }
         try smoke?.encode(command,scene:scene,depth:depth,frame:frame,matrices:matrices,core:core)
         try gas.encode(command,scene:scene,depth:depth,scratch:mask,frame:frame,matrices:matrices)
         try portalWarp?(scene,depth)
+        if sunRays{
         let me=try target(mask);me.setRenderPipelineState(maskPipeline);me.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         me.setFragmentTexture(depth,index:0);me.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);me.endEncoding()
         let se=try target(shaft);se.setRenderPipelineState(shaftPipeline);se.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         se.setFragmentTexture(mask,index:0);se.setFragmentTexture(depth,index:1);se.setFragmentTexture(shadow.map,index:2)
         se.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);se.endEncoding()
-        try core.withDustFrame{rows in
+        }else{let cleared=try target(shaft,load:.clear);cleared.endEncoding()}
+        if sunRays && spaceEffects{try core.withDustFrame{rows in
             guard !rows.isEmpty else{return}
             guard let buffer=arena.upload(rows,as:.cosmicDust)else{throw Failure.metal}
             let e=try target(scene,load:.load,withDepth:true)
@@ -152,18 +159,21 @@ final class NP1160SolarPostMetal{
             e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1);e.setFragmentTexture(shaft,index:0)
             e.drawPrimitives(type:.point,vertexStart:0,vertexCount:rows.count/9);e.endEncoding()
         }
+        }
         // Source lens uses actual unclamped sun UV, unlike shaft anchor.
         let actual=SIMD2<Float>(0.5+dir.x*proj.columns.0.x/(2*max(z,0.00001)),0.5+dir.y*proj.columns.1.y/(2*max(z,0.00001)))
         let lensVisible=z*900>0.4 && actual.x>=0 && actual.x<=1 && actual.y>=0 && actual.y<=1
         let campaign=try core.campaignState()
         var finish=Finish(lensSun:SIMD4(actual.x,actual.y,0.097*0.34*0.78,Float(scene.width)/Float(scene.height)),
-                          settings:SIMD4(sceneFormat == .rgba16Float ? 1:0,0.55*2.35*0.88,campaign.wheel_focus,lensVisible ? 1:0))
+                          settings:SIMD4(sceneFormat == .rgba16Float ? 1:0,bloomOn ? bloomStrength:0,campaign.wheel_focus,lensVisible ? 1:0))
+        if bloomOn && bloomStrength>0{
         let br=try target(bright);br.setRenderPipelineState(brightPipeline);br.setFragmentBytes(&finish,length:MemoryLayout<Finish>.stride,index:2)
         br.setFragmentTexture(scene,index:0);br.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);br.endEncoding()
         let bh=try target(blur);bh.setRenderPipelineState(blurPipeline);var dx=SIMD2<Float>(1/Float(bright.width),0);bh.setFragmentBytes(&dx,length:8,index:1)
         bh.setFragmentTexture(bright,index:0);bh.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);bh.endEncoding()
         let bv=try target(bright);bv.setRenderPipelineState(blurPipeline);var dy=SIMD2<Float>(0,1/Float(bright.height));bv.setFragmentBytes(&dy,length:8,index:1)
         bv.setFragmentTexture(blur,index:0);bv.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);bv.endEncoding()
+        }else{let cleared=try target(bright,load:.clear);cleared.endEncoding()}
         let e=try target(drawable);e.setRenderPipelineState(compositePipeline);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentTexture(scene,index:0);e.setFragmentTexture(depth,index:1);e.setFragmentTexture(shaft,index:2)
         e.setFragmentBytes(&finish,length:MemoryLayout<Finish>.stride,index:2);e.setFragmentTexture(bright,index:3);e.setFragmentTexture(lensAtlas,index:4)

@@ -8,12 +8,13 @@ struct AsteroidyMobileApp: App {
         WindowGroup {
             Group {
                 #if NP1160_NATIVE_CORE
-                if ProcessInfo.processInfo.environment["NP1160_NATIVE_CAMPAIGN_TEST"] == "1" {
-                    NP1160CampaignHost()
-                }else if ProcessInfo.processInfo.environment["NP1160_NATIVE_SCENE_TEST"] == "1" {
+                // Test IPA opens the actual NP1160 native campaign without
+                // requiring a launch environment variable. The old v568
+                // route is never silently selected in this candidate.
+                if ProcessInfo.processInfo.environment["NP1160_NATIVE_SCENE_TEST"] == "1" {
                     NP1160NativeCombatProbe()
                 }else{
-                    GameView()
+                    NP1160CampaignHost()
                 }
                 #else
                 GameView()

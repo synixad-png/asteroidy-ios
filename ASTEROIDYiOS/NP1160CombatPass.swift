@@ -207,7 +207,7 @@ final class NP1160CombatPass {
     }
     private func prepareTraffic(_ frame:NPRenderFrame,models:[Family:NP1160StaticGLBMetal])throws{
         trafficIndices.removeAll(keepingCapacity:true);trafficBounds.removeAll(keepingCapacity:true)
-        guard let traffic,let cargo=models[.orbitCargo],let carrier=models[.orbitCarrier],let station=models[.orbitStation] else{return}
+        guard try driver.core.settings(.choice,id:10)>0,let traffic,let cargo=models[.orbitCargo],let carrier=models[.orbitCarrier],let station=models[.orbitStation] else{return}
         let surface=NP1160NativeOrbits.sourceRadius(frame.level)
         try traffic.update(time:frame.clock,mission:frame.level,surface:surface,cargoBound:cargo.sourceBound)
         let scale=(frame.shell_radius-15)/surface

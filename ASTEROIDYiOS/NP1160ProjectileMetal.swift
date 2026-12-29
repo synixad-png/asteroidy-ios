@@ -43,7 +43,8 @@ final class NP1160ProjectileMetal {
     }
     func encodeParticles(_ e:MTLRenderCommandEncoder,core:NP1160NativeSession,
                          matrices:NP1160FrameMatrices,arena:CarbonisFXStreamingBuffers568)throws->Int{
-        try core.withParticleMesh{floats in
+        let stride:Int32=try core.settings(.choice,id:4)>0 ? 3:1
+        return try core.withParticleMesh(stride:stride){floats in
             if floats.isEmpty{return 0}
             guard let stream=arena.upload(floats,as:.particleLines) else{throw Failure.metal}
             var vp=matrices.projection*matrices.view

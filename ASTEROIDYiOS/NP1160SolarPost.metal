@@ -42,7 +42,7 @@ fragment float4 np1160SolarDisc(SolarQuad v [[stage_in]],constant SolarDiscU& u 
 }
 // Source v739 mask, v738 shafts, NP1131 dust volume and depth-aware upsample.
 // Pixel UVs are Metal top-left; ray reconstruction explicitly inverts Y.
-struct SolarPostU{float4x4 view,projection,shadowVP;float4 resolutionSun,eyeTime,rightLens,upLens,forwardNear,sunRadius;};
+struct SolarPostU{float4x4 view,projection,shadowVP;float4 resolutionSun,eyeTime,rightLens,upLens,forwardNear,sunRadius,postSwitches;};
 constexpr sampler depthNearest(address::clamp_to_edge,filter::nearest);
 constexpr sampler postLinear(address::clamp_to_edge,filter::linear);
 constexpr sampler solarCompare(address::clamp_to_edge,filter::linear,compare_func::less_equal);
@@ -106,6 +106,7 @@ fragment float4 np1160SolarShaft(SolarQuad in [[stage_in]],constant SolarPostU& 
     float2 q=uv+stepUV*jitter;float energy=0.f,decay=1.f;
     for(int i=0;i<64;i++){q+=stepUV;if(all(q>=0.f)&&all(q<=1.f))energy+=mask.sample(postLinear,q).r*decay;decay*=.962f;}
     float fade=1.f-smoothstep(.60f,1.35f,ang),glow=clamp(energy*.145f*fade,0.f,.26f);
+    if(u.postSwitches.x<.5f)return float4(glow,0.f,0.f,min(viewDepth1131(depths.sample(depthNearest,uv),u.forwardNear.w),190.f)/190.f);
     float3 dust=integrateDust1131(uv,glow,u,depths,shadow);dust.xy*=1.f-smoothstep(.78f,1.40f,ang);
     return float4(glow,dust);
 }
@@ -157,12 +158,12 @@ fragment float4 np1160SolarComposite(SolarQuad in [[stage_in]],constant SolarPos
         c=mix(c,blur/256.f,focus)*(1.f-.12f*focus);
     }
     c=npFilmGrade(c,bloom.sample(postLinear,uv).rgb,finish);
-    if(dep>.999985f){
+    if(u.postSwitches.y>.5f&&dep>.999985f){
         float s=shaft.sample(postLinear,uv).r;
         float edge=.25f*(4.f-sky739(depths,uv+float2(pixel.x,0))-sky739(depths,uv-float2(pixel.x,0))-sky739(depths,uv+float2(0,pixel.y))-sky739(depths,uv-float2(0,pixel.y)));
         s=min(.32f,s*(1.f+.20f*clamp(edge*2.f,0.f,1.f)));c=1.f-(1.f-c)*(1.f-float3(s*.95f,s*.88f,s*.74f));
     }
-    float2 dust=dustBilateral1131(shaft,uv,viewDepth1131(dep,u.forwardNear.w));
+    float2 dust=u.postSwitches.x>.5f&&u.postSwitches.y>.5f?dustBilateral1131(shaft,uv,viewDepth1131(dep,u.forwardNear.w)):float2(0);
     c=c*(1.f-dust.y)+float3(1,.89f,.69f)*dust.x;
     if(finish.settings.w>.5f)c=1.f-(1.f-c)*(1.f-npLensOptics(uv,finish,scene,depths,bloom,atlas));
     return float4(clamp(c,0.f,1.f),1.f);

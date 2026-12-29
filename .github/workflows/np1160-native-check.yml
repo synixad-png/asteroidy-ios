@@ -1,4 +1,4 @@
-name: NP1160 Apple compiler diagnostics
+name: NP1160 unsigned test IPA
 on:
   push:
     branches: [np1160-ios-test]
@@ -26,12 +26,38 @@ jobs:
           gzip -dc NativeNP1160/core.a.gz > NativeNP1160/libNP1160Core.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           command -v zstd || brew install zstd
-          echo '6d2e49fbb9a4d52c74472df0f00f4b4e16118534c38fbcd0a4858ab029bdb902  NativeNP1160/core-stage40b.patch.zst' | shasum -a 256 -c
+          echo '8f30fb11ff70d4f13defc970e9f261bb08801a604e25a4bed0b42a4a3ae2ed6e  NativeNP1160/core-stage41b.patch.zst' | shasum -a 256 -c
           mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage36a.a
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage40b.patch.zst -o NativeNP1160/libNP1160Core.a
-          echo '602eb77f1c65e55506515a3908c4b01e169991d0fd241893025885b51c4a9f3a  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage41b.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '2ca2eb9bb914650435e7575c61746c0d9a96042f56bfdf31a18435a9962f46a8  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |
           set -euo pipefail
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-Onone build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-Onone ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
+
+      - name: Package actual built iOS and iPadOS application
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/np1160-build/Build/Products/Release-iphoneos/ASTEROIDY iOS.app"
+          test -d "$APP"
+          EXE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
+          test -f "$APP/$EXE"
+          file "$APP/$EXE"
+          test "$(lipo -archs "$APP/$EXE")" = arm64
+          test -f "$APP/default.metallib"
+          plutil -extract UIDeviceFamily json -o - "$APP/Info.plist" | python3 -c 'import json,sys; assert sorted(json.load(sys.stdin)) == [1,2], "missing iPhone/iPad support"'
+          mkdir -p "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output"
+          ditto "$APP" "$RUNNER_TEMP/np1160-package/Payload/ASTEROIDY iOS.app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_TEST_UNSIGNED.ipa"
+          cd "$GITHUB_WORKSPACE/ipa-output"
+          unzip -tq NEBULANCE_PRIME_NP1160_IOS_TEST_UNSIGNED.ipa
+          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_TEST_UNSIGNED.ipa | tee SHA256.txt
+          printf 'NP1160 native campaign; iPhone/iPad arm64; unsigned diagnostic build (-Onone), not production or performance-certified.\n' > README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEBULANCE-PRIME-NP1160-iOS-test-unsigned
+          path: ipa-output/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
