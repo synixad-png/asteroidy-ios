@@ -72,6 +72,20 @@ final class NP1160NativeSession {
         guard n==392,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
         cachedHudRows=v;return v
     }
+    func hudModels()throws->[Float]{
+        var v=[Float](repeating:0,count:66)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_hud_models(handle,$0.baseAddress,66)}
+        guard n==66,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)}
+        return v
+    }
+    func hudRadar()throws->[Float]{
+        let n=np_ui_hud_radar(handle,nil,0);guard n>=0,n%7==0 else{throw Failure.command(n)}
+        if n==0{return []}
+        var v=[Float](repeating:0,count:Int(n))
+        let count=v.withUnsafeMutableBufferPointer{np_ui_hud_radar(handle,$0.baseAddress,n)}
+        guard count==n,v.allSatisfy({$0.isFinite})else{throw Failure.command(count)}
+        return v
+    }
     private var hudStatusBuffer=[Float](repeating:0,count:32768)
     func withHudStatus<R>(_ body:(UnsafeBufferPointer<Float>)throws->R)throws->R{
         let n=hudStatusBuffer.withUnsafeMutableBufferPointer{np_ui_hud_status(handle,$0.baseAddress,Int32($0.count))}
@@ -203,6 +217,44 @@ final class NP1160NativeSession {
         guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
         return s
     }
+    func cinematicHUD(aspect:Double)throws->[Float]{
+        var v=[Float](repeating:0,count:32)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_cinematic_hud(handle,presentedPhase,aspect,$0.baseAddress,32)}
+        guard n==32,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)};return v
+    }
+    func cinematicHUDText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_cinematic_hud_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
+    func pauseFrame(seconds:Double,action:Int32=0,dx:Int32=0,dy:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
+        var v=[Float](repeating:0,count:64)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_pause_frame(handle,seconds,action,dx,dy,x,y,reduced ? 1:0,$0.baseAddress,64)}
+        guard n==64,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)};return v
+    }
+    func pauseText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_pause_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
+    func rankingFrame(seconds:Double,action:Int32=0,dx:Int32=0,dy:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
+        var v=[Float](repeating:0,count:40)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_ranking_frame(handle,seconds,action,dx,dy,x,y,reduced ? 1:0,$0.baseAddress,40)}
+        guard n==40,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)};return v
+    }
+    func rankingText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_ranking_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
+        return s
+    }
+    func retryFailure()throws->Bool{let n=np_ui_failure_retry(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
+    func leaveCampaign()throws->Bool{let n=np_ui_campaign_leave(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
     func updateAudio(_ audio:UnsafeMutableRawPointer,presented:Bool,preview:Int32,revision:Int32)throws{let n=np_audio_update(audio,handle,presented ? 1:0,preview,revision);guard n==0 else{throw Failure.command(n)}}
     func campaignRoute()throws->NP1160CampaignRoute{
         var v=[Int32](repeating:0,count:16)

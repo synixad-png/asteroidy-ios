@@ -114,8 +114,7 @@ struct NP1160SettingsMenu:View{
             guard NP1160UIFont.loaded,let schema=Bundle.main.url(forResource:"SettingsSchema1160",withExtension:"json")else{throw NP1160NativeSession.Failure.create}
             categories=try JSONDecoder().decode([NP1160SettingsCategory].self,from:Data(contentsOf:schema))
             guard try core.settings(.begin)==1 else{throw NP1160NativeSession.Failure.command(-1)}
-            let l=try NP1160NativeAssets.ownedData(.startupLogo)
-            if let p=CGDataProvider(data:l as CFData),let img=CGImage(width:476,height:138,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:476*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGBitmapInfo(rawValue:CGImageAlphaInfo.last.rawValue),provider:p,decode:nil,shouldInterpolate:true,intent:.defaultIntent){logo=UIImage(cgImage:img)}
+            logo=try NP1160MenuLogo.load()
             try refresh()
         }catch{failed(String(describing:error))}
     }

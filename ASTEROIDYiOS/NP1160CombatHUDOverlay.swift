@@ -1,44 +1,36 @@
 #if NP1160_NATIVE_CORE
 import SwiftUI
-/// Source flat HUD layer. Original rotating status meshes and countdown
-/// heartbeat are drawn by the separate native Metal pass beneath this layer.
-struct NP1160CombatHUDOverlay:View{
-    let rows:[Float],labels:[String],radar:[Float]
-    private let pearl=Color(red:244/255,green:240/255,blue:232/255)
-    private func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{Color(red:r/255,green:g/255,blue:b/255).opacity(a/255)}
-    private func energyWave(_ x:Float,_ time:Double,_ seed:Float)->Float{
+enum NP1160HudPainter{
+    static func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{Color(red:r/255,green:g/255,blue:b/255).opacity(a/255)}
+    static func energyWave(_ x:Float,_ time:Double,_ seed:Float)->Float{
         let a=Double(x)*17.3-time*2.9+Double(seed),b=Double(x)*41.7+time*4.3+Double(seed)*1.73,d=Double(x)*82.9-time*5.8+Double(seed)*0.57
         return Float(0.53*sin(a)+0.30*sin(b)+0.17*sin(d))
     }
-    private func tint(_ style:Int,_ layer:Int)->Color{
+    static func tint(_ style:Int,_ layer:Int)->Color{
         let rgba:[[[Double]]]=[[[255,32,23,18],[255,41,24,46],[231,20,11,128],[255,60,31,210],[255,205,150,235]],[[255,93,6,20],[255,124,17,53],[238,103,5,140],[255,178,38,223],[255,237,166,242]],[[37,255,50,18],[55,252,56,49],[16,205,47,129],[104,255,72,212],[228,255,187,236]]]
         let v=rgba[style][layer];return col(v[0],v[1],v[2],v[3])
     }
-    var body:some View{
-        GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
-            Canvas{context,_ in
-                guard rows.count==392,rows[0]>0,labels.count==32 else{return}
-                func widget(_ i:Int,_ draw:(GraphicsContext)->Void){
-                    let n=64+i*8;guard rows[n]>0 else{return}
-                    var c=context
-                    c.concatenate(CGAffineTransform(a:CGFloat(rows[n+1]),b:CGFloat(rows[n+2]),c:CGFloat(rows[n+3]),d:CGFloat(rows[n+4]),tx:CGFloat(rows[n+5]),ty:CGFloat(rows[n+6])))
-                    draw(c)
-                }
-                func text(_ c:GraphicsContext,_ s:String,_ x:CGFloat,_ y:CGFloat,_ size:Int,_ width:CGFloat,_ anchor:UnitPoint = .topLeading){
-                    let font=NP1160UIFont.size(size)
-                    var f=font,m=c.resolve(Text(s).font(font)).measure(in:CGSize(width:4000,height:100)).width
-                    if m>width-2 && size==0{f=NP1160UIFont.size(7);m=c.resolve(Text(s).font(f)).measure(in:CGSize(width:4000,height:100)).width
-                        if m>width-2{f=NP1160UIFont.size(6);m=c.resolve(Text(s).font(f)).measure(in:CGSize(width:4000,height:100)).width}}
-                    let scale=min(1,max(0.01,(width-2)/max(1,m)));var d=c;d.translateBy(x:x,y:y);d.scaleBy(x:scale,y:scale)
-                    d.draw(Text(s).font(f).foregroundColor(col(2,8,14,175)),at:CGPoint(x:0.8,y:1),anchor:anchor)
-                    d.draw(Text(s).font(f).foregroundColor(pearl),at:.zero,anchor:anchor)
-                }
-                func rect(_ c:GraphicsContext,_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ h:CGFloat,_ color:Color){c.fill(Path(CGRect(x:x,y:y,width:max(0,w),height:max(0,h))),with:.color(color))}
-                func line(_ c:GraphicsContext,_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1){var p=Path();p.move(to:CGPoint(x:x,y:y));p.addLine(to:CGPoint(x:x2,y:y2));c.stroke(p,with:.color(color),lineWidth:width)}
-                func poly(_ c:GraphicsContext,_ p:[CGPoint],_ color:Color){guard let first=p.first else{return};var path=Path();path.move(to:first);for pt in p.dropFirst(){path.addLine(to:pt)};path.closeSubpath();c.fill(path,with:.color(color))}
-                func gauge(_ c:GraphicsContext,_ style:Int,_ x:Float,_ y:Float,_ current:Float,_ maximum:Float){
-                    let width:Float=148,time=Double(rows[1]),length=(width-2)*max(0,min(1,current/max(1,maximum))),left=x+1
+    static func poly(_ c:GraphicsContext,_ p:[CGPoint],_ color:Color){guard let first=p.first else{return};var path=Path();path.move(to:first);for pt in p.dropFirst(){path.addLine(to:pt)};path.closeSubpath();c.fill(path,with:.color(color))}
+    static func line(_ c:GraphicsContext,_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1){var p=Path();p.move(to:CGPoint(x:x,y:y));p.addLine(to:CGPoint(x:x2,y:y2));c.stroke(p,with:.color(color),lineWidth:width)}
+    static func arc(_ c:GraphicsContext,cx:CGFloat,cy:CGFloat,r:CGFloat,start:Double,sweep:Double,color:Color,width:CGFloat){
+        var p=Path();let steps=max(8,Int(ceil(abs(sweep)/4)))
+        for i in 0...steps{let a=(start+sweep*Double(i)/Double(steps))*Double.pi/180;let pt=CGPoint(x:cx+r*CGFloat(cos(a)),y:cy+r*CGFloat(sin(a)));if i==0{p.move(to:pt)}else{p.addLine(to:pt)}}
+        c.stroke(p,with:.color(color),lineWidth:width)
+    }
+    static func corona(_ c:GraphicsContext,cx:CGFloat,cy:CGFloat,r:CGFloat,time:Double){
+        arc(c,cx:cx,cy:cy,r:r+5,start:-45,sweep:172,color:col(43,183,214,24),width:3.6)
+        arc(c,cx:cx,cy:cy,r:r+5,start:149,sweep:152,color:col(50,172,202,21),width:3.1)
+        func pt(_ radius:CGFloat,_ angle:Double)->CGPoint{CGPoint(x:cx+radius*CGFloat(cos(angle)),y:cy+radius*CGFloat(sin(angle)))}
+        for i in 0..<11{
+            let j=Double(i),angle=(j+0.35)*Double.pi*2/11+0.075*sin(time*0.43+j*1.41)
+            let pulse=0.5+0.5*sin(time*(1.15+0.13*Double(i%3))+j*2.1),flame=CGFloat(3+6.5*pulse),r0=r+0.5
+            let tip=pt(r+flame,angle+0.034*sin(time*0.83+j*0.7)),middle=pt(r0+flame*0.55,angle),amber=i==2||i==7
+            poly(c,[pt(r0,angle-0.054),tip,pt(r0,angle+0.055)],amber ? col(254,136,46,37):col(38,191,214,37))
+            line(c,middle.x,middle.y,tip.x,tip.y,amber ? col(255,182,77,70):col(117,236,245,70),0.65)
+        }
+    }
+    static func gauge(_ c:GraphicsContext,_ style:Int,_ x:Float,_ y:Float,_ current:Float,_ maximum:Float,width:Float,time:Double){
+                    let length=(width-2)*max(0,min(1,current/max(1,maximum))),left=x+1
                     poly(c,[CGPoint(x:CGFloat(x+2),y:CGFloat(y)),CGPoint(x:CGFloat(x+width),y:CGFloat(y)),CGPoint(x:CGFloat(x+width-2),y:CGFloat(y+9)),CGPoint(x:CGFloat(x),y:CGFloat(y+9))],col(8,22,31,160))
                     line(c,CGFloat(x+1),CGFloat(y-0.4),CGFloat(x+width-0.6),CGFloat(y-0.4),col(90,123,134,69),0.7)
                     line(c,CGFloat(x),CGFloat(y+9.3),CGFloat(x+width-2),CGFloat(y+9.3),col(74,101,111,55),0.7)
@@ -66,6 +58,36 @@ struct NP1160CombatHUDOverlay:View{
                     }
                     c.fill(Path(ellipseIn:CGRect(x:CGFloat(left+length-1.65),y:CGFloat(y+2.9),width:2.8,height:3.2)),with:.color(tint(style,4).opacity(90/235)))
                 }
+}
+/// Source flat HUD layer. Original rotating status meshes and countdown
+/// heartbeat are drawn by the separate native Metal pass beneath this layer.
+struct NP1160CombatHUDOverlay:View{
+    let rows:[Float],labels:[String],radar:[Float]
+    private let pearl=Color(red:244/255,green:240/255,blue:232/255)
+    private func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{NP1160HudPainter.col(r,g,b,a)}
+    var body:some View{
+        GeometryReader{g in
+            let k=min(g.size.width/1280,g.size.height/720)
+            Canvas{context,_ in
+                guard rows.count==392,rows[0]>0,labels.count==33 else{return}
+                func widget(_ i:Int,_ draw:(GraphicsContext)->Void){
+                    let n=64+i*8;guard rows[n]>0 else{return}
+                    var c=context
+                    c.concatenate(CGAffineTransform(a:CGFloat(rows[n+1]),b:CGFloat(rows[n+2]),c:CGFloat(rows[n+3]),d:CGFloat(rows[n+4]),tx:CGFloat(rows[n+5]),ty:CGFloat(rows[n+6])))
+                    draw(c)
+                }
+                func text(_ c:GraphicsContext,_ s:String,_ x:CGFloat,_ y:CGFloat,_ size:Int,_ width:CGFloat,_ anchor:UnitPoint = .topLeading){
+                    let font=NP1160UIFont.size(size)
+                    var f=font,m=c.resolve(Text(s).font(font)).measure(in:CGSize(width:4000,height:100)).width
+                    if m>width-2 && size==0{f=NP1160UIFont.size(7);m=c.resolve(Text(s).font(f)).measure(in:CGSize(width:4000,height:100)).width
+                        if m>width-2{f=NP1160UIFont.size(6);m=c.resolve(Text(s).font(f)).measure(in:CGSize(width:4000,height:100)).width}}
+                    let scale=min(1,max(0.01,(width-2)/max(1,m)));var d=c;d.translateBy(x:x,y:y);d.scaleBy(x:scale,y:scale)
+                    d.draw(Text(s).font(f).foregroundColor(col(2,8,14,175)),at:CGPoint(x:0.8,y:1),anchor:anchor)
+                    d.draw(Text(s).font(f).foregroundColor(pearl),at:.zero,anchor:anchor)
+                }
+                func rect(_ c:GraphicsContext,_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ h:CGFloat,_ color:Color){c.fill(Path(CGRect(x:x,y:y,width:max(0,w),height:max(0,h))),with:.color(color))}
+                func line(_ c:GraphicsContext,_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1){var p=Path();p.move(to:CGPoint(x:x,y:y));p.addLine(to:CGPoint(x:x2,y:y2));c.stroke(p,with:.color(color),lineWidth:width)}
+                func poly(_ c:GraphicsContext,_ p:[CGPoint],_ color:Color){guard let first=p.first else{return};var path=Path();path.move(to:first);for pt in p.dropFirst(){path.addLine(to:pt)};path.closeSubpath();c.fill(path,with:.color(color))}
                 widget(5){c in
                     let cx:CGFloat=91,cy:CGFloat=612,r:CGFloat=69
                     func arc(_ radius:CGFloat,_ start:Double,_ sweep:Double,_ color:Color,_ width:CGFloat,_ offset:CGFloat=0){
@@ -106,7 +128,7 @@ struct NP1160CombatHUDOverlay:View{
                 for i in 0..<3{
                     let y=Float(565+48*i)
                     widget(6+i*2){c in text(c,labels[8+i],191,CGFloat(y),0,90)}
-                    widget(7+i*2){c in gauge(c,i,191,y+19,rows[2+i*2],rows[3+i*2])}
+                    widget(7+i*2){c in NP1160HudPainter.gauge(c,i,191,y+19,rows[2+i*2],rows[3+i*2],width:148,time:Double(rows[1]))}
                 }
                 for i in 0..<4{
                     let x=CGFloat(920+100*i)
@@ -130,6 +152,8 @@ struct NP1160CombatHUDOverlay:View{
                     if rows[21]>0{widget(38){c in text(c,labels[30],689.5,150,0,515,.top)};widget(39){c in rect(c,432,171,515*CGFloat(rows[22]),3,col(255,97,78))}}
                 }
                 if rows[29]>0{text(context,labels[31],640,116,5,1280,.top)}
+                if rows[33]>0{widget(32){c in text(c,labels[32],1254,93,0,286,.topTrailing)}}
+                if rows[36]>2{NP1160HudPainter.corona(context,cx:CGFloat(rows[34]),cy:CGFloat(rows[35]),r:CGFloat(rows[36]),time:Double(rows[1]))}
             }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).frame(maxWidth:.infinity,maxHeight:.infinity)
         }.allowsHitTesting(false)
     }

@@ -44,8 +44,7 @@ struct NP1160MusicLibraryMenu: View {
             }
         }.frame(width:1280,height:720).onAppear{
             do{
-                let l=try NP1160NativeAssets.ownedData(.startupLogo)
-                if let p=CGDataProvider(data:l as CFData),let img=CGImage(width:476,height:138,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:476*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGBitmapInfo(rawValue:CGImageAlphaInfo.last.rawValue),provider:p,decode:nil,shouldInterpolate:true,intent:.defaultIntent){logo=UIImage(cgImage:img)}
+                logo=try NP1160MenuLogo.load()
                 step(action:1)
             }catch{failed(String(describing:error))}
         }.onDisappear{

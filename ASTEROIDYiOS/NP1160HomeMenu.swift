@@ -16,6 +16,17 @@ enum NP1160UIFont{
     }()
     static func size(_ n:Int)->Font{let sizes:[CGFloat]=[14,20,32,44,76,16,10,12];return .custom(n>=2 && n<=5 ? "DejaVuSans-Bold":"DejaVuSans",size:sizes[n])}
 }
+/// One decoded source logo for all native menu routes.
+enum NP1160MenuLogo {
+    private static let image:UIImage? = {
+        guard let l=try? NP1160NativeAssets.ownedData(.startupLogo),l.count==476*138*4,
+              let p=CGDataProvider(data:l as CFData),
+              let img=CGImage(width:476,height:138,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:476*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGBitmapInfo(rawValue:CGImageAlphaInfo.last.rawValue),provider:p,decode:nil,shouldInterpolate:true,intent:.defaultIntent)
+        else{return nil}
+        return UIImage(cgImage:img)
+    }()
+    static func load()throws->UIImage{guard let image else{throw NP1160NativeSession.Failure.create};return image}
+}
 struct NP1160HomeMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let choose:(Int)->Void,failed:(String)->Void
@@ -72,7 +83,7 @@ struct NP1160HomeMenu:View{
                 guard NP1160UIFont.loaded else{throw NP1160NativeSession.Failure.create}
                 let data=try NP1160NativeAssets.ownedData(.mainArt)
                 guard SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined()=="1445dcb103a7e08eca8b337c6e9e1c7ed237fdafc2c8ac723e3a5a2545450e7d",let im=UIImage(data:data)else{throw NP1160NativeSession.Failure.create};art=im
-                let l=try NP1160NativeAssets.ownedData(.startupLogo);guard l.count==476*138*4,let p=CGDataProvider(data:l as CFData),let img=CGImage(width:476,height:138,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:476*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGBitmapInfo(rawValue:CGImageAlphaInfo.last.rawValue),provider:p,decode:nil,shouldInterpolate:true,intent:.defaultIntent)else{throw NP1160NativeSession.Failure.create};logo=UIImage(cgImage:img)
+                logo=try NP1160MenuLogo.load()
                 try audio.core.update(core:core,presented:false);step(action:6)
             }catch{failed(String(describing:error))}
         }.onReceive(tick){_ in

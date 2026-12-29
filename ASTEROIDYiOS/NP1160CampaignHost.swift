@@ -7,7 +7,7 @@ import NP1160Core
 /// Native campaign, source settings, saved progress and audio are instantiated
 /// once and never replaced when SwiftUI menus or a mission scene change.
 final class NP1160CampaignOwner:ObservableObject{
-    enum Page{case startup,home,newGame,atlas,hangar,store,settings,campaign}
+    enum Page{case startup,home,newGame,atlas,hangar,store,settings,ranking,campaign}
     @Published var page:Page = .startup
     @Published private(set) var route:NP1160CampaignRoute?
     @Published private(set) var black:Float=0,loaded=false,introTime:Float=0
@@ -16,6 +16,8 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published var error:String?,notice:String?
     var core:NP1160NativeSession?,driver:NP1160FrameDriver?,audio:NP1160NativeAudioEngine?
     var settingsBack:Page = .home
+    private var rankingBack:Page = .home
+    @Published private(set) var atlasFromRanking=false
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
     private(set) var touch=NPFrameInput()
@@ -44,7 +46,7 @@ final class NP1160CampaignOwner:ObservableObject{
             case 8:page = .hangar
             case 9:page = .store
             case 1:settingsBack = .home;page = .settings
-            case 13:page = .atlas
+            case 13:atlasFromRanking=false;page = .atlas
             case 5:let ok=try c.command(.save);notice=ok ? local("Game saved","Zapisano grę","Gespeichert","Игра сохранена"):local("No active game","Brak aktywnej gry","Kein aktives Spiel","Нет активной игры")
             case 3:notice=local("Use the iOS Home gesture","Użyj gestu ekranu początkowego iOS","iOS-Home-Geste verwenden","Используйте жест «Домой»")
             default:notice=local("Not integrated in this test build","Jeszcze niepodłączone w wersji testowej","Im Testbuild noch nicht integriert","Не подключено в тестовой версии")
@@ -56,6 +58,25 @@ final class NP1160CampaignOwner:ObservableObject{
     func home(){page = .home;exitRequested=false;release();readyKey=nil;loaded=false;driver?.resetClock()}
     func settings(){settingsBack = .campaign;page = .settings;release();driver?.resetClock()}
     func settingsDone(){page=settingsBack;driver?.resetClock()}
+    func ranking(){rankingBack=page;page = .ranking;release();driver?.resetClock()}
+    func rankingDone(){atlasFromRanking=rankingBack == .atlas;page=rankingBack;release();driver?.resetClock()}
+    func pauseChoice(_ id:Int,failed:Bool){
+        guard let c=core else{return}
+        do{
+            switch id{
+            case 0:
+                if failed{if try c.retryFailure(){enterCampaign()}}
+                else{_ = try c.command(.resume)}
+            case 6:if !failed{settings()}
+            case 5:if failed{ranking()}
+            case 1,2:
+                if try c.leaveCampaign(){exitRequested=true}
+                if id==2{notice=local("Use the iOS Home gesture to close the game.","Użyj gestu ekranu początkowego iOS, aby zamknąć grę.","Verwenden Sie die iOS-Home-Geste zum Schließen.","Для выхода используйте жест «Домой».")}
+            default:break
+            }
+            try refresh()
+        }catch{fail(String(describing:error))}
+    }
     func rendererReady(_ key:NP1160CampaignRoute.Key){guard route?.key==key else{return};readyKey=key;loaded=true;driver?.resetClock()}
     func rendererPresented(){presented=true}
     func release(){touch=NPFrameInput();oldPad=0}
@@ -97,6 +118,7 @@ final class NP1160CampaignOwner:ObservableObject{
     private func refresh()throws{
         guard let c=core else{return}
         let r=try c.campaignRoute(),state=try c.campaignState()
+        if (route?.paused==true || route?.lost==true) && !r.paused && !r.lost{_ = try c.pauseFrame(seconds:ProcessInfo.processInfo.systemUptime)}
         if route?.key != r.key{readyKey=nil;loaded=false;presented=false;driver?.resetClock()}
         if route != r{route=r}
         if black != state.scene_black{black=state.scene_black}
@@ -135,7 +157,7 @@ final class NP1160CampaignOwner:ObservableObject{
             var primary=touch
             if controllers.first != nil{primary=p}
             let secondary=r.coop && controllers.count>1 ? pad(controllers[1]).0:NPFrameInput()
-            if page == .campaign && !r.busy && !r.lost && r.key.kind != .service{
+            if page == .campaign && !r.busy && !r.lost && !r.paused && r.key.kind != .service{
                 let state=try c.campaignState()
                 if edge&2 != 0 && state.wheel_open==0{_ = try c.command(r.paused ? .resume:.pause)}
                 else if !r.paused && state.wheel_open==0 && readyKey == r.key{
@@ -164,7 +186,7 @@ final class NP1160CampaignOwner:ObservableObject{
             }else{d.resetClock()}
             if page == .campaign && route?.key.kind == .combat{
                 let next=try c.hudUIFrame(seconds:now)
-                let labels=next[0]>0 ? try (0..<32).map{try c.hudUIText(Int32($0))}:[]
+                let labels=next[0]>0 ? try (0..<33).map{try c.hudUIText(Int32($0))}:[]
                 hudRows=next;hudRadarRows=try c.hudRadar();if hudLabels != labels{hudLabels=labels}
             }else if !hudRows.isEmpty{hudRows=[];hudLabels=[];hudRadarRows=[]}
 
@@ -188,10 +210,11 @@ struct NP1160CampaignHost:View{
                 case .startup:NP1160NativeStartupHost(audio:audio,completed:owner.startDone,failed:owner.fail)
                 case .home:NP1160HomeMenu(core:core,audio:audio,choose:owner.choose,failed:owner.fail)
                 case .newGame:NP1160NewGameMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
-                case .atlas:NP1160AtlasMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,scores:{owner.notice="Ranking view not integrated"},failed:owner.fail)
+                case .atlas:NP1160AtlasMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,scores:owner.ranking,failed:owner.fail,resumeFromScores:owner.atlasFromRanking)
                 case .hangar:NP1160EquipmentMenu(core:core,audio:audio,page:0,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
                 case .store:NP1160EquipmentMenu(core:core,audio:audio,page:1,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
                 case .settings:NP1160SettingsMenu(core:core,audio:audio,completed:owner.settingsDone,failed:owner.fail)
+                case .ranking:NP1160RankingMenu(core:core,audio:audio,back:owner.rankingDone,failed:owner.fail)
                 case .campaign:
                     if let route=owner.route{
                         ZStack{
@@ -201,6 +224,7 @@ struct NP1160CampaignHost:View{
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels,radar:owner.hudRadarRows)}
+                                if route.bossArrival || route.scene == .tunnel || route.trophy{NP1160CinematicHUD(core:core,skip:{owner.command(.skipCinematic)},paused:route.paused,failed:owner.fail)}
                                 if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels)}
                                 if !owner.wheelRows.isEmpty{NP1160WheelOverlay(rows:owner.wheelRows,labels:owner.wheelLabels,failed:owner.fail)}
 
@@ -229,11 +253,9 @@ struct NP1160CampaignHost:View{
                                 VStack(spacing:16){Text("NP1160 diagnostic: \(String(describing:route.key.kind)) renderer pending")
                                     .foregroundStyle(.white);Button("Return to menu"){owner.command(.returnMenu)}}
                             }
-                            if route.paused{
-                                VStack(spacing:20){Text("PAUSE").font(NP1160UIFont.size(3));Button("Continue"){owner.command(.resume)};Button("Settings"){owner.settings()};Button("Main menu"){owner.command(.returnMenu)}}
-                                    .foregroundStyle(.white).padding(34).background(.black.opacity(0.8))
+                            if route.paused || route.lost{
+                                NP1160PauseMenu(core:core,audio:audio,isFailure:route.lost,choose:{owner.pauseChoice($0,failed:route.lost)},failed:owner.fail).id(route.lost)
                             }
-                            if route.lost{VStack(spacing:20){Text("GAME OVER");Button("Main menu"){owner.command(.returnMenu)}}.foregroundStyle(.white).padding(30).background(.black.opacity(0.8))}
                             if owner.black>0 && (owner.loaded || route.key.kind == .service || route.key.kind == .menu){Color.black.opacity(Double(owner.black)).allowsHitTesting(false)}
                         }.ignoresSafeArea()
                     }

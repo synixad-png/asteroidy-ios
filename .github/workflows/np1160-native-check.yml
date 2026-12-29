@@ -16,6 +16,7 @@ jobs:
           set -euo pipefail
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          export HOMEBREW_NO_AUTO_UPDATE=1
           command -v xcodegen || brew install xcodegen
           mkdir -p NativeNP1160
           cat NativeNP1160/support-chunks/part-* | gzip -dc > NativeNP1160/libNP1160Support.a
@@ -25,10 +26,10 @@ jobs:
           gzip -dc NativeNP1160/core.a.gz > NativeNP1160/libNP1160Core.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           command -v zstd || brew install zstd
-          echo 'fc186eedad454b2d7c9604393e1a9ae3a988eeda47b9ccf936f175e50331b166  NativeNP1160/core-stage38b.patch.zst' | shasum -a 256 -c
+          echo '0a85a3038e19057f963644b6098449e95f4a83ec7af82de301f740831b94b9d3  NativeNP1160/core-stage39b.patch.zst' | shasum -a 256 -c
           mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage36a.a
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage38b.patch.zst -o NativeNP1160/libNP1160Core.a
-          echo '10e8e9d7ebaab242d93a24667e1dc4d70d411aef9ad65524a3faf610ef51b093  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage39b.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '2fffc35e0445fa29f1f53b4e0160ef8d23291ef1237f6c5d901c7d143ee163b8  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |

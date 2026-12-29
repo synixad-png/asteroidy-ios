@@ -128,9 +128,7 @@ struct NP1160EquipmentMenu: View {
                 guard NP1160UIFont.loaded else { throw NP1160NativeSession.Failure.create }
                 if page==0{art=UIImage(data:try NP1160NativeAssets.ownedData(.mainArt))}
                 else{
-                    let l=try NP1160NativeAssets.ownedData(.startupLogo)
-                    guard l.count==476*138*4,let p=CGDataProvider(data:l as CFData),let img=CGImage(width:476,height:138,bitsPerComponent:8,bitsPerPixel:32,bytesPerRow:476*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGBitmapInfo(rawValue:CGImageAlphaInfo.last.rawValue),provider:p,decode:nil,shouldInterpolate:true,intent:.defaultIntent)else{throw NP1160NativeSession.Failure.create}
-                    logo=UIImage(cgImage:img)
+                    logo=try NP1160MenuLogo.load()
                 }
                 step(action:1)
             }catch{failed(String(describing:error))}
