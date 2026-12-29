@@ -71,7 +71,17 @@ final class NP1160StaticGLBMetal {
             guard nativePose?.nodeCount == asset.nodes.count else{throw Failure.malformed("H55 pose node count")}
             try nativePose?.update(seconds:0,animated:false)
         }else{
-            guard asset.animations.isEmpty else{throw Failure.unsupported("unmapped animated route")}
+            // The checked NP1160 burrow GLB has an authored articulation preview.
+            // PC DrawBurrowRig1078 never plays that clip: the native game supplies
+            // the 18 authoritative world matrices (including reflected draws).
+            // All other unhandled animation routes remain rejected.
+            if source == .burrowSerpent{
+                guard asset.animations.count==1,asset.animations.first?.name=="Articulation_preview" else{
+                    throw Failure.malformed("burrow preview clip")
+                }
+            }else{
+                guard asset.animations.isEmpty else{throw Failure.unsupported("unmapped animated route")}
+            }
             nativePose=nil
         }
         pose=nativePose
@@ -298,6 +308,8 @@ final class NP1160StaticGLBMetal {
             guard abs(simd_determinant(m))>1e-20 else{return nil}
             return(m,simd_transpose(simd_inverse(m)),.zero,.zero)
         }
+        // The procedural burrow rig must never fall back to its authored bind pose.
+        if source == .burrowSerpent{return nil}
         guard let pose=pose ?? (tunnel ? tunnelCoinPose:nil) else{return(d.matrix,d.normal,.zero,.zero)}
         let r=pose[d.node]
         guard r.active != 0 else{return nil}

@@ -1,4 +1,4 @@
-name: NP1160 Stage60 simulator GC linker fix and actual iOS and iPadOS game launch tests
+name: NP1160 Stage62 simulator menu and actual mission launch tests
 on:
   push:
     branches: [np1160-ios-test]
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=62 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=64 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
       - name: Boot and exercise actual game on simulators
         run: |
@@ -56,6 +56,18 @@ jobs:
             xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > "sim-screens/$KIND-live.log" 2>&1 &
             LOGPID=$!
             sleep 3
+            # Exercise the actual Swift home view and all 21 source captions.
+            START=$(wc -l < "sim-screens/$KIND-live.log")
+            SIMCTL_CHILD_NP1160_SCREENSHOT_MENU=1 xcrun simctl launch "$UDID" "$BID"
+            HOME_OK=0
+            for I in $(seq 1 36); do
+              sleep 3
+              tail -n +$((START+1)) "sim-screens/$KIND-live.log" > "sim-screens/$KIND-home.log"
+              if grep -q 'NP1160_HOME_TEXT_READY' "sim-screens/$KIND-home.log"; then HOME_OK=1; break; fi
+              if grep -q 'integration.*NP1160 build' "sim-screens/$KIND-home.log"; then break; fi
+            done
+            echo "$KIND HOME_TEXT_READY=$HOME_OK" | tee -a sim-screens/results.txt
+            if [ "$HOME_OK" -ne 1 ]; then FAILED=1; fi
             if [ "$KIND" = iPhone ]; then MISSIONS="1 5 9 13 17 21"; else MISSIONS="1 5"; fi
             for M in $MISSIONS; do
               xcrun simctl terminate "$UDID" "$BID" || true
@@ -93,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage60-simulator-runtime-diagnostics
+          name: NP1160-stage62-simulator-runtime-diagnostics
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

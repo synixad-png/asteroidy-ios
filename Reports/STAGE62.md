@@ -1,0 +1,7 @@
+# Stage62 — native NP1160 rigid burrow asset route (TEST)
+
+Actual Stage60 simulator run 52594694847: iPhone cold startup music reached NP1160_AUDIO_READY; all six iPhone missions 1/5/9/13/17/21 and iPad missions 1/5 failed before presentation with burrowSerpent: unmapped animated route. Verified diagnostic artifact 18179256891 SHA256 55b90050619770b2a17261c872f32414e2a7e03b6a4e8e1fb3aaedf558a1c307.
+
+PC ZIP NP1160 SHA256 42cd59e16cbca76d14c15e5ed3d3680dc89cad942bbd4af5f782e17eb2e4e699. Exact burrow glb SHA256 f2ca20aa615767633221a32cf6e7346dc70b9ba1025d2caad55dccd60553a281. 18 distinct Part_00…Part_17 opaque meshes, zero skin objects, one Articulation_preview clip rotating 18 Joint nodes. Actual PC Shared/Gameplay/Burrow1078.cs ConfigureBurrow1078 and DrawBurrowRig1078 use procedural matrices, not preview; BurrowWorld1081.cs uses same matrices for mirror. iOS NP1160BurrowMetal already gets 18*17 authoritative rows from native core and CombatPass supplies these for normal/reflected rendering. This repair permits-only this verified authored preview but does not play it, and refuses bind pose if the native rig is absent. Other unmapped animation failures remain explicit. No modified PC gameplay, model, textures, animation or native archives. Stage61 text bridge fix retained.
+
+Simulator test now also checks actual home screen caption retrieval on both device types. Device and simulator Xcode builds pending. Do not label as working until actual render and device tests.
