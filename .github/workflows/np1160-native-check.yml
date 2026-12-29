@@ -1,4 +1,4 @@
-name: NP1160 stage62 native rigid burrow route IPA
+name: NP1160 stage63 original touch navigation audio IPA
 on:
   push:
     branches: [np1160-ios-test]
@@ -16,6 +16,13 @@ jobs:
           set -euo pipefail
           swiftc InteropNP1160/NP1160TextLease.swift Tools/NP1160TextLeaseTests.swift -o "$RUNNER_TEMP/np1160-text-check"
           "$RUNNER_TEMP/np1160-text-check"
+      - name: Verify original control layout and current navigation projection
+        run: |
+          set -euo pipefail
+          test "$(git hash-object ASTEROIDYiOS/SourceCombatTouchZones568.swift)" = c44bdc5d691dfb6eedd33b1ae02ae74d7746e289
+          python3 -c 'from pathlib import Path; s=Path("ASTEROIDYiOS/NP1160OrbitHUD.swift").read_text(); p=s[s.index("struct NP1160OrbitNavigationFrame"):s.index("/// True OrbitHud330")]; Path("/tmp/np1160-nav.swift").write_text("import Foundation\nimport simd\n"+p)'
+          swiftc /tmp/np1160-nav.swift ASTEROIDYiOS/CombatHUDViewport568.swift ASTEROIDYiOS/HudControlLayout600.swift Tools/NP1160TouchOrbitTests.swift -o "$RUNNER_TEMP/np1160-touch-check"
+          "$RUNNER_TEMP/np1160-touch-check"
       - name: Configure actual Xcode project
         run: |
           set -euo pipefail
@@ -31,15 +38,15 @@ jobs:
           gzip -dc NativeNP1160/core.a.gz > NativeNP1160/libNP1160Core.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           command -v zstd || brew install zstd
-          echo 'd774452395a018f812a7caad1b79fd0bceaee24c4c316a8abc37d01a3cd57334  NativeNP1160/core-stage60.patch.zst' | shasum -a 256 -c
+          echo '9dda6a8f5a4ae78d9d6e4b5f2d4730c935d3c265d89dab4fc053f90ed5bb0bf5  NativeNP1160/core-stage63.patch.zst' | shasum -a 256 -c
           mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage36a.a
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage60.patch.zst -o NativeNP1160/libNP1160Core.a
-          echo '0befbb004541179af068606579a7929233ca92af7af817728844abb631de2435  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage63.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '5201fbbaaca34ed9d7e747a9194268309638dd9cd1413147eafbe9272f3bd58e  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |
           set -euo pipefail
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=64 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=65 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
 
       - name: Package actual built iOS and iPadOS application
         run: |
@@ -59,11 +66,11 @@ jobs:
           python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); rows=[r for c in p for r in c["rows"]]; ids=[r["id"] for r in rows]; assert 40 not in ids and 41 not in ids and 0 in ids; assert next(r for r in rows if r["id"]==0)["count"]==6; assert next(r for r in rows if r["id"]==23)["count"]==3; assert next(r for r in rows if r["id"]==185)["count"]==2; assert next(r for r in rows if r["id"]==7)["count"]==2; assert next(r for r in rows if r["id"]==84)["count"]==4; assert "fsr" not in json.dumps(rows,ensure_ascii=False).lower(); print("MOBILE_SCHEMA_NATIVE_PASS",len(rows))' "$SCHEMA"
           cp "$APP/$EXE" "$RUNNER_TEMP/np1160-executable-original"
           mkdir -p "$GITHUB_WORKSPACE/native-symbols"
-          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage62-symbols.txt"
-          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage62-uuid.txt"
-          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage62-symbols.txt"
-          grep -q "_np_audio_route" "$GITHUB_WORKSPACE/native-symbols/Stage62-symbols.txt"
-          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage62-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
+          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage63-symbols.txt"
+          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage63-uuid.txt"
+          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage63-symbols.txt"
+          grep -q "_np_audio_route" "$GITHUB_WORKSPACE/native-symbols/Stage63-symbols.txt"
+          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage63-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
           if xcrun strip -S -x "$APP/$EXE" && python3 Tools/verify_np1160_strip.py "$RUNNER_TEMP/np1160-executable-original" "$APP/$EXE"; then
             xcrun nm -gU "$APP/$EXE" > "$RUNNER_TEMP/np1160-exports.txt"
             grep -E " _np_campaign_create$| _np_core_tick$| _np_asset_open$" "$RUNNER_TEMP/np1160-exports.txt"
@@ -78,21 +85,21 @@ jobs:
           plutil -extract UIDeviceFamily json -o - "$APP/Info.plist" | python3 -c 'import json,sys; assert sorted(json.load(sys.stdin)) == [1,2], "missing iPhone/iPad support"'
           mkdir -p "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output"
           ditto "$APP" "$RUNNER_TEMP/np1160-package/Payload/ASTEROIDY iOS.app"
-          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE62_BURROW_RIG_NATIVE_LEAN_UNSIGNED.ipa"
+          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE63_TOUCH_ORBIT_AUDIO_UNSIGNED.ipa"
           cd "$GITHUB_WORKSPACE/ipa-output"
-          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE62_BURROW_RIG_NATIVE_LEAN_UNSIGNED.ipa
-          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE62_BURROW_RIG_NATIVE_LEAN_UNSIGNED.ipa | tee SHA256.txt
+          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE63_TOUCH_ORBIT_AUDIO_UNSIGNED.ipa
+          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE63_TOUCH_ORBIT_AUDIO_UNSIGNED.ipa | tee SHA256.txt
           printf 'NP1160 native campaign; iPhone/iPad arm64; unsigned optimized test build (-O), not production or performance-certified.\n' > README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NEBULANCE-PRIME-NP1160-iOS-stage62-texture-audio-native-lean-unsigned
+          name: NEBULANCE-PRIME-NP1160-iOS-stage63-texture-audio-native-lean-unsigned
           path: ipa-output/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: NP1160-stage62-native-symbols
+          name: NP1160-stage63-native-symbols
           path: native-symbols/
           if-no-files-found: error
           retention-days: 7

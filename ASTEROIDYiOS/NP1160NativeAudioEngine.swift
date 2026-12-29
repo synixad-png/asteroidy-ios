@@ -14,7 +14,7 @@ final class NP1160NativeAudioEngine{
     init(music:Float,effects:Float)throws{
         let session=try NP1160NativeAudioSession(music:music,effects:effects);core=session
         #if targetEnvironment(simulator)
-        let test=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"] != nil || ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"
+        let test=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"] != nil || ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1" || ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_ORBIT"]=="1"
         let deferred=UIDevice.current.userInterfaceIdiom == .phone && !test
         #else
         let deferred=UIDevice.current.userInterfaceIdiom == .phone

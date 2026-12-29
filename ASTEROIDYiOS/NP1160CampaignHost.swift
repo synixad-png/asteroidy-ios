@@ -21,6 +21,16 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var summary=[Float]()
     @Published private(set) var summaryLabels=[String]()
     @Published private(set) var orbitRows=[Float]()
+    @Published private(set) var orbitNavigation:NP1160OrbitNavigationFrame?
+    func orbitNavigated(_ frame:NP1160OrbitNavigationFrame){
+        if orbitNavigation != frame{orbitNavigation=frame}
+        #if targetEnvironment(simulator)
+        if !simulatorOrbitLogged,let a=frame.arrow{
+            simulatorOrbitLogged=true
+            Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_ORBIT_NAVIGATION target=\(a.mission,privacy:.public) x=\(a.x,privacy:.public) y=\(a.y,privacy:.public) visible=\(frame.markers.count,privacy:.public)")
+        }
+        #endif
+    }
     @Published private(set) var jumpRows=[Float]()
     @Published private(set) var jumpLabels=[String]()
     @Published private(set) var wheelRows=[Float]()
@@ -45,6 +55,7 @@ final class NP1160CampaignOwner:ObservableObject{
     private var lastVerifiedKey:NP1160CampaignRoute.Key?
     #if targetEnvironment(simulator)
     private var simulatorNativeTicks=0
+    private var simulatorOrbitLogged=false
     #endif
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
@@ -75,7 +86,10 @@ final class NP1160CampaignOwner:ObservableObject{
             route=try c.campaignRoute()
             #if targetEnvironment(simulator)
             if let captureMission,(1...25).contains(captureMission){page = .campaign;touch.move_x=0.45;touch.aim_x=0.7;touch.aim_y=0.4;touch.flags=1|8}
-            else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}
+            else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_ORBIT"]=="1"{
+                guard try c.command(.startFresh) else{throw NP1160NativeSession.Failure.command(-1)}
+                route=try c.campaignRoute();page = .campaign
+            }else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}
             #endif
         }catch{fail(String(describing:error))}
     }
@@ -155,10 +169,11 @@ final class NP1160CampaignOwner:ObservableObject{
         if retroLines != retro{retroLines=retro}
     }
     func release(){touch=NPFrameInput();oldPad=0;oldKeyboard=0;keyboardWasActive=false;SourceHardwareInput586.shared.clearKeyboard()}
-    func move(_ size:CGSize,aim:Bool){
-        let x=Float(max(-1,min(1,size.width/65))),y=Float(max(-1,min(1,size.height/65)))
-        if aim{touch.aim_x=x;touch.aim_y=y;if x != 0 || y != 0{touch.flags |= 8|64}else{touch.flags &= ~(8|64)}}
-        else{touch.move_x=x;touch.move_y=y}
+    func moveTouch(_ v:Vec2,aim:Bool){
+        if aim{
+            touch.aim_x=v.x;touch.aim_y=v.y
+            if v.x != 0 || v.y != 0{touch.flags |= 8}else{touch.flags &= ~8}
+        }else{touch.move_x=v.x;touch.move_y=v.y}
     }
     func hold(_ bit:Int32,_ active:Bool){if active{touch.flags |= bit}else{touch.flags &= ~bit}}
     func command(_ action:NP1160NativeSession.CampaignAction,value:Int32=0){
@@ -181,12 +196,12 @@ final class NP1160CampaignOwner:ObservableObject{
             if pending != musicPending{musicPending=pending;musicProgress=0;if pending{readyKey=nil;loaded=false;driver?.resetClock()}}
             if pending{let progress=Int(max(0,min(999,try audio.core.state().work)))/10;if progress != musicProgress{musicProgress=progress}}
         }else if musicPending{musicPending=false}
-        if route?.key != r.key{readyKey=nil;loaded=false;presented=false;meter.reset();displayReading="";driver?.resetClock()}
+        if route?.key != r.key{release();readyKey=nil;loaded=false;presented=false;meter.reset();displayReading="";driver?.resetClock()}
         if route != r{route=r}
         if black != state.scene_black{black=state.scene_black}
         if introTime != state.intro_time{introTime=state.intro_time}
         let lang=try c.language();let languageChanged=language != lang;if languageChanged{language=lang}
-        if r.key.kind == .orbit{orbitRows=try c.orbitUIFrame()}else if !orbitRows.isEmpty{orbitRows=[]}
+        if r.key.kind == .orbit{orbitRows=try c.orbitUIFrame()}else if !orbitRows.isEmpty{orbitRows=[];orbitNavigation=nil}
         if state.wheel_open != 0{
             let next=try c.wheelUIFrame(),changed=wheelRows.count != next.count || (wheelRows.count>6 && (wheelRows[2] != next[2] || wheelRows[3] != next[3] || wheelRows[4] != next[4] || wheelRows[5] != next[5] || wheelRows[6] != next[6]))
             wheelRows=next
@@ -295,6 +310,7 @@ final class NP1160CampaignOwner:ObservableObject{
 struct NP1160CampaignHost:View{
     @Environment(\.scenePhase) private var lifecycle
     @StateObject private var owner=NP1160CampaignOwner()
+    @State private var touchInsets=W3ScreenInsets568()
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     var body:some View{
         ZStack{
@@ -329,11 +345,11 @@ struct NP1160CampaignHost:View{
 
                                 if !route.paused && !route.lost && owner.loaded && !owner.physicalPad && !route.summary && !route.finale{touchControls(route)}
                             case .orbit:
-                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail).ignoresSafeArea()
+                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail,orbitNavigation:owner.orbitNavigated).ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{
                                     if !owner.physicalPad{touchControls(route)}
-                                    NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)}).colorMultiply(owner.paletteTint)
+                                    NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),navigation:owner.orbitNavigation,select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)}).colorMultiply(owner.paletteTint)
                                 }
                             case .arrival:
                                 NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
@@ -376,7 +392,7 @@ struct NP1160CampaignHost:View{
                     ShareLink(item:error){Text("Share diagnostic log")}
                 }.padding(24).frame(maxWidth:720).foregroundStyle(.white).background(.black)
             }
-        }.ignoresSafeArea().onAppear{owner.begin()}
+        }.ignoresSafeArea().background{W3SafeAreaReader568(insets:$touchInsets).frame(width:0,height:0).allowsHitTesting(false)}.onAppear{owner.begin()}
          .onReceive(tick){_ in owner.pulse(ProcessInfo.processInfo.systemUptime)}
          .onChange(of:lifecycle){value in owner.background(value == .active)}
          .alert("NEBULANCE PRIME",isPresented:Binding(get:{owner.notice != nil},set:{if !$0{owner.notice=nil}})){Button("OK"){owner.notice=nil}}message:{Text(owner.notice ?? "")}
@@ -386,39 +402,59 @@ struct NP1160CampaignHost:View{
         let actions=NP1160TouchPolicy.actions(mode)
         let ink=Color(red:244/255,green:240/255,blue:232/255)
         return GeometryReader{g in
-            VStack{
-                HStack{
+            let viewport=CombatHUDViewport568(width:Double(g.size.width),height:Double(g.size.height),safeLeft:touchInsets.left,safeRight:touchInsets.right,safeTop:touchInsets.top,safeBottom:touchInsets.bottom)
+            let compact=g.size.height<550
+            let layout=HudControlLayout600.load()
+            let pause=HudControlLayout600.frame(layout.resolved("control.pause"),viewport:viewport,compact:compact)
+            ZStack{
+                if actions.contains(.move){
+                    SourceCombatTouchZones568(onMove:{owner.moveTouch($0,aim:false)},
+                        onAim:{owner.moveTouch($0,aim:true)},onFire:{owner.hold(1,$0)})
+                }
+                control(.pause,frame:pause){owner.command(.pause)}
+                if actions.contains(.bomb) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[9]>0)){
+                    control(.bomb,frame:HudControlLayout600.frame(layout.resolved("control.bomb"),viewport:viewport,compact:compact)){owner.command(.useBomb)}
+                }
+                if actions.contains(.shield) && owner.hudRows.count>11 && owner.hudRows[6]>0{
+                    heldControl(.shield,frame:HudControlLayout600.frame(layout.resolved("control.shield"),viewport:viewport,compact:compact))
+                }
+                if actions.contains(.boost) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[11]>0)){
+                    heldControl(.boost,frame:HudControlLayout600.frame(layout.resolved("control.boost"),viewport:viewport,compact:compact))
+                }
+                // New NP1160 actions remain available without replacing the
+                // original two full-screen touch domains or central controls.
+                VStack{
                     Spacer()
-                    if actions.contains(.view){tapButton(.view){owner.command(.toggleTrophyView)}}
-                    if mode == .trophy{tapButton(.skip){owner.command(.skipCinematic)}}
-                    tapButton(.pause){owner.command(.pause)}
-                }.padding(.top,18).padding(.trailing,max(24,g.safeAreaInsets.trailing+12))
-                Spacer()
-                HStack(alignment:.bottom){
-                    if actions.contains(.move){stick(.move,aim:false,size:108)}
-                    Spacer(minLength:12)
-                    VStack(spacing:8){
-                        HStack{
-                            if actions.contains(.shield){holdButton(.shield)}
-                            if actions.contains(.lance){holdButton(.lance)}
-                            if actions.contains(.armory){holdButton(.armory)}
-                            if actions.contains(.up){holdButton(.up);holdButton(.down);holdButton(.recenter)}
-                        }
-                        HStack{
-                            if actions.contains(.bomb){tapButton(.bomb){owner.command(.useBomb)}}
-                            if actions.contains(.boost){holdButton(.boost)}
-                            if actions.contains(.fire){holdButton(.fire)}
-                            if actions.contains(.aim){stick(.aim,aim:true,size:92)}
-                        }
-                    }
-                }.padding(.horizontal,max(18,max(g.safeAreaInsets.leading,g.safeAreaInsets.trailing)+12)).padding(.bottom,max(22,g.safeAreaInsets.bottom+12))
+                    HStack{
+                        Spacer()
+                        if actions.contains(.view){tapButton(.view){owner.command(.toggleTrophyView)}}
+                        if mode == .trophy && actions.contains(.skip){tapButton(.skip){owner.command(.skipCinematic)}}
+                        if actions.contains(.lance){holdButton(.lance)}
+                        if actions.contains(.armory){holdButton(.armory)}
+                        if actions.contains(.up){holdButton(.up);holdButton(.down);holdButton(.recenter)}
+                        Spacer()
+                    }.padding(.bottom,max(22,CGFloat(touchInsets.bottom)+12))
+                }.allowsHitTesting(true)
             }.foregroundStyle(ink)
         }.onDisappear{owner.release()}
     }
-    private func stick(_ a:NP1160TouchPolicy.Action,aim:Bool,size:CGFloat)->some View{
-        Circle().strokeBorder(.white.opacity(0.55),lineWidth:1).frame(width:size,height:size)
-            .overlay(Text(a.title(Int(owner.language))).font(.caption)).contentShape(Circle())
-            .gesture(DragGesture(minimumDistance:0).onChanged{owner.move($0.translation,aim:aim)}.onEnded{_ in owner.move(.zero,aim:aim)})
+    private func control(_ a:NP1160TouchPolicy.Action,frame:HudControlLayout600.Frame,action:@escaping()->Void)->some View{
+        Button(action:action){
+            Text(a.title(Int(owner.language))).font(.system(size:12,weight:.semibold,design:.monospaced))
+                .frame(width:CGFloat(frame.width),height:CGFloat(frame.height))
+                .background(Color.black.opacity(0.36),in:RoundedRectangle(cornerRadius:4))
+                .overlay(RoundedRectangle(cornerRadius:4).stroke(.cyan.opacity(0.45),lineWidth:1))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).position(x:CGFloat(frame.centerX),y:CGFloat(frame.centerY))
+    }
+    private func heldControl(_ a:NP1160TouchPolicy.Action,frame:HudControlLayout600.Frame)->some View{
+        Text(a.title(Int(owner.language))).font(.system(size:12,weight:.semibold,design:.monospaced))
+            .frame(width:CGFloat(frame.width),height:CGFloat(frame.height))
+            .background(Color.black.opacity(0.36),in:RoundedRectangle(cornerRadius:4))
+            .overlay(RoundedRectangle(cornerRadius:4).stroke(.cyan.opacity(0.45),lineWidth:1))
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance:0).onChanged{_ in if let bit=a.holdBit{owner.hold(bit,true)}}.onEnded{_ in if let bit=a.holdBit{owner.hold(bit,false)}})
+            .position(x:CGFloat(frame.centerX),y:CGFloat(frame.centerY))
     }
     private func tapButton(_ a:NP1160TouchPolicy.Action,action:@escaping()->Void)->some View{
         Button(action:action){Text(a.title(Int(owner.language))).font(.caption2).padding(10).background(.black.opacity(0.35),in:Capsule())}

@@ -12,7 +12,8 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
     let presented:()->Void
     let displayed:(Double)->Void
     let failed:(String)->Void
-    func makeCoordinator()->Coordinator{Coordinator(driver:driver,ready:ready,presented:presented,displayed:displayed,failed:failed)}
+    var orbitNavigation:((NP1160OrbitNavigationFrame)->Void)?=nil
+    func makeCoordinator()->Coordinator{Coordinator(driver:driver,ready:ready,presented:presented,displayed:displayed,failed:failed,navigation:orbitNavigation)}
     func makeUIView(context:Context)->MTKView{
         let v=MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
         v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float
@@ -29,10 +30,11 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
         private let driver:NP1160FrameDriver, ready:(NP1160CampaignRoute.Key)->Void, presented:()->Void,displayed:(Double)->Void,failed:(String)->Void
         var route:NP1160CampaignRoute?
         private var q:MTLCommandQueue?,arena:CarbonisFXStreamingBuffers568?,pass:NP1160CombatPass?
+        private let navigation:((NP1160OrbitNavigationFrame)->Void)?
         private var key:NP1160CampaignRoute.Key?,announced=false,stopped=false
         private var arrival:NP1160MissionArrivalMetal?,orbit:NP1160OrbitMetal?
-        init(driver:NP1160FrameDriver,ready:@escaping(NP1160CampaignRoute.Key)->Void,presented:@escaping()->Void,displayed:@escaping(Double)->Void,failed:@escaping(String)->Void){
-            self.driver=driver;self.ready=ready;self.presented=presented;self.displayed=displayed;self.failed=failed
+        init(driver:NP1160FrameDriver,ready:@escaping(NP1160CampaignRoute.Key)->Void,presented:@escaping()->Void,displayed:@escaping(Double)->Void,failed:@escaping(String)->Void,navigation:((NP1160OrbitNavigationFrame)->Void)?){
+            self.driver=driver;self.ready=ready;self.presented=presented;self.displayed=displayed;self.failed=failed;self.navigation=navigation
         }
         func configure(_ view:MTKView,route:NP1160CampaignRoute){
             self.route=route
@@ -71,7 +73,9 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
                     guard let self,!self.stopped,self.key==k else{return}
                     switch result{case .success:if !self.announced{self.announced=true;self.ready(k)}
                     case .failure(let e):self.stopped=true;self.failed(String(describing:e))}
-                },displayed:{[weak self] t in guard let self,!self.stopped,self.key==k else{return};self.displayed(t);self.presented()});return}
+                },displayed:{[weak self] t in guard let self,!self.stopped,self.key==k else{return};self.displayed(t);self.presented()},navigation:{[weak self] frame in
+                    DispatchQueue.main.async{[weak self] in guard let self,!self.stopped,self.key==k else{return};self.navigation?(frame)}
+                });return}
                 guard let pass,try pass.isReady() else{return};let k=live.key
                 if pass.draw(in:view,arena:arena,presentationOnly:true,displayed:{[weak self] t in guard let self,!self.stopped,self.key==k else{return};self.displayed(t);self.presented()}){
                     if !announced{announced=true;let k=live.key;DispatchQueue.main.async{[weak self] in self?.ready(k)}}

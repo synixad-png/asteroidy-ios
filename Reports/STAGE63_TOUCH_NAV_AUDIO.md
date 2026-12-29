@@ -1,0 +1,7 @@
+# NP1160 Stage63 / build 65 (2026-12-29)
+User confirmed build64 reaches gameplay, reported changed touch controls, missing planet mission navigation and looping shooting SFX.
+- Reuse original unchanged SourceCombatTouchZones568 Git blob c44bdc5d691dfb6eedd33b1ae02ae74d7746e289; original transparent left /110 and right /100 with hold fire. Original HudControlLayout600 and actual UIWindow safe insets; center pause. New NP1160 functions remain.
+- Windows Orbit50.OrbitNavigation50 and OrbitWorld51.Route51: native rows export real bearing and selected readiness; same Metal frame camera, original projected target arrow, visible numbered beacons, presence independent of optional glow. Native beacon radius, alpha, base and 64-ring geometry match PC.
+- Windows Program.cs line 506 consumes transient shot, blast, pickup, enemy, boss, announcement events after AudioWorker.Request. Native bridge omitted clearing; now exact same reset after each source simulation step. No change to source sound waveforms, mixer, gameplay, progression, PC production or original iOS branch.
+- Local managed compile PASS. Real native source mailbox test 10201 checks on all 25 missions, drains old event and confirms it does not requeue for two subsequent requests. Native orbit data test 5851 checks, 25 targets, actual Route51, readiness, visibility, ring dimensions. Native arm64 and simulator x64 both 135 exports; patch round trip byte-identical.
+- Xcode device compile and live simulator tests pending; physical user device validation still required.

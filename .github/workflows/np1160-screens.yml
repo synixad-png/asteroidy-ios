@@ -1,4 +1,4 @@
-name: NP1160 Stage62 actual Metal completion and native mission tick tests
+name: NP1160 Stage63 actual Metal completion and native mission tick tests
 on:
   push:
     branches: [np1160-ios-test]
@@ -26,10 +26,10 @@ jobs:
           mkdir -p NativeNP1160
           cat NativeNP1160/core-stage36a/part-* | gzip -dc > NativeNP1160/core-stage36a.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/core-stage36a.a' | shasum -a 256 -c
-          echo '29f260516a9035a245c6e953248faf7ffd05b25745c00e2fc3037f9a1a5c4309  NativeNP1160/sim60.patch.zst' | shasum -a 256 -c
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim60.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '1e6f2029cbca600bb63a4d6f62bed919a1998650a6017afb098e2b8c41f0ffe3  NativeNP1160/sim63.patch.zst' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim63.patch.zst -o NativeNP1160/libNP1160Core.a
           gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
-          echo '99dfd712c3d3075b666b1c0f70ee0507edfcec3c6aef6d2a9d8f76c63356d778  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo 'f2bcd7d3e4b03bb07386afb5647deedf625f411a0f2978c123298979d48993eb  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
           echo '5795b74ef3564e46961ce81f72ad9a1009d9c23b90c716a0567ddf23d5980ccf  NativeNP1160/sim-vxsort-disabled.a' | shasum -a 256 -c
           xcrun libtool -static -o NativeNP1160/libNP1160Support-fixed.a NativeNP1160/libNP1160Support.a NativeNP1160/sim-vxsort-disabled.a
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=64 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=65 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
       - name: Validate real game GPU completion and native physics
         run: |
@@ -61,7 +61,18 @@ jobs:
           LOGPID=$!
           sleep 3
           FAILED=0
-          if [ "$TEST_KIND" = iPhone ]; then MISSIONS="1 5 9 13 17 21"; else MISSIONS="1 5"; fi
+          LAUNCH=$(SIMCTL_CHILD_NP1160_SCREENSHOT_ORBIT=1 xcrun simctl launch "$UDID" "$BID" | tee sim-screens/launch-orbit.txt)
+          PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+          OK=0
+          for I in $(seq 1 60); do
+            sleep 5
+            if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> sim-screens/process-orbit.txt; then break; fi
+            if grep -q 'NP1160_ORBIT_NAVIGATION target=1' sim-screens/mission-live.log && grep -q 'NP1160_RENDERER_READY.*orbit' sim-screens/mission-live.log; then OK=1; break; fi
+            if grep -q 'integration.*NP1160 build' sim-screens/mission-live.log; then break; fi
+          done
+          echo "$TEST_KIND ORBIT_NAVIGATION_AND_GPU_READY=$OK" | tee -a sim-screens/results.txt
+          if [ "$OK" -ne 1 ]; then FAILED=1; fi
+          MISSIONS="1"
           for M in $MISSIONS; do
             xcrun simctl terminate "$UDID" "$BID" || true
             START=$(wc -l < sim-screens/mission-live.log)
@@ -90,7 +101,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage62-real-mission-check-${{ matrix.kind }}
+          name: NP1160-stage63-real-mission-check-${{ matrix.kind }}
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

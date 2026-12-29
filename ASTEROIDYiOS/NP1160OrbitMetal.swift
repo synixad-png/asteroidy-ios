@@ -68,7 +68,7 @@ final class NP1160OrbitMetal {
         lock.lock();defer{lock.unlock()};if let failure{throw failure}
         guard models.count==sources.count,let belt else{return nil};return(models,belt)
     }
-    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,finished:@escaping(Result<Void,Error>)->Void,displayed:((Double)->Void)?=nil)throws->Bool{
+    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,finished:@escaping(Result<Void,Error>)->Void,displayed:((Double)->Void)?=nil,navigation:((NP1160OrbitNavigationFrame)->Void)?=nil)throws->Bool{
         guard let (models,belt)=try ready(),let drawable=view.currentDrawable,let directPass=view.currentRenderPassDescriptor,let command=queue.makeCommandBuffer()else{return false}
         let width=Float(view.drawableSize.width),height=Float(view.drawableSize.height)
         guard width>0,height>0 else{return false}
@@ -97,6 +97,7 @@ final class NP1160OrbitMetal {
             frame.level=1
             let matrices=NP1160FrameMatrices(frame,aspect:width/height)
             let focal=SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y)
+            navigation?(NP1160OrbitNavigationFrame.make(rows:rows,matrices:matrices))
             let material=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
             let lighting=try NP1160SourceLightingSettings(core:driver.core);terrain.sourceLighting=lighting;pilot.sourceLighting=lighting
             for m in models.values{try m.prepare(seconds:frame.clock);m.sourceMaterial=material}
@@ -136,7 +137,7 @@ final class NP1160OrbitMetal {
             if settings.glow{atmosphere.encode(e,frame:frame,matrices:matrices)}
             belt.encode(e,frame:frame,matrices:matrices)
             wreck.drawOrbit(e,frame:frame,matrices:matrices,position:SIMD3(rows[12],rows[13],rows[14]),scale:rows[15])
-            if settings.glow{try markers.encode(e,rows:rows,matrices:matrices,arena:arena)}
+            try markers.encode(e,rows:rows,matrices:matrices,arena:arena)
             pilot.draw(encoder:e,frame:frame,matrices:matrices)
             exhaust.encode(e,matrices:matrices)
             _=try projectile.encode(e,core:driver.core,matrices:matrices,arena:arena)

@@ -86,6 +86,11 @@ namespace Nebulance.IOS{
    return mode==Mode.Intro?MusicMix.CampaignTrackForLevel1161(game.Level):MusicMix.TrackFor(game);
   }
   internal void UpdateNativeAudio(AudioWorker worker,bool presented,int preview,int revision){nativeAudio1160=worker;if(presented)worker.NotifyIntroPresented912(game);worker.Update(game,preview,revision);}
-  internal void RequestNativeAudio1160(){if(nativeAudio1160!=null)nativeAudio1160.Request(game);}
+  internal void RequestNativeAudio1160(){
+   if(nativeAudio1160!=null)nativeAudio1160.Request(game);
+   // Windows Program.cs:506 consumes transient events immediately after Request.
+   // Native Step62 has no Program loop; leaving the counters set requeues old shots forever.
+   game.ShotEvents=game.BlastEvents=game.BlastSound=game.PickupEvents=game.EnemyShotSound79=game.VoicePickup79=game.BossArrivalSound86=game.VoiceCueEvent=0;game.ClearHostileAudio914();
+  }
  }
 }

@@ -1,7 +1,7 @@
 #if NP1160_NATIVE_CORE
 import MetalKit
 import simd
-/// Source HomeFlight291 beacon poles and 40-segment 3D rings, source
+/// Source HomeFlight291 beacon poles and 64-segment 3D rings, source
 /// completed/unlocked tints, proper depth test. Not a screen-space overlay.
 final class NP1160OrbitMarkersMetal {
     private let projectile:NP1160ProjectileMetal
@@ -22,8 +22,8 @@ final class NP1160OrbitMarkersMetal {
                 let c=rgb*(alpha/255)
                 func vertex(_ x:SIMD3<Float>){vertices.append(contentsOf:[x.x,x.y,x.z,c.x,c.y,c.z,alpha])}
                 vertex(bottom);vertex(p)
-                for j in 0..<40{
-                    let a=Float(j)*Float.pi/20,b=Float(j+1)*Float.pi/20
+                for j in 0..<64{
+                    let a=Float(j)*Float.pi/32,b=Float(j+1)*Float.pi/32
                     vertex(p+(right*cos(a)+side*sin(a))*r);vertex(p+(right*cos(b)+side*sin(b))*r)
                 }
             }

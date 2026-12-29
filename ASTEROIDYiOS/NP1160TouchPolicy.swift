@@ -24,7 +24,7 @@ enum NP1160TouchPolicy {
             case .recenter:return ["CENTER","CENTRUJ","ZENTRIEREN","ЦЕНТР"]
             case .view:return ["FPP / TPP","FPP / TPP","FPP / TPP","FPP / TPP"]
             case .skip:return ["SKIP","POMIŃ","ÜBERSPRINGEN","ПРОПУСТИТЬ"]
-            case .pause:return ["II","II","II","II"]
+            case .pause:return ["PAUSE","PAUZA","PAUSE","ПАУЗА"]
             }
         }
         func title(_ lang:Int)->String{names[max(0,min(3,lang))]}
