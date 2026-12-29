@@ -65,6 +65,13 @@ final class NP1160NativeSession {
         guard n >= 0 || ((action == .choice || action == .raw) && n == -1) else{throw Failure.command(n)}
         return n
     }
+    /// Source SphereScene67 has two clocks; NEVER freeze the gameplay frame.
+    func weatherPresentation(_ raw:NPRenderFrame)throws->(frame:NPRenderFrame,animated:Bool){
+        let enabled=try settings(.choice,id:3)>0
+        var scene=raw
+        if !enabled{scene.clock=0}
+        return (scene,enabled)
+    }
     private(set) var cachedHudRows=[Float]()
     func hudUIFrame(seconds:Double)throws->[Float]{
         var v=[Float](repeating:0,count:392)

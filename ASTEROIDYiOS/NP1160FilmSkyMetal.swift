@@ -19,7 +19,7 @@ final class NP1160FilmSkyMetal {
         let cargoEnvironment,cargoBrdf:MTLTexture
     }
     struct SourceSettings: Equatable {
-        var density:Int=100,core:Float=155,haze:Float=155,color:Float=115,sizeMix:Float=180,motion:Bool=true,nebula:Bool=true,glow:Bool=true
+        var density:Int=100,core:Float=155,haze:Float=155,color:Float=115,sizeMix:Float=180,motion:Bool=true,nebula:Bool=true,glow:Bool=true,animated:Bool=true
         init(){}
         init(core session:NP1160NativeSession)throws{
             density=20+Int(try session.settings(.choice,id:186))*5
@@ -124,7 +124,7 @@ final class NP1160FilmSkyMetal {
                     mirrorReady:cubeReady,objectsReady:objects != nil,cargoEnvironment:cargoEnvironment,cargoBrdf:cargoBrdf)
     }
     func draw(_ encoder:MTLRenderCommandEncoder,view:simd_float4x4,focal:SIMD2<Float>,time:Float,height:Float,source:SourceSettings=SourceSettings()){
-        let angle=source.motion ? time*0.0015:0
+        let angle=source.motion && source.animated ? time*0.0015:0
         // PC settings defaults: Haze155 capped at 1.65, Core155, Color115,
         // SizeMix180 and density 100. Later bind real settings controls.
         var u=Uniforms(inverseView:simd_inverse(view),view:view,
@@ -138,7 +138,7 @@ final class NP1160FilmSkyMetal {
         encoder.setRenderPipelineState(stars)
         encoder.setVertexBuffer(starBuffer,offset:0,index:0)
         encoder.setVertexBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
-        var clock=time
+        var clock=source.animated ? time:0
         encoder.setVertexBytes(&clock,length:4,index:2)
         encoder.drawPrimitives(type:.point,vertexStart:0,vertexCount:24000*max(20,min(100,source.density))/100)
     }

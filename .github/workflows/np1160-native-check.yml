@@ -1,4 +1,4 @@
-name: NP1160 stage48A optimized lean IPA
+name: NP1160 stage49C optimized lean IPA
 on:
   push:
     branches: [np1160-ios-test]
@@ -26,10 +26,10 @@ jobs:
           gzip -dc NativeNP1160/core.a.gz > NativeNP1160/libNP1160Core.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           command -v zstd || brew install zstd
-          echo 'd6e6e714d85354053f7f47729718c3dbcd84d00cd33072aee622a8308a74789b  NativeNP1160/core-stage48a.patch.zst' | shasum -a 256 -c
+          echo '80ea4770d908447ede5e4e526ed756beb050fbe7d4ffbefcd58e3443ce1d103f  NativeNP1160/core-stage49c.patch.zst' | shasum -a 256 -c
           mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage36a.a
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage48a.patch.zst -o NativeNP1160/libNP1160Core.a
-          echo '245a20b4756d9a49bc659e47ccbb86c5df19e2747a2f85e7189aefca953e71cd  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/core-stage49c.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo 'bdf3807c50e195383e631096b43388700dc7f4bc7d022023c98a9a912b4e86c1  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |
@@ -64,14 +64,14 @@ jobs:
           plutil -extract UIDeviceFamily json -o - "$APP/Info.plist" | python3 -c 'import json,sys; assert sorted(json.load(sys.stdin)) == [1,2], "missing iPhone/iPad support"'
           mkdir -p "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output"
           ditto "$APP" "$RUNNER_TEMP/np1160-package/Payload/ASTEROIDY iOS.app"
-          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE48A_LEAN_UNSIGNED.ipa"
+          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE49C_LEAN_UNSIGNED.ipa"
           cd "$GITHUB_WORKSPACE/ipa-output"
-          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE48A_LEAN_UNSIGNED.ipa
-          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE48A_LEAN_UNSIGNED.ipa | tee SHA256.txt
+          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE49C_LEAN_UNSIGNED.ipa
+          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE49C_LEAN_UNSIGNED.ipa | tee SHA256.txt
           printf 'NP1160 native campaign; iPhone/iPad arm64; unsigned optimized test build (-O), not production or performance-certified.\n' > README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NEBULANCE-PRIME-NP1160-iOS-stage48A-lean-unsigned
+          name: NEBULANCE-PRIME-NP1160-iOS-stage49C-lean-unsigned
           path: ipa-output/
           if-no-files-found: error
           retention-days: 7

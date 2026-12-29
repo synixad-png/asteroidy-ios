@@ -251,7 +251,7 @@ final class NP1160CombatPass {
         }
     }
     private func prepare(_ frame:NPRenderFrame,_ actors:UnsafeBufferPointer<NPRenderActor>,
-                         models:[Family:NP1160StaticGLBMetal],planet:NP1160StaticGLBMetal?,matrices:NP1160FrameMatrices,width:Int,height:Int,arena:CarbonisFXStreamingBuffers568,rawPilot:simd_float4x4?=nil) throws -> MTLBuffer? {
+                         models:[Family:NP1160StaticGLBMetal],planet:NP1160StaticGLBMetal?,weatherFrame:NPRenderFrame,matrices:NP1160FrameMatrices,width:Int,height:Int,arena:CarbonisFXStreamingBuffers568,rawPilot:simd_float4x4?=nil) throws -> MTLBuffer? {
         batch.update(frame:frame,actors:actors)
         instances.removeAll(keepingCapacity:true);ranges.removeAll(keepingCapacity:true)
         triangleShapeRanges.removeAll(keepingCapacity:true)
@@ -293,7 +293,7 @@ final class NP1160CombatPass {
             pilotTwoShadowIndex=instances.count
             instances.append(matrices.forSecondPilot(frame).pilot)
         }
-        try prepareOrbits(frame)
+        try prepareOrbits(weatherFrame)
         try prepareTraffic(frame,models:models)
         relayInstances.removeAll(keepingCapacity:true);relayJets.removeAll(keepingCapacity:true)
         try driver.core.withRelayFrame{rows in
@@ -443,13 +443,20 @@ final class NP1160CombatPass {
                     }else{matrices=normal}
                     let approach=flight != nil
                     let planet=models[.planetSurface]
-                    for model in models.values {try model.prepare(seconds:frame.clock)}
+                    let weather=try driver.core.weatherPresentation(frame)
+                    let weatherFrame=weather.frame,animatedBackground=weather.animated
+                    for (family,model) in models{
+                        // Source weatherTime65 drives planet GLB and ferrofluid shape;
+                        // real flight, animation of craft, station and enemy bosses keep real time.
+                        let time=(family == .planetSurface || family == .boreasRock || family == .eclipseRock || family == .homeRock || family == .skyBoreas) ? weatherFrame.clock:frame.clock
+                        try model.prepare(seconds:time)
+                    }
                     let morphTrailPercent=(17...20).contains(frame.level) ? Int(try driver.core.settings(.raw,id:192)):0
-                    planet?.captureMorphTrail(seconds:frame.clock,wall:at,percent:morphTrailPercent,animated:frame.mode != 2,mission:frame.level)
+                    planet?.captureMorphTrail(seconds:weatherFrame.clock,wall:at,percent:morphTrailPercent,animated:frame.mode != 2,mission:frame.level)
                     try galleryBoss?.prepare(core:driver.core,arena:arena)
                     try astralBoss?.prepare(core:driver.core,arena:arena)
                     try finalBoss?.prepare(core:driver.core,arena:arena)
-                    let instanceBuffer=try prepare(frame,actors,models:models,planet:planet,matrices:matrices,width:width,height:height,arena:arena,rawPilot:approach ? normal.pilot:nil)
+                    let instanceBuffer=try prepare(frame,actors,models:models,planet:planet,weatherFrame:weatherFrame,matrices:matrices,width:width,height:height,arena:arena,rawPilot:approach ? normal.pilot:nil)
                     try fracture.prepare(core:driver.core,arena:arena)
                     try vortex?.prepare(core:driver.core)
                     try searchlight?.prepare(core:driver.core)
@@ -464,14 +471,15 @@ final class NP1160CombatPass {
                         relayJets:relayJets,plans:planar?.plans ?? [])
                     filmSky.disc.advance(clock:frame.clock,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z))
                     guard let skyBoreas=models[(5...8).contains(frame.level) ? .planetSurface:.skyBoreas]else{throw Failure.metal}
-                    let skySettings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core)
+                    var skySettings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core)
+                    skySettings.animated=animatedBackground
                     let lavaStrength=Float(try driver.core.settings(.choice,id:45))*0.05
                     let pickupFill=Float(try driver.core.settings(.choice,id:148))*0.0065
                     let materialSettings=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
                     for model in models.values{model.sourceMaterial=materialSettings}
                     let skyShadow=NP1160HomeTerrainMetal.Shadow(map:solarDepth.map,viewProjection:simd_float4x4(diagonal:SIMD4<Float>.zero))
-                    if (9...12).contains(frame.level){try filmSky.captureCube(command,frame:frame,objects:skyObjects,boreas:skyBoreas,shadow:skyShadow,source:skySettings)}
-                    try skyObjects.prepare(command,frame:frame,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),cube:false,boreas:skyBoreas,shadow:skyShadow,environment:filmSky.environment())
+                    if (9...12).contains(frame.level){try filmSky.captureCube(command,frame:weatherFrame,objects:skyObjects,boreas:skyBoreas,shadow:skyShadow,source:skySettings)}
+                    try skyObjects.prepare(command,frame:weatherFrame,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),cube:false,boreas:skyBoreas,shadow:skyShadow,environment:filmSky.environment())
                     var environment=filmSky.environment()
                     let depthPass=try solarDepth.begin(command,frame:frame)
                     if let buffer=instanceBuffer {
@@ -605,23 +613,23 @@ final class NP1160CombatPass {
                     defer{encoder.endEncoding()}
                     filmSky.draw(encoder,view:matrices.view,
                         focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),
-                        time:frame.clock,height:Float(view.drawableSize.height),source:skySettings)
+                        time:weatherFrame.clock,height:Float(view.drawableSize.height),source:skySettings)
                     skyObjects.draw(encoder)
-                    filmSky.disc.draw(encoder,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z),clock:frame.clock,width:Float(width),height:Float(height))
+                    filmSky.disc.draw(encoder,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z),clock:weatherFrame.clock,width:Float(width),height:Float(height))
                     var relayLight=NP1160RelayLight();try relayLight.update(core:driver.core,view:matrices.view,vortex:vortex?.rows ?? [])
                     let cut=burrow.cut(view:matrices.view)
                     let portalCut=NP1160PortalCut(rows:portalRows,view:matrices.view)
                     if let terrain {terrain.encode(encoder,frame:frame,matrices:matrices,lavaPower:lavaStrength,shadow:shadow,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}
                     else if let planet,let index=planetIndex,let buffer=instanceBuffer {
-                        let n=planet.encode(encoder,frame:frame,matrices:matrices,instances:buffer,
+                        let n=planet.encode(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
                             offset:index*MemoryLayout<simd_float4x4>.stride,count:1,variant:nil,shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)
                         if n==0{throw Failure.missingVariant(Int(frame.level))}
                         if morphTrailPercent>0{
-                            planet.encodeMorphTrail(encoder,frame:frame,matrices:matrices,instances:buffer,
+                            planet.encodeMorphTrail(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
                                 offset:index*MemoryLayout<simd_float4x4>.stride,shadow:shadow,environment:environment,
                                 relayLight:relayLight,burrowCut:cut,portalCut:portalCut,wall:at,percent:morphTrailPercent)
                         }
-                    }else if let legacy,frame.level==25{legacy.planet(encoder,frame:frame,matrices:matrices,shadow:shadow,environment:environment,burrowCut:cut)}else if let aether{aether.encode(encoder,frame:frame,matrices:matrices,shadow:shadow,skipSurface:finalBoss?.active == true,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}else{throw Failure.unsupportedMission(frame.level)}
+                    }else if let legacy,frame.level==25{legacy.planet(encoder,frame:weatherFrame,matrices:matrices,shadow:shadow,environment:environment,burrowCut:cut)}else if let aether{aether.encode(encoder,frame:weatherFrame,matrices:matrices,shadow:shadow,skipSurface:finalBoss?.active == true,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}else{throw Failure.unsupportedMission(frame.level)}
                     if let buffer=instanceBuffer{
                         for key in orbitKeys{
                             guard let range=orbitRanges[key],!range.isEmpty else{continue}
@@ -629,16 +637,16 @@ final class NP1160CombatPass {
                             if key.family == .mirrorRock,let mirrorRocks{
                                 mirrorRocks.encode(encoder,matrices:matrices,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant),environment:environment)
                             }else if key.family == .triangleRock,let triangle{
-                                triangle.body(encoder,matrices:matrices,time:frame.clock,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant))
+                                triangle.body(encoder,matrices:matrices,time:weatherFrame.clock,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant))
                             }else if let model=models[key.family]{
-                                _=model.encode(encoder,frame:frame,matrices:matrices,instances:buffer,offset:offset,count:range.count,
+                                _=model.encode(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,offset:offset,count:range.count,
                                                variant:Int(key.variant),shadow:shadow,environment:environment)
                             }
                         }
                         if let triangle{
                             for shape in 0..<5{
                                 guard let range=orbitShapeRanges[shape],!range.isEmpty else{continue}
-                                triangle.overlays(encoder,matrices:matrices,time:frame.clock,instances:buffer,
+                                triangle.overlays(encoder,matrices:matrices,time:weatherFrame.clock,instances:buffer,
                                     offset:range.lowerBound*MemoryLayout<simd_float4x4>.stride,count:range.count,shape:shape)
                             }
                         }
@@ -656,7 +664,7 @@ final class NP1160CombatPass {
                                 offset:index*MemoryLayout<simd_float4x4>.stride,count:1,variant:nil,shadow:shadow,environment:environment)
                         }
                     }
-                    if frame.level==25{aether?.amigaOrbit(encoder,frame:frame,matrices:matrices,shadow:shadow)}
+                    if frame.level==25{aether?.amigaOrbit(encoder,frame:weatherFrame,matrices:matrices,shadow:shadow)}
                     burrow.encodeRock(encoder,frame:frame,matrices:matrices)
                     if let worm=models[.burrow],let index=burrowIndex,let buffer=instanceBuffer{
                         _=worm.encode(encoder,frame:frame,matrices:matrices,instances:buffer,offset:index*64,count:1,variant:nil,shadow:shadow,environment:environment,itemFill:0.44,robotPose:burrow.mainPose(view:matrices.view)[...])
@@ -683,10 +691,10 @@ final class NP1160CombatPass {
                                                    variant:Int(key.variant),environment:environment)
                                 drawn+=range.count
                             }else if key.family == .triangleRock,let triangle {
-                                triangle.body(encoder,matrices:matrices,time:frame.clock,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant))
+                                triangle.body(encoder,matrices:matrices,time:weatherFrame.clock,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant))
                                 drawn+=range.count
                             }else if key.family == .crystalRock,let aether {
-                                aether.combat(encoder,frame:frame,matrices:matrices,shadow:shadow,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant))
+                                aether.combat(encoder,frame:weatherFrame,matrices:matrices,shadow:shadow,instances:buffer,offset:offset,count:range.count,variant:Int(key.variant))
                                 drawn+=range.count
                             }else if (key.family == .legacyRock || key.family == .amigaRock),let legacy {
                                 legacy.rock(encoder,frame:frame,matrices:matrices,shadow:shadow,environment:environment,
@@ -697,7 +705,7 @@ final class NP1160CombatPass {
                                     variant:nil,shadow:shadow,environment:environment,itemFill:key.variant==1 ? 1.55:1.04)
                                 if draws>0{drawn+=range.count}else{missing+=range.count}
                             }else if let model=models[key.family] {
-                                let draws=model.encode(encoder,frame:frame,matrices:matrices,
+                                let draws=model.encode(encoder,frame:key.family.glbRock ? weatherFrame:frame,matrices:matrices,
                                     instances:buffer,offset:offset,count:range.count,
                                     variant:key.family.glbRock ? Int(key.variant):nil,shadow:shadow,environment:environment,itemFill:key.family.isPickup ? pickupFill:nil)
                                 if draws>0{drawn+=range.count}else{missing+=range.count}
@@ -707,7 +715,7 @@ final class NP1160CombatPass {
                     if let triangle,let buffer=instanceBuffer {
                         for shape in 0..<5{
                             guard let range=triangleShapeRanges[shape],!range.isEmpty else{continue}
-                            triangle.overlays(encoder,matrices:matrices,time:frame.clock,instances:buffer,
+                            triangle.overlays(encoder,matrices:matrices,time:weatherFrame.clock,instances:buffer,
                                 offset:range.lowerBound*MemoryLayout<simd_float4x4>.stride,count:range.count,shape:shape)
                         }
                     }
@@ -756,7 +764,7 @@ final class NP1160CombatPass {
                     let shotVertices=try projectile.encode(encoder,core:driver.core,matrices:matrices,arena:arena)
                     if frame.level != 24{try gold.encode(encoder,core:driver.core,matrices:matrices,arena:arena)}
                     _=try projectile.encodeParticles(encoder,core:driver.core,matrices:matrices,arena:arena)
-                    volcano?.encode(encoder,frame:frame,matrices:matrices)
+                    volcano?.encode(encoder,frame:weatherFrame,matrices:matrices)
                     if at-lastReport>=1{
                         lastReport=at
                         sendStatus("NP1160 diagnostic M\(frame.level) | \(drawn) submitted actors | \(missing) outside static pass | \(shotVertices/3) shot triangles | \(nozzles) jets")

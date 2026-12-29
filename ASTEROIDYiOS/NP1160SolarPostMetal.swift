@@ -128,7 +128,8 @@ final class NP1160SolarPostMetal{
         let c0=view.columns.0,c1=view.columns.1,c2=view.columns.2
         let spaceEffects=try core.settings(.choice,id:11)>0
         let sunRays=try core.settings(.choice,id:13)>0
-        let nebula=try core.settings(.choice,id:12)>0,gasMotion=try core.settings(.choice,id:191)>0
+        let nebula=try core.settings(.choice,id:12)>0,stellarMotion=try core.settings(.choice,id:191)>0
+        let gasMotion=try core.settings(.choice,id:3)>0 && stellarMotion
         let bloomOn=try core.settings(.choice,id:19)>0
         let bloomStrength=Float(try core.settings(.raw,id:21))/100*2.35*0.88
         var u=Uniforms(view:view,projection:proj,shadowVP:shadow.viewProjection,resolutionSun:SIMD4(Float(scene.width),Float(scene.height),uv.x,uv.y),
