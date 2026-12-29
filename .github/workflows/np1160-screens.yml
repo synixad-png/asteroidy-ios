@@ -1,4 +1,4 @@
-name: NP1160 Stage59B actual iOS and iPadOS game launch tests
+name: NP1160 Stage60 actual iOS and iPadOS game launch tests
 on:
   push:
     branches: [np1160-ios-test]
@@ -20,10 +20,10 @@ jobs:
           mkdir -p NativeNP1160
           cat NativeNP1160/core-stage36a/part-* | gzip -dc > NativeNP1160/core-stage36a.a
           echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/core-stage36a.a' | shasum -a 256 -c
-          echo '8de4daf7eb1e779c0c1f68140a503884ef57b38983dfb6c1c5bca8c634ff6ecf  NativeNP1160/sim59b.patch.zst' | shasum -a 256 -c
-          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim59b.patch.zst -o NativeNP1160/libNP1160Core.a
+          echo '29f260516a9035a245c6e953248faf7ffd05b25745c00e2fc3037f9a1a5c4309  NativeNP1160/sim60.patch.zst' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim60.patch.zst -o NativeNP1160/libNP1160Core.a
           gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
-          echo '8167df8195ba534ef5e83ae8c118f9cdb0aeb8a8d3dcbdfc00f73b9f2ca12026  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo '99dfd712c3d3075b666b1c0f70ee0507edfcec3c6aef6d2a9d8f76c63356d778  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
           mkdir -p sim-screens
           xcrun simctl list runtimes -j | tee sim-screens/runtimes.json
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=61 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=62 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
       - name: Boot and exercise actual game on simulators
         run: |
@@ -89,7 +89,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage59b-simulator-runtime-diagnostics
+          name: NP1160-stage60-simulator-runtime-diagnostics
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

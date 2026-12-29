@@ -15,6 +15,8 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var black:Float=0
     @Published private(set) var loaded=false
     @Published private(set) var introTime:Float=0
+    @Published private(set) var musicPending=false
+    @Published private(set) var musicProgress=0
     @Published private(set) var language:Int32=0
     @Published private(set) var summary=[Float]()
     @Published private(set) var summaryLabels=[String]()
@@ -98,8 +100,8 @@ final class NP1160CampaignOwner:ObservableObject{
             driver?.resetClock()
         }catch{fail(String(describing:error))}
     }
-    func enterCampaign(){page = .campaign;readyKey=nil;lastVerifiedKey=nil;loaded=false;release();driver?.resetClock()}
-    func home(){page = .home;exitRequested=false;release();readyKey=nil;loaded=false;driver?.resetClock()}
+    func enterCampaign(){musicPending=audio?.phoneDeferred ?? false;page = .campaign;readyKey=nil;lastVerifiedKey=nil;loaded=false;release();driver?.resetClock()}
+    func home(){musicPending=false;page = .home;exitRequested=false;release();readyKey=nil;loaded=false;driver?.resetClock()}
     func settings(){settingsBack = .campaign;page = .settings;release();driver?.resetClock()}
     func settingsDone(){page=settingsBack;driver?.resetClock()}
     func ranking(){rankingBack=page;page = .ranking;release();driver?.resetClock()}
@@ -161,6 +163,11 @@ final class NP1160CampaignOwner:ObservableObject{
         if photoActive && !r.paused{closePhoto()}
         let tint=try c.palette(for:r);if paletteIndex != tint{paletteIndex=tint}
         if (route?.paused==true || route?.lost==true) && !r.paused && !r.lost{_ = try c.pauseFrame(seconds:ProcessInfo.processInfo.systemUptime)}
+        if page == .campaign,let audio{
+            let pending = !(try audio.core.prepareRoute(core:c))
+            if pending != musicPending{musicPending=pending;musicProgress=0;if pending{readyKey=nil;loaded=false;driver?.resetClock()}}
+            if pending{let progress=Int(max(0,min(999,try audio.core.state().work)))/10;if progress != musicProgress{musicProgress=progress}}
+        }else if musicPending{musicPending=false}
         if route?.key != r.key{readyKey=nil;loaded=false;presented=false;meter.reset();displayReading="";driver?.resetClock()}
         if route != r{route=r}
         if black != state.scene_black{black=state.scene_black}
@@ -193,6 +200,7 @@ final class NP1160CampaignOwner:ObservableObject{
         guard active,error==nil,page != .startup,let c=core,let d=driver,let a=audio else{return}
         do{
             try refresh();guard let r=route else{return}
+            if musicPending{d.resetClock();return}
             let controllers=GCController.controllers()
             let attached=controllers.first?.extendedGamepad != nil
             if physicalPad != attached{physicalPad=attached;release()}
@@ -278,7 +286,13 @@ struct NP1160CampaignHost:View{
                 case .settings:NP1160SettingsMenu(core:core,audio:audio,completed:owner.settingsDone,failed:owner.fail)
                 case .ranking:NP1160RankingMenu(core:core,audio:audio,back:owner.rankingDone,failed:owner.fail)
                 case .campaign:
-                    if let route=owner.route{
+                    if owner.musicPending{
+                        VStack(spacing:18){
+                            ProgressView(value:Double(owner.musicProgress),total:100).tint(.white).frame(width:240)
+                            Text("\(owner.musicProgress)%").font(NP1160UIFont.size(1)).foregroundStyle(.white)
+                            Text(["Preparing mission soundtrack…","Przygotowywanie muzyki misji…","Missionsmusik wird vorbereitet…","Подготовка музыки миссии…"][Int(max(0,min(3,owner.language)))]).font(NP1160UIFont.size(1)).foregroundStyle(.white)
+                        }.frame(maxWidth:.infinity,maxHeight:.infinity).background(.black)
+                    }else if let route=owner.route{
                         ZStack{
                             switch route.key.kind{
                             case .combat:

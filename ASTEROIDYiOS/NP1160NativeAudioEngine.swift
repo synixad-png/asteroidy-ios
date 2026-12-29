@@ -1,16 +1,26 @@
 #if NP1160_NATIVE_CORE
 import AVFoundation
+import UIKit
 /// Single actual iOS device sink for original NP1160 MusicMix (all original
 /// music, voices, boss sounds, SFX and source film time). No old v568 players
 /// or pre-rendered substitute on this route. Source mixer stays off the RT thread.
 final class NP1160NativeAudioEngine{
     enum Failure:Error{case format}
     let core:NP1160NativeAudioSession
+    let phoneDeferred:Bool
     private let engine=AVAudioEngine(),node:AVAudioSourceNode
     private let scratch:UnsafeMutablePointer<Int16>
     private static let capacity=4096
     init(music:Float,effects:Float)throws{
         let session=try NP1160NativeAudioSession(music:music,effects:effects);core=session
+        #if targetEnvironment(simulator)
+        let test=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"] != nil || ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"
+        let deferred=UIDevice.current.userInterfaceIdiom == .phone && !test
+        #else
+        let deferred=UIDevice.current.userInterfaceIdiom == .phone
+        #endif
+        phoneDeferred=deferred
+        if deferred{try session.control(.phoneDeferred)}
         let capacity=Self.capacity
         let buf=UnsafeMutablePointer<Int16>.allocate(capacity:capacity*2);scratch=buf
         guard let format=AVAudioFormat(commonFormat:.pcmFormatFloat32,sampleRate:44100,channels:2,interleaved:false)else{buf.deallocate();throw Failure.format}

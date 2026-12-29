@@ -294,6 +294,7 @@ final class NP1160NativeSession {
     }
     func retryFailure()throws->Bool{let n=np_ui_failure_retry(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
     func leaveCampaign()throws->Bool{let n=np_ui_campaign_leave(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
+    func audioRoute(_ audio:UnsafeMutableRawPointer)->Int32{np_audio_route(audio,handle)}
     func updateAudio(_ audio:UnsafeMutableRawPointer,presented:Bool,preview:Int32,revision:Int32)throws{let n=np_audio_update(audio,handle,presented ? 1:0,preview,revision);guard n==0 else{throw Failure.command(n)}}
     func campaignRoute()throws->NP1160CampaignRoute{
         var v=[Int32](repeating:0,count:16)

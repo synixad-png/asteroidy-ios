@@ -120,6 +120,7 @@ int32_t np_audio_state(void*,int32_t* dest,int32_t capacity);
 int32_t np_audio_error(void*,uint8_t* dest,int32_t capacity);
 int32_t np_audio_pull(void*,int16_t* output,int32_t frames);
 int32_t np_audio_volumes(void*,float music,float effects);
+int32_t np_audio_route(void*,void* core);
 int32_t np_audio_update(void*,void* core,int32_t presented,int32_t preview,int32_t revision);
 double np_audio_film_seconds(void*);
 void np_audio_close(void*);

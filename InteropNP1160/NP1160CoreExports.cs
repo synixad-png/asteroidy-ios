@@ -330,7 +330,7 @@ namespace Nebulance.IOS {
   [UnmanagedCallersOnly(EntryPoint="np_audio_open",CallConvs=new[]{typeof(CallConvCdecl)})]
   public static IntPtr AudioOpen(float music,float effects){try{return GCHandle.ToIntPtr(GCHandle.Alloc(new NativeAudio1160(music,effects)));}catch(Exception e){Console.Error.WriteLine(e);return IntPtr.Zero;}}
   [UnmanagedCallersOnly(EntryPoint="np_audio_control",CallConvs=new[]{typeof(CallConvCdecl)})]
-  public static int AudioControl(IntPtr h,int action){if(h==IntPtr.Zero)return -1;try{var a=Audio(h);switch(action){case 0:a.Prepare();break;case 1:a.PrepareFilm();break;case 2:a.StartFilm();break;case 3:a.EndFilm();break;case 4:a.MenuCue();break;case 5:a.Suspend();break;case 6:a.Resume();break;case 7:a.EnableEffects(false);break;case 8:a.EnableEffects(true);break;case 9:a.EnableMusic(false);break;case 10:a.EnableMusic(true);break;default:return -1;}return 0;}catch(Exception e){Audio(h).RecordFailure(e);return -2;}}
+  public static int AudioControl(IntPtr h,int action){if(h==IntPtr.Zero)return -1;try{var a=Audio(h);switch(action){case 0:a.Prepare();break;case 1:a.PrepareFilm();break;case 2:a.StartFilm();break;case 3:a.EndFilm();break;case 4:a.MenuCue();break;case 5:a.Suspend();break;case 6:a.Resume();break;case 7:a.EnableEffects(false);break;case 8:a.EnableEffects(true);break;case 9:a.EnableMusic(false);break;case 10:a.EnableMusic(true);break;case 11:a.EnablePhoneDeferred();break;default:return -1;}return 0;}catch(Exception e){Audio(h).RecordFailure(e);return -2;}}
   [UnmanagedCallersOnly(EntryPoint="np_audio_state",CallConvs=new[]{typeof(CallConvCdecl)})]
   public static int AudioState(IntPtr h,int* dest,int capacity){if(h==IntPtr.Zero||dest==null||capacity<6)return -1;try{var a=Audio(h).State();fixed(int* p=a)Buffer.MemoryCopy(p,dest,capacity*4L,24L);return 6;}catch(Exception e){Audio(h).RecordFailure(e);return -2;}}
   [UnmanagedCallersOnly(EntryPoint="np_audio_error",CallConvs=new[]{typeof(CallConvCdecl)})]
@@ -339,8 +339,10 @@ namespace Nebulance.IOS {
   public static int AudioPull(IntPtr h,short* output,int frames){if(h==IntPtr.Zero||output==null||frames<0||frames>65536)return -1;try{return Audio(h).Pull((IntPtr)output,frames);}catch{return -2;}}
   [UnmanagedCallersOnly(EntryPoint="np_audio_volumes",CallConvs=new[]{typeof(CallConvCdecl)})]
   public static int AudioVolumes(IntPtr h,float music,float effects){if(h==IntPtr.Zero||!float.IsFinite(music)||!float.IsFinite(effects))return -1;Audio(h).Volumes(music,effects);return 0;}
+  [UnmanagedCallersOnly(EntryPoint="np_audio_route",CallConvs=new[]{typeof(CallConvCdecl)})]
+  public static int AudioRoute(IntPtr h,IntPtr core){if(h==IntPtr.Zero||core==IntPtr.Zero)return -1;try{return Audio(h).PrepareRoute(Session(core))?1:0;}catch(Exception e){Audio(h).RecordFailure(e);return -2;}}
   [UnmanagedCallersOnly(EntryPoint="np_audio_update",CallConvs=new[]{typeof(CallConvCdecl)})]
-  public static int AudioUpdate(IntPtr h,IntPtr core,int presented,int preview,int revision){if(h==IntPtr.Zero||core==IntPtr.Zero)return -1;try{Audio(h).Update(Session(core),presented!=0,preview,revision);return 0;}catch(Exception e){Console.Error.WriteLine(e);return -2;}}
+  public static int AudioUpdate(IntPtr h,IntPtr core,int presented,int preview,int revision){if(h==IntPtr.Zero||core==IntPtr.Zero)return -1;try{Audio(h).Update(Session(core),presented!=0,preview,revision);return 0;}catch(Exception e){Audio(h).RecordFailure(e);return -2;}}
   [UnmanagedCallersOnly(EntryPoint="np_audio_film_seconds",CallConvs=new[]{typeof(CallConvCdecl)})]
   public static double AudioFilmSeconds(IntPtr h){return h==IntPtr.Zero?0:Audio(h).FilmSeconds();}
   [UnmanagedCallersOnly(EntryPoint="np_audio_close",CallConvs=new[]{typeof(CallConvCdecl)})]
