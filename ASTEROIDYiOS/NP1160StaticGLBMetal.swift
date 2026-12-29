@@ -55,6 +55,8 @@ final class NP1160StaticGLBMetal {
     var sourceBound:Float{guard let b=pose?.bounds else{return 0};return b.w+simd_length(SIMD3(b.x,b.y,b.z))}
     private let pipeline:MTLRenderPipelineState
     private let depth:MTLDepthStencilState
+    private var morphTrail:NP1160MorphTrailHistory?
+    private var morphTrailPass:(MTLRenderPipelineState,MTLDepthStencilState)?
     // Immutable indexed meshes; authored morph deltas are uploaded once.
     // Actual H55 CPU pose evaluation is read from the native core.
     init(asset:GLTFAsset,source:NP1160NativeAssets.Source,device:MTLDevice,
@@ -62,6 +64,7 @@ final class NP1160StaticGLBMetal {
         self.source=source;self.pipeline=pipeline;self.depth=depth
         let planet=source == .boreas || source == .mirror || source == .eclipse || source == .morph
         isPlanet=planet
+        if source == .morph{morphTrail=NP1160MorphTrailHistory();morphTrailPass=try Self.makePipeline(device:device,format:.bgra8Unorm,additiveTrail:true)}
         let nativePose:NP1160NativePlanetPose?
         if planet || source == .ferrofluidRocks || source == .cargo || source == .carrier || source == .station || source.isRelay {
             nativePose=try NP1160NativePlanetPose(source:source.rawValue)
@@ -239,6 +242,22 @@ final class NP1160StaticGLBMetal {
         if source.isRelay{return}
         try pose?.update(seconds:seconds)
     }
+    func captureMorphTrail(seconds:Float,wall:Double,percent:Int,animated:Bool,mission:Int32){
+        guard let morphTrail,let pose,pose.nodeCount>=9 else{return}
+        morphTrail.capture(time:seconds,wall:wall,percent:percent,animated:animated,mission:mission){pose[$0]}
+    }
+    func encodeMorphTrail(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
+                          instances:MTLBuffer,offset:Int,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
+                          relayLight:NP1160RelayLight,burrowCut:NP1160BurrowCut,portalCut:NP1160PortalCut,wall:Double,percent:Int){
+        guard let morphTrail else{return}
+        morphTrail.encode(wall:wall,percent:percent){node,rows,alpha in
+            let m=simd_float4x4(columns:(SIMD4(rows[0],rows[1],rows[2],rows[3]),SIMD4(rows[4],rows[5],rows[6],rows[7]),
+                  SIMD4(rows[8],rows[9],rows[10],rows[11]),SIMD4(rows[12],rows[13],rows[14],rows[15])))
+            return self.encode(encoder,frame:frame,matrices:matrices,instances:instances,offset:offset,count:1,variant:node,
+                    shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:burrowCut,portalCut:portalCut,
+                    ghostMatrix:m,ghostAlpha:alpha)
+        }
+    }
     func prepareRelay(seconds:Float,clip:Int32)throws{
         try pose?.updateClip(seconds:seconds,clip:clip)
     }
@@ -293,7 +312,7 @@ final class NP1160StaticGLBMetal {
         precondition(p.morphCount==0 ? (r.w0==0 && r.w1==0 && r.w2==0 && r.w3==0 && r.w4==0 && r.w5==0):p.morphCount==r.weight_count)
         return(m,simd_transpose(simd_inverse(m)),weights,rest)
     }
-    static func makePipeline(device:MTLDevice,reflection:Bool=false,format:MTLPixelFormat = .bgra8Unorm)throws->(MTLRenderPipelineState,MTLDepthStencilState){
+    static func makePipeline(device:MTLDevice,reflection:Bool=false,format:MTLPixelFormat = .bgra8Unorm,additiveTrail:Bool=false)throws->(MTLRenderPipelineState,MTLDepthStencilState){
         let library=try device.makeDefaultLibrary(bundle:.main)
         let desc=MTLRenderPipelineDescriptor()
         desc.vertexFunction=library.makeFunction(name:"np1160StaticVertex")
@@ -301,8 +320,14 @@ final class NP1160StaticGLBMetal {
         guard desc.vertexFunction != nil,desc.fragmentFunction != nil else{throw Failure.metal}
         desc.colorAttachments[0].pixelFormat = reflection ? .bgra8Unorm:format;desc.depthAttachmentPixelFormat = reflection ? .depth32Float_stencil8:.depth32Float
         if reflection{desc.stencilAttachmentPixelFormat = .depth32Float_stencil8}
+        if additiveTrail{
+            desc.colorAttachments[0].isBlendingEnabled=true
+            desc.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
+            desc.colorAttachments[0].destinationRGBBlendFactor = .one
+            desc.colorAttachments[0].writeMask = [.red,.green,.blue]
+        }
         let state=try device.makeRenderPipelineState(descriptor:desc)
-        let d=MTLDepthStencilDescriptor();d.depthCompareFunction = .lessEqual;d.isDepthWriteEnabled=true
+        let d=MTLDepthStencilDescriptor();d.depthCompareFunction = .lessEqual;d.isDepthWriteEnabled = !additiveTrail
         guard let depth=device.makeDepthStencilState(descriptor:d) else{throw Failure.metal}
         return(state,depth)
     }
@@ -328,10 +353,13 @@ final class NP1160StaticGLBMetal {
     @discardableResult
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 instances:MTLBuffer?,offset:Int,count:Int,variant:Int?,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
-                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false,hudIcon:Bool=false) -> Int{
+                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false,hudIcon:Bool=false,ghostMatrix:simd_float4x4?=nil,ghostAlpha:Float=0) -> Int{
         guard count>0 else{return 0}
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder);searchlights.bind(encoder)
-        encoder.setRenderPipelineState(reflected?.0 ?? skyPipeline ?? pipeline);encoder.setDepthStencilState(reflected?.1 ?? depth)
+        if ghostMatrix != nil{
+            guard let morphTrailPass else{return 0}
+            encoder.setRenderPipelineState(morphTrailPass.0);encoder.setDepthStencilState(morphTrailPass.1)
+        }else{encoder.setRenderPipelineState(reflected?.0 ?? skyPipeline ?? pipeline);encoder.setDepthStencilState(reflected?.1 ?? depth)}
         if var skyMatrix{encoder.setVertexBytes(&skyMatrix,length:64,index:2)}else if var filmMatrix{encoder.setVertexBytes(&filmMatrix,length:64,index:2)}else if var atlasMatrix{encoder.setVertexBytes(&atlasMatrix,length:64,index:2)}else if let instances{encoder.setVertexBuffer(instances,offset:offset,index:2)}else{return 0}
         let sun=matrices.view*SIMD4<Float>(frame.sun_x,frame.sun_y,frame.sun_z,0)
         let film = filmMatrix != nil || filmInstances
@@ -349,7 +377,11 @@ final class NP1160StaticGLBMetal {
         var encoded=0
         for draw in draws where variant==nil || draw.node==variant{
             let p=draw.primitive
-            guard let resolved=resolvedDraw(draw,robotPose:robotPose,tunnel:tunnel) else{continue}
+            guard var resolved=resolvedDraw(draw,robotPose:robotPose,tunnel:tunnel) else{continue}
+            if let ghostMatrix{
+                guard abs(simd_determinant(ghostMatrix))>1e-20 else{continue}
+                resolved.0=ghostMatrix;resolved.1=simd_transpose(simd_inverse(ghostMatrix))
+            }
             if let robotRoot,let robotPane{
                 let model=robotRoot*resolved.0,c=p.boundsCenter
                 let world=model*SIMD4(c.x,c.y,c.z,1)
@@ -372,6 +404,11 @@ final class NP1160StaticGLBMetal {
                 if k<robotPose.endIndex && robotPose[k]==2{uniforms.walker.x=1}
             }
             var material=p.material
+            if ghostMatrix != nil{
+                // Source RenderDraw ghost alpha and shell emission override.
+                material.color.w=max(0,min(1,ghostAlpha*material.color.w))
+                material.emission=SIMD4(0.62,0.67,0.73,0);uniforms.walker.w=1
+            }
             if isOrbital{material.coatPolish.w=source == .cargo ? 1 : source == .carrier ? 0.44:(film ? 0.64:0.58)}
             encoder.setCullMode((tunnel || hudIcon || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back);encoder.setFrontFacing(reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise)
             encoder.setVertexBuffer(p.vertices,offset:0,index:0)

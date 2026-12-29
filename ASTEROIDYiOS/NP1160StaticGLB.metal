@@ -176,7 +176,7 @@ fragment float4 np1160StaticFragment(StaticVarying in [[stage_in]],bool front [[
         filament*=max(0.0f,1.0f-fwidth(seam)*.35f);
         edgeLight=float3(1,.22f,.025f)*side*opening*(.08f+facingCore*.42f)+float3(1,.48f,.06f)*side*opening*filament*pulse*.55f;
     }
-    if(planet==4){
+    if(planet==4 && f.walker.w<.5f){
         silverFilm=(1.0f-smoothstep(.01f,.20f,sourceEmission))*(1.0f-smoothstep(.05f,.25f,rawMetal))*smoothstep(.75f,.95f,rawRough);
         float3 direction=normalize(Re);float fres=pow(1.0f-nv,3.0f);
         float material=clamp(dot(albedo,float3(.2126f,.7152f,.0722f)),0.0f,1.0f);
@@ -190,7 +190,7 @@ fragment float4 np1160StaticFragment(StaticVarying in [[stage_in]],bool front [[
     // NP1101: the identical panorama used for the real foreground sky,
     // reflected in authored materials. Only the exact qualifying surfaces.
     float armor1101=smoothstep(.35f,.55f,rawMetal)*(1.0f-smoothstep(.85f,.96f,rawMetal))*(1.0f-smoothstep(.04f,.18f,sourceEmission));
-    if((planet==2 && f.walker.y<.5f) || (planet==7 && armor1101>0.0f) || planet==4){
+    if((planet==2 && f.walker.y<.5f) || (planet==7 && armor1101>0.0f) || (planet==4 && f.walker.w<.5f)){
         float edge=pow(1.0f-nv,3.0f);
         float3 reflected=np1160PanoramaReflection(Re,planet==4?3.5f:mix(.7f,3.8f,rough),f.view,f.settings.w,panorama);
         float opt=fr*(.25f+.75f*env);

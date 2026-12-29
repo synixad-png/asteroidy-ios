@@ -444,6 +444,8 @@ final class NP1160CombatPass {
                     let approach=flight != nil
                     let planet=models[.planetSurface]
                     for model in models.values {try model.prepare(seconds:frame.clock)}
+                    let morphTrailPercent=(17...20).contains(frame.level) ? Int(try driver.core.settings(.raw,id:192)):0
+                    planet?.captureMorphTrail(seconds:frame.clock,wall:at,percent:morphTrailPercent,animated:frame.mode != 2,mission:frame.level)
                     try galleryBoss?.prepare(core:driver.core,arena:arena)
                     try astralBoss?.prepare(core:driver.core,arena:arena)
                     try finalBoss?.prepare(core:driver.core,arena:arena)
@@ -614,6 +616,11 @@ final class NP1160CombatPass {
                         let n=planet.encode(encoder,frame:frame,matrices:matrices,instances:buffer,
                             offset:index*MemoryLayout<simd_float4x4>.stride,count:1,variant:nil,shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)
                         if n==0{throw Failure.missingVariant(Int(frame.level))}
+                        if morphTrailPercent>0{
+                            planet.encodeMorphTrail(encoder,frame:frame,matrices:matrices,instances:buffer,
+                                offset:index*MemoryLayout<simd_float4x4>.stride,shadow:shadow,environment:environment,
+                                relayLight:relayLight,burrowCut:cut,portalCut:portalCut,wall:at,percent:morphTrailPercent)
+                        }
                     }else if let legacy,frame.level==25{legacy.planet(encoder,frame:frame,matrices:matrices,shadow:shadow,environment:environment,burrowCut:cut)}else if let aether{aether.encode(encoder,frame:frame,matrices:matrices,shadow:shadow,skipSurface:finalBoss?.active == true,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}else{throw Failure.unsupportedMission(frame.level)}
                     if let buffer=instanceBuffer{
                         for key in orbitKeys{
