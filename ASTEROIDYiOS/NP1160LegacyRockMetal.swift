@@ -58,7 +58,7 @@ final class NP1160LegacyRockMetal {
         guard let terrain else{return}
         let scale=(frame.shell_radius-15)/1.00200009
         render(e,frame:frame,matrices:matrices,shadow:shadow,environment:environment,mesh:terrain,meshOffset:0,
-               vertices:18960,instances:nil,offset:0,count:1,coat:true,model:filmModel ?? simd_float4x4(diagonal:SIMD4(scale,scale,scale,1)),burrowCut:burrowCut,film:filmModel != nil)
+               vertices:18960,instances:nil,offset:0,count:1,coat:environment.modernGalaxy,model:filmModel ?? simd_float4x4(diagonal:SIMD4(scale,scale,scale,1)),burrowCut:burrowCut,film:filmModel != nil)
     }
     private func rockMesh(_ family:NP1160ActorBatchPlan.Family,_ variant:Int)->(MTLBuffer,Int,Int)?{
         if family == .amigaRock,let amiga{return(amiga,0,4278)}

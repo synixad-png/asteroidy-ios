@@ -149,6 +149,10 @@ fragment float4 np1160FilmBlur(SolarQuad in [[stage_in]],constant float2& delta 
     c+=(source.sample(npFilmLinear,p+delta*3.230769f).rgb+source.sample(npFilmLinear,p-delta*3.230769f).rgb)*.070270f;
     return float4(c,1);
 }
+// Source profile 4 HOME orbit: use the common non-HDR film grade; no mission shafts, fog or lens atlas.
+fragment float4 np1160OrbitBloomComposite(SolarQuad in [[stage_in]],constant NP1160FinishU& finish [[buffer(2)]],texture2d<float> scene [[texture(0)]],texture2d<float> bloom [[texture(3)]]){
+    return float4(clamp(npFilmGrade(scene.sample(npFilmLinear,in.uv).rgb,bloom.sample(npFilmLinear,in.uv).rgb,finish),0.f,1.f),1.f);
+}
 fragment float4 np1160SolarComposite(SolarQuad in [[stage_in]],constant SolarPostU& u [[buffer(1)]],texture2d<float> scene [[texture(0)]],depth2d<float> depths [[texture(1)]],texture2d<float> shaft [[texture(2)]],constant NP1160FinishU& finish [[buffer(2)]],texture2d<float> bloom [[texture(3)]],texture2d<float> atlas [[texture(4)]]){
     float2 uv=in.uv,pixel=1.f/u.resolutionSun.xy;float3 c=scene.sample(postLinear,uv).rgb;float dep=depths.sample(depthNearest,uv);
     float focus=finish.settings.z;

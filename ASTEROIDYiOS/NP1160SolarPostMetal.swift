@@ -52,21 +52,60 @@ final class NP1160SunDiscMetal{
 /// shafts/volume target, one depth-tested original grain batch. The current
 /// diagnostic renderer is LDR; a future shared film HDR/compositor step is
 /// still needed before claiming source pixel parity.
+/// PC AllocatePostTargets103 + EndHubPost103: shared bloom passes, with exact target sizing and filter strides.
+struct NP1160BloomFinish{var lensSun,settings:SIMD4<Float>}
+final class NP1160FilmBloomMetal{
+    enum Failure:Error{case metal}
+    private let device:MTLDevice,format:MTLPixelFormat
+    private let brightPipeline,blurPipeline:MTLRenderPipelineState
+    private var bright,blur:MTLTexture?
+    init(device:MTLDevice,format:MTLPixelFormat)throws{
+        self.device=device;self.format=format
+        let library=try device.makeDefaultLibrary(bundle:.main)
+        func pipeline(_ fragment:String)throws->MTLRenderPipelineState{
+            let d=MTLRenderPipelineDescriptor();d.vertexFunction=library.makeFunction(name:"np1160SolarQuad");d.fragmentFunction=library.makeFunction(name:fragment);d.colorAttachments[0].pixelFormat=format
+            return try device.makeRenderPipelineState(descriptor:d)
+        }
+        brightPipeline=try pipeline("np1160FilmBright");blurPipeline=try pipeline("np1160FilmBlur")
+    }
+    func encode(_ command:MTLCommandBuffer,scene:MTLTexture,quality:Int32,enabled:Bool,hdr:Bool)throws->MTLTexture{
+        let plan=NP1160BloomPolicy(width:scene.width,height:scene.height,quality:quality),w=plan.width,h=plan.height
+        if bright?.width != w || bright?.height != h || blur == nil{
+            let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:format,width:w,height:h,mipmapped:false);d.storageMode = .private;d.usage=[.shaderRead,.renderTarget]
+            guard let a=device.makeTexture(descriptor:d),let b=device.makeTexture(descriptor:d)else{throw Failure.metal};bright=a;blur=b
+        }
+        guard let bright,let blur else{throw Failure.metal}
+        func target(_ texture:MTLTexture,clear:Bool=false)throws->MTLRenderCommandEncoder{
+            let p=MTLRenderPassDescriptor();p.colorAttachments[0].texture=texture;p.colorAttachments[0].loadAction=clear ? .clear:.dontCare;p.colorAttachments[0].storeAction = .store
+            if clear{p.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0)}
+            guard let e=command.makeRenderCommandEncoder(descriptor:p)else{throw Failure.metal};e.setCullMode(.none);return e
+        }
+        if !enabled{let e=try target(bright,clear:true);e.endEncoding();return bright}
+        var u=NP1160BloomFinish(lensSun:.zero,settings:SIMD4(hdr ? 1:0,0,0,0))
+        let br=try target(bright);br.setRenderPipelineState(brightPipeline);br.setFragmentBytes(&u,length:MemoryLayout<NP1160BloomFinish>.stride,index:2);br.setFragmentTexture(scene,index:0);br.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);br.endEncoding()
+        func convolution(_ destination:MTLTexture,_ source:MTLTexture,_ step:SIMD2<Float>)throws{
+            let e=try target(destination);e.setRenderPipelineState(blurPipeline);var d=step;e.setFragmentBytes(&d,length:8,index:1);e.setFragmentTexture(source,index:0);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
+        }
+        try convolution(blur,bright,plan.horizontal);try convolution(bright,blur,plan.vertical)
+        if plan.wide{try convolution(blur,bright,plan.wideHorizontal);try convolution(bright,blur,plan.wideVertical)}
+        return bright
+    }
+}
+
 final class NP1160SolarPostMetal{
     enum Failure:Error{case metal}
     private struct Uniforms{
         var view,projection,shadowVP:simd_float4x4
         var resolutionSun,eyeTime,rightLens,upLens,forwardNear,sunRadius,postSwitches:SIMD4<Float>
     }
-    private struct Finish{var lensSun,settings:SIMD4<Float>}
     private let device:MTLDevice,sceneFormat:MTLPixelFormat
     private let lensAtlas:MTLTexture
-    private let brightPipeline,blurPipeline:MTLRenderPipelineState
+    private let bloom:NP1160FilmBloomMetal
     private let gas:NP1160MissionGasMetal
     private let smoke:NP1160MissionSmokeMetal?
     private let maskPipeline,shaftPipeline,dustPipeline,compositePipeline:MTLRenderPipelineState
     private let dustDepth:MTLDepthStencilState
-    private var scene,depth,mask,shaft,bright,blur:MTLTexture?
+    private var scene,depth,mask,shaft:MTLTexture?
     private var bearing=SIMD2<Float>(1,0)
     init(device:MTLDevice,mission:Int32)throws{
         self.device=device
@@ -84,8 +123,7 @@ final class NP1160SolarPostMetal{
         maskPipeline=try pipeline("np1160SolarQuad","np1160SolarMask")
         shaftPipeline=try pipeline("np1160SolarQuad","np1160SolarShaft")
         dustPipeline=try pipeline("np1160DustPointVertex","np1160DustPointFragment",dust:true,depth:true,format:format)
-        brightPipeline=try pipeline("np1160SolarQuad","np1160FilmBright",format:format)
-        blurPipeline=try pipeline("np1160SolarQuad","np1160FilmBlur",format:format)
+        bloom=try NP1160FilmBloomMetal(device:device,format:format)
         let atlasDesc=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:384,height:128,mipmapped:false);atlasDesc.storageMode = .shared;atlasDesc.usage = .shaderRead
         guard let atlas=device.makeTexture(descriptor:atlasDesc)else{throw Failure.metal}
         try NP1160NativeAssets.withBytes(.lensAtlas){raw in
@@ -106,7 +144,6 @@ final class NP1160SolarPostMetal{
             }
             scene=try tex(sceneFormat,width,height);depth=try tex(.depth32Float,width,height)
             mask=try tex(.bgra8Unorm,width,height);shaft=try tex(.bgra8Unorm,max(1,(width+1)/2),max(1,(height+1)/2))
-            bright=try tex(sceneFormat,max(1,width/4),max(1,height/4));blur=try tex(sceneFormat,max(1,width/4),max(1,height/4))
         }
         let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=scene;pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor=MTLClearColor(red:0.012,green:0.021,blue:0.04,alpha:1);pass.colorAttachments[0].storeAction = .store
@@ -115,7 +152,7 @@ final class NP1160SolarPostMetal{
     }
     func encode(_ command:MTLCommandBuffer,drawable:MTLTexture,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 shadow:NP1160HomeTerrainMetal.Shadow,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,allowGas:Bool=true,portalWarp:((MTLTexture,MTLTexture)throws->Void)?=nil)throws{
-        guard let scene,let depth,let mask,let shaft,let bright,let blur else{throw Failure.metal}
+        guard let scene,let depth,let mask,let shaft else{throw Failure.metal}
         let view=matrices.view,proj=matrices.projection
         let sun=view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0)
         let dir=SIMD2(sun.x,sun.y),z = -sun.z,transverse=simd_length(dir)
@@ -166,19 +203,13 @@ final class NP1160SolarPostMetal{
         let actual=SIMD2<Float>(0.5+dir.x*proj.columns.0.x/(2*max(z,0.00001)),0.5+dir.y*proj.columns.1.y/(2*max(z,0.00001)))
         let lensVisible=z*900>0.4 && actual.x>=0 && actual.x<=1 && actual.y>=0 && actual.y<=1
         let campaign=try core.campaignState()
-        var finish=Finish(lensSun:SIMD4(actual.x,actual.y,0.097*0.34*0.78,Float(scene.width)/Float(scene.height)),
+        var finish=NP1160BloomFinish(lensSun:SIMD4(actual.x,actual.y,0.097*0.34*0.78,Float(scene.width)/Float(scene.height)),
                           settings:SIMD4(sceneFormat == .rgba16Float ? 1:0,bloomOn ? bloomStrength:0,campaign.wheel_focus,lensVisible ? 1:0))
-        if bloomOn && bloomStrength>0{
-        let br=try target(bright);br.setRenderPipelineState(brightPipeline);br.setFragmentBytes(&finish,length:MemoryLayout<Finish>.stride,index:2)
-        br.setFragmentTexture(scene,index:0);br.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);br.endEncoding()
-        let bh=try target(blur);bh.setRenderPipelineState(blurPipeline);var dx=SIMD2<Float>(1/Float(bright.width),0);bh.setFragmentBytes(&dx,length:8,index:1)
-        bh.setFragmentTexture(bright,index:0);bh.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);bh.endEncoding()
-        let bv=try target(bright);bv.setRenderPipelineState(blurPipeline);var dy=SIMD2<Float>(0,1/Float(bright.height));bv.setFragmentBytes(&dy,length:8,index:1)
-        bv.setFragmentTexture(blur,index:0);bv.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);bv.endEncoding()
-        }else{let cleared=try target(bright,load:.clear);cleared.endEncoding()}
+        let quality=try core.settings(.choice,id:23)
+        let bright=try bloom.encode(command,scene:scene,quality:quality,enabled:bloomOn,hdr:sceneFormat == .rgba16Float)
         let e=try target(drawable);e.setRenderPipelineState(compositePipeline);e.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)
         e.setFragmentTexture(scene,index:0);e.setFragmentTexture(depth,index:1);e.setFragmentTexture(shaft,index:2)
-        e.setFragmentBytes(&finish,length:MemoryLayout<Finish>.stride,index:2);e.setFragmentTexture(bright,index:3);e.setFragmentTexture(lensAtlas,index:4)
+        e.setFragmentBytes(&finish,length:MemoryLayout<NP1160BloomFinish>.stride,index:2);e.setFragmentTexture(bright,index:3);e.setFragmentTexture(lensAtlas,index:4)
         e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
     }
 }

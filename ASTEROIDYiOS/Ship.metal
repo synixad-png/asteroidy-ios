@@ -85,7 +85,7 @@ struct NebulaOverlayUniforms {
     float4 right;
     float4 up;
     float4 back;
-    float4 ndc; // 2/(720*aspect), -2/720, unused, unused
+    float4 ndc; // 2/(720*aspect), -2/720, optional source cull scale, unused
 };
 struct NebulaOverlayRaster {
     float4 position [[position]];
@@ -108,8 +108,9 @@ vertex NebulaOverlayRaster nebulaOverlayVertex(
     float sourceX=dot(camera.right.xyz,d)*720.0f/max(0.01f,depth);
     float sourceY=-dot(camera.up.xyz,d)*720.0f/max(0.01f,depth);
     bool visible=depth>0.4f;
-    float x=sourceX+640.0f;
-    float y=sourceY+360.0f;
+    float cullScale=camera.ndc.z>0.0f ? camera.ndc.z:1.0f;
+    float x=sourceX*cullScale+640.0f;
+    float y=sourceY*cullScale+360.0f;
     if (nearLayer) {
         visible = visible && x>-900.0f && x<2180.0f &&
                   y>-600.0f && y<1320.0f;

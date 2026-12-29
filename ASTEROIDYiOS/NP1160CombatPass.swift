@@ -481,8 +481,8 @@ final class NP1160CombatPass {
                     let pickupFill=Float(try driver.core.settings(.choice,id:148))*0.0065
                     let skyShadow=NP1160HomeTerrainMetal.Shadow(map:solarDepth.map,viewProjection:simd_float4x4(diagonal:SIMD4<Float>.zero))
                     if (9...12).contains(frame.level){try filmSky.captureCube(command,frame:weatherFrame,objects:skyObjects,boreas:skyBoreas,shadow:skyShadow,source:skySettings)}
-                    try skyObjects.prepare(command,frame:weatherFrame,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),cube:false,boreas:skyBoreas,shadow:skyShadow,environment:filmSky.environment())
-                    var environment=filmSky.environment()
+                    try skyObjects.prepare(command,frame:weatherFrame,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),cube:false,boreas:skyBoreas,shadow:skyShadow,environment:filmSky.environment(modernGalaxy:skySettings.modern))
+                    var environment=filmSky.environment(modernGalaxy:skySettings.modern)
                     let depthPass=try solarDepth.begin(command,frame:frame)
                     if let buffer=instanceBuffer {
                         for key in batch.keys {
@@ -607,7 +607,7 @@ final class NP1160CombatPass {
                             exhaust.encode(e,matrices:pane.matrices,pane:pane.id,reflectedDepth:planar.reflectedFXDepth)
                             relayFX.encode(e,matrices:pane.matrices,pane:pane.id,reflectedDepth:planar.reflectedFXDepth)
                         }
-                        environment=filmSky.environment(objects:atlas)
+                        environment=filmSky.environment(objects:atlas,modernGalaxy:skySettings.modern)
                     }
                     let pass=try solarPost.scenePass(width:width,height:height)
                     guard let encoder=command.makeRenderCommandEncoder(descriptor:pass) else{throw Failure.metal}
@@ -617,6 +617,7 @@ final class NP1160CombatPass {
                         focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),
                         time:weatherFrame.clock,height:Float(view.drawableSize.height),source:skySettings)
                     skyObjects.draw(encoder)
+                    filmSky.finishLegacy(encoder,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),height:Float(view.drawableSize.height),source:skySettings)
                     filmSky.disc.draw(encoder,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z),clock:weatherFrame.clock,width:Float(width),height:Float(height))
                     var relayLight=NP1160RelayLight();try relayLight.update(core:driver.core,view:matrices.view,vortex:vortex?.rows ?? [])
                     let cut=burrow.cut(view:matrices.view)

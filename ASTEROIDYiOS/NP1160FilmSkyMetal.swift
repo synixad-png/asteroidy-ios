@@ -17,11 +17,13 @@ final class NP1160FilmSkyMetal {
         let mirrorReady:Bool
         let objectsReady:Bool
         let cargoEnvironment,cargoBrdf:MTLTexture
+        var modernGalaxy:Bool=true
     }
     struct SourceSettings: Equatable {
-        var density:Int=100,core:Float=155,haze:Float=155,color:Float=115,sizeMix:Float=180,motion:Bool=true,nebula:Bool=true,glow:Bool=true,animated:Bool=true
+        var modern:Bool=true,density:Int=100,core:Float=155,haze:Float=155,color:Float=115,sizeMix:Float=180,motion:Bool=true,nebula:Bool=true,glow:Bool=true,animated:Bool=true
         init(){}
         init(core session:NP1160NativeSession)throws{
+            modern=try session.settings(.choice,id:185)>0
             density=20+Int(try session.settings(.choice,id:186))*5
             core=15+Float(try session.settings(.choice,id:187))*5
             haze=Float(try session.settings(.choice,id:188))*5
@@ -40,6 +42,7 @@ final class NP1160FilmSkyMetal {
     let panorama:MTLTexture
     private let starBuffer:MTLBuffer
     private let backdrop,stars:MTLRenderPipelineState
+    private let legacy:NP1160LegacySkyMetal
     private let depth:MTLDepthStencilState
     private let device:MTLDevice
     let disc:NP1160SunDiscMetal
@@ -49,7 +52,7 @@ final class NP1160FilmSkyMetal {
     private var cubeReady=false,face=0,lastTime:Float = -.infinity
 
     init(device:MTLDevice,queue:MTLCommandQueue,format:MTLPixelFormat = .bgra8Unorm)throws{
-        self.device=device;disc=try NP1160SunDiscMetal(device:device,format:format)
+        self.device=device;legacy=try NP1160LegacySkyMetal(device:device,format:format);disc=try NP1160SunDiscMetal(device:device,format:format)
         let library=try device.makeDefaultLibrary(bundle:.main)
         func pipeline(_ vertex:String,_ fragment:String,additive:Bool)throws->MTLRenderPipelineState{
             let d=MTLRenderPipelineDescriptor()
@@ -119,11 +122,12 @@ final class NP1160FilmSkyMetal {
             }
             return t
         }
-    func environment(objects:MTLTexture?=nil)->Environment{
+    func environment(objects:MTLTexture?=nil,modernGalaxy:Bool=true)->Environment{
         Environment(panorama:panorama,cube:mirrorCube ?? emptyCube,objects:objects ?? emptyObjects,
-                    mirrorReady:cubeReady,objectsReady:objects != nil,cargoEnvironment:cargoEnvironment,cargoBrdf:cargoBrdf)
+                    mirrorReady:cubeReady,objectsReady:objects != nil,cargoEnvironment:cargoEnvironment,cargoBrdf:cargoBrdf,modernGalaxy:modernGalaxy)
     }
     func draw(_ encoder:MTLRenderCommandEncoder,view:simd_float4x4,focal:SIMD2<Float>,time:Float,height:Float,source:SourceSettings=SourceSettings()){
+        if !source.modern{if source.nebula{legacy.clouds(encoder,view:view,focal:focal,near:false)};return}
         let angle=source.motion && source.animated ? time*0.0015:0
         // PC settings defaults: Haze155 capped at 1.65, Core155, Color115,
         // SizeMix180 and density 100. Later bind real settings controls.
@@ -141,6 +145,13 @@ final class NP1160FilmSkyMetal {
         var clock=source.animated ? time:0
         encoder.setVertexBytes(&clock,length:4,index:2)
         encoder.drawPrimitives(type:.point,vertexStart:0,vertexCount:24000*max(20,min(100,source.density))/100)
+    }
+    // Original IntroSky legacy painter order: far clouds, the shared modern
+    // source-authored background objects, near clouds, then legacy stars.
+    func finishLegacy(_ encoder:MTLRenderCommandEncoder,view:simd_float4x4,focal:SIMD2<Float>,height:Float,source:SourceSettings){
+        guard !source.modern else{return}
+        if source.nebula{legacy.clouds(encoder,view:view,focal:focal,near:true)}
+        legacy.stars(encoder,view:view,focal:focal,height:height,glow:source.glow)
     }
     /// Source MirrorSky: 576 square, six faces at entry, one face per second
     /// thereafter. Metal's top-left texture rows require a negative Y focal
@@ -165,7 +176,7 @@ final class NP1160FilmSkyMetal {
             let f=directions[i],r=simd_normalize(simd_cross(f,ups[i])),u=simd_cross(r,f)
             let view=simd_float4x4(columns:(SIMD4(r.x,u.x,-f.x,0),SIMD4(r.y,u.y,-f.y,0),
                                              SIMD4(r.z,u.z,-f.z,0),SIMD4(0,0,0,1)))
-            try objects.prepare(command,frame:frame,view:view,focal:SIMD2(1,-1),cube:true,boreas:boreas,shadow:shadow,environment:environment())
+            try objects.prepare(command,frame:frame,view:view,focal:SIMD2(1,-1),cube:true,boreas:boreas,shadow:shadow,environment:environment(modernGalaxy:source.modern))
             let pass=MTLRenderPassDescriptor()
             pass.colorAttachments[0].texture=cube;pass.colorAttachments[0].slice=i
             pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].storeAction = .store
@@ -175,6 +186,7 @@ final class NP1160FilmSkyMetal {
             guard let e=command.makeRenderCommandEncoder(descriptor:pass) else{throw Failure.metal}
             draw(e,view:view,focal:SIMD2(1,-1),time:time,height:576,source:source)
             objects.draw(e)
+            finishLegacy(e,view:view,focal:SIMD2(1,-1),height:576,source:source)
             disc.draw(e,view:view,focal:SIMD2(1,-1),sun:sun,clock:time,width:576,height:576,cube:true)
             e.endEncoding()
         }

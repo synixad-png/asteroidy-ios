@@ -19,8 +19,14 @@ final class NP1160OrbitMetal {
     private var models=[Source:NP1160StaticGLBMetal](),belt:NP1160OrbitBeltMetal?,failure:Error?
     private let lock=NSLock()
     private let palette:NP1160PaletteMetal
+    private let bloom:NP1160FilmBloomMetal,composite:MTLRenderPipelineState
+    private var orbitScene,orbitDepth:MTLTexture?
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,ship:Int32)throws{
         palette=try NP1160PaletteMetal(device:device)
+        bloom=try NP1160FilmBloomMetal(device:device,format:.bgra8Unorm)
+        let library=try device.makeDefaultLibrary(bundle:.main),cp=MTLRenderPipelineDescriptor()
+        cp.vertexFunction=library.makeFunction(name:"np1160SolarQuad");cp.fragmentFunction=library.makeFunction(name:"np1160OrbitBloomComposite");cp.colorAttachments[0].pixelFormat = .bgra8Unorm
+        composite=try device.makeRenderPipelineState(descriptor:cp)
         self.driver=driver;self.queue=queue;self.device=device
         terrain=try NP1160HomeTerrainMetal.shared(device:device,queue:queue)
         sky=try NP1160FilmSkyMetal(device:device,queue:queue)
@@ -61,11 +67,25 @@ final class NP1160OrbitMetal {
         guard models.count==sources.count,let belt else{return nil};return(models,belt)
     }
     func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,finished:@escaping(Result<Void,Error>)->Void,displayed:((Double)->Void)?=nil)throws->Bool{
-        guard let (models,belt)=try ready(),let drawable=view.currentDrawable,let pass=view.currentRenderPassDescriptor,let command=queue.makeCommandBuffer()else{return false}
+        guard let (models,belt)=try ready(),let drawable=view.currentDrawable,let directPass=view.currentRenderPassDescriptor,let command=queue.makeCommandBuffer()else{return false}
         let width=Float(view.drawableSize.width),height=Float(view.drawableSize.height)
         guard width>0,height>0 else{return false}
         let rows=try driver.core.orbitUIFrame()
         guard rows[0]>0 else{throw Failure.route}
+        let bloomOn=try driver.core.settings(.choice,id:19)>0
+        let bloomStrength=Float(try driver.core.settings(.raw,id:21))/100*2.35
+        let quality=try driver.core.settings(.choice,id:23)
+        let pass:MTLRenderPassDescriptor
+        if bloomOn{
+            let w=drawable.texture.width,h=drawable.texture.height
+            if orbitScene?.width != w || orbitScene?.height != h || orbitDepth == nil{
+                let a=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.bgra8Unorm,width:w,height:h,mipmapped:false);a.storageMode = .private;a.usage=[.shaderRead,.renderTarget]
+                let b=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:w,height:h,mipmapped:false);b.storageMode = .private;b.usage=[.renderTarget]
+                guard let scene=device.makeTexture(descriptor:a),let depth=device.makeTexture(descriptor:b)else{throw Failure.metal};orbitScene=scene;orbitDepth=depth
+            }
+            pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=orbitScene;pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].clearColor=directPass.colorAttachments[0].clearColor;pass.colorAttachments[0].storeAction = .store
+            pass.depthAttachment.texture=orbitDepth;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .dontCare
+        }else{pass=directPass}
         arena.beginFrame()
         do{try driver.present{snapshot,_ in
             guard snapshot.camera_flags==2 else{throw Failure.route}
@@ -93,10 +113,11 @@ final class NP1160OrbitMetal {
             guard let buffer=arena.upload(placements,as:.rockInstances)else{throw Failure.metal}
             try exhaust.prepareFilmCargo(frame:frame,matrices:matrices,model:placements[0],traffic:traffic,arena:arena)
             let shadow=NP1160HomeTerrainMetal.Shadow(map:neutralDepth,viewProjection:simd_float4x4(diagonal:SIMD4<Float>.zero))
-            let env=sky.environment(),settings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core)
+            let settings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core),env=sky.environment(modernGalaxy:settings.modern)
             try skyObjects.prepare(command,frame:frame,view:matrices.view,focal:focal,cube:false,boreas:models[.boreas]!,shadow:shadow,environment:env)
             guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal};defer{e.endEncoding()}
             sky.draw(e,view:matrices.view,focal:focal,time:frame.clock,height:height,source:settings);skyObjects.draw(e)
+            sky.finishLegacy(e,view:matrices.view,focal:focal,height:height,source:settings)
             sky.disc.draw(e,view:matrices.view,focal:focal,sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z),clock:frame.clock,width:width,height:height)
             let lava=Float(try driver.core.settings(.choice,id:45))*0.05
             let homeModel=simd_float4x4(diagonal:SIMD4<Float>(100,100,100,1))
@@ -114,6 +135,13 @@ final class NP1160OrbitMetal {
             pilot.draw(encoder:e,frame:frame,matrices:matrices)
             exhaust.encode(e,matrices:matrices)
             _=try projectile.encode(e,core:driver.core,matrices:matrices,arena:arena)
+        }
+        if bloomOn{
+            guard let scene=orbitScene else{throw Failure.metal}
+            let bright=try bloom.encode(command,scene:scene,quality:quality,enabled:true,hdr:false)
+            let out=MTLRenderPassDescriptor();out.colorAttachments[0].texture=drawable.texture;out.colorAttachments[0].loadAction = .dontCare;out.colorAttachments[0].storeAction = .store
+            guard let e=command.makeRenderCommandEncoder(descriptor:out)else{throw Failure.metal};e.setCullMode(.none);e.setRenderPipelineState(composite)
+            var finish=NP1160BloomFinish(lensSun:.zero,settings:SIMD4<Float>(0,bloomStrength,0,0));e.setFragmentBytes(&finish,length:MemoryLayout<NP1160BloomFinish>.stride,index:2);e.setFragmentTexture(scene,index:0);e.setFragmentTexture(bright,index:3);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);e.endEncoding()
         }
         try palette.encode(command,drawable:drawable.texture,core:driver.core)
         }catch{arena.abortFrame();throw error}
