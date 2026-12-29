@@ -4,6 +4,7 @@
 #include "NP1160BurrowCut.metalh"
 #include "NP1160PortalCut.metalh"
 #include "NP1160RelayLight.metalh"
+#include "NP1160SourceLighting.metalh"
 // NP1160 MissionFilm.cs + atmos.material.frag terrain branch. These are
 // the two original 4096x2048 material maps, baked once; albedo remains
 // the original 4K atlas. No baked texture file is added to the app.
