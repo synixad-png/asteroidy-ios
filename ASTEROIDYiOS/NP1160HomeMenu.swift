@@ -4,6 +4,7 @@ import UIKit
 import CoreText
 import CryptoKit
 import GameController
+import OSLog
 /// The current NP1160 source menu uses DejaVu Sans. Register the actual
 /// open-license fonts once; no fallback to unrelated system font.
 enum NP1160UIFont{
@@ -109,7 +110,13 @@ struct NP1160HomeMenu:View{
         do{
             r=try core.homeFrame(seconds:ProcessInfo.processInfo.systemUptime,action:action,x:x,y:y,reduced:reduced)
             let key="\(r[4]):\(r[5]):\(r[6]):\(r[11])"
-            if key != lastTextKey{captions=try (0..<21).map{try core.homeText(Int32($0))};lastTextKey=key}
+            if key != lastTextKey{
+                captions=try (0..<21).map{try core.homeText(Int32($0))}
+                lastTextKey=key
+                #if targetEnvironment(simulator)
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_HOME_TEXT_READY")
+                #endif
+            }
             if r[3]>0{try audio.core.control(.menuCue)}
             if r[2]>=0{choose(Int(r[2]))}
         }catch{failed(String(describing:error))}

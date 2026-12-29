@@ -52,11 +52,8 @@ final class NP1160NativeSession {
     }
     func musicText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_music_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        if n==1 && p.load(as:UInt8.self)==0{return ""}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_music_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_music_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     enum SettingsAction:Int32 {case load=0,begin,change,commit,cancel,reset,choice,count,raw}
     @discardableResult
@@ -105,11 +102,8 @@ final class NP1160NativeSession {
     }
     func hudUIText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_hud_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        if n==1 && p.load(as:UInt8.self)==0{return ""}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_hud_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_hud_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func wheelUIFrame()throws->[Float]{
         var v=[Float](repeating:0,count:726)
@@ -119,10 +113,8 @@ final class NP1160NativeSession {
     }
     func wheelUIText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_wheel_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_wheel_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_wheel_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func jumpUIFrame()throws->[Float]{
         var v=[Float](repeating:0,count:300)
@@ -132,11 +124,8 @@ final class NP1160NativeSession {
     }
     func jumpUIText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_jump_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        if n==1 && p.load(as:UInt8.self)==0{return ""}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_jump_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_jump_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func orbitUIFrame()throws->[Float]{
         var v=[Float](repeating:0,count:282)
@@ -152,11 +141,8 @@ final class NP1160NativeSession {
     }
     func summaryUIText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_summary_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        if n==1 && p.load(as:UInt8.self)==0{return ""}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_summary_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_summary_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func postShopFrame(seconds:Double,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
         var v=[Float](repeating:0,count:128)
@@ -166,11 +152,8 @@ final class NP1160NativeSession {
     }
     func postShopText(index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_postshop_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        if n==1 && p.load(as:UInt8.self)==0{return ""}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_postshop_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_postshop_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func equipmentFrame(seconds:Double,page:Int32,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
         var v=[Float](repeating:0,count:120)
@@ -180,11 +163,8 @@ final class NP1160NativeSession {
     }
     func equipmentText(page:Int32,index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_equipment_text(handle,page,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        if n==1 && p.load(as:UInt8.self)==0{return ""}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_equipment_text(handle,page,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_equipment_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func atlasFrame(seconds:Double,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
         var v=[Float](repeating:0,count:216)
@@ -194,11 +174,8 @@ final class NP1160NativeSession {
     }
     func atlasText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_atlas_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        if n==1 && p.load(as:UInt8.self)==0{return ""}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_atlas_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_atlas_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func commitAtlasMenu()throws->Bool{let n=np_ui_atlas_commit(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
     func newFrame(seconds:Double,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
@@ -209,10 +186,8 @@ final class NP1160NativeSession {
     }
     func newText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_new_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_new_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_new_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func commitNewMenu()throws->Bool{let n=np_ui_new_commit(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
     func homeFrame(seconds:Double,action:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
@@ -223,10 +198,8 @@ final class NP1160NativeSession {
     }
     func homeText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_home_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_home_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_home_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     private(set) var photoActive=false
     var photoCapturePending=false,photoSavedURL:URL?,photoCaptureError:String?
@@ -251,10 +224,8 @@ final class NP1160NativeSession {
     }
     func worldMarkText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_world_marks_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_world_marks_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_world_marks_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func cinematicHUD(aspect:Double)throws->[Float]{
         var v=[Float](repeating:0,count:32)
@@ -263,10 +234,8 @@ final class NP1160NativeSession {
     }
     func cinematicHUDText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_cinematic_hud_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_cinematic_hud_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_cinematic_hud_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func pauseFrame(seconds:Double,action:Int32=0,dx:Int32=0,dy:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
         var v=[Float](repeating:0,count:64)
@@ -275,10 +244,8 @@ final class NP1160NativeSession {
     }
     func pauseText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_pause_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_pause_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_pause_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func rankingFrame(seconds:Double,action:Int32=0,dx:Int32=0,dy:Int32=0,x:Float=0,y:Float=0,reduced:Bool=false)throws->[Float]{
         var v=[Float](repeating:0,count:40)
@@ -287,10 +254,8 @@ final class NP1160NativeSession {
     }
     func rankingText(_ index:Int32)throws->String{
         var p:UnsafeRawPointer?,n:Int32=0
-        guard let lease=np_ui_ranking_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
-        defer{np_asset_close(lease)}
-        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
-        return s
+        let lease=np_ui_ranking_text(handle,index,&p,&n)
+        return try NP1160TextLease.decode(label:"np_ui_ranking_text",lease:lease,bytes:p,length:n,release:{np_asset_close($0)})
     }
     func retryFailure()throws->Bool{let n=np_ui_failure_retry(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
     func leaveCampaign()throws->Bool{let n=np_ui_campaign_leave(handle);guard n>=0 else{throw Failure.command(n)};return n==1}
