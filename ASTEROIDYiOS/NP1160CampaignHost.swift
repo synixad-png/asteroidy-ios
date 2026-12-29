@@ -33,10 +33,13 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var photoActive=false
     @Published private(set) var displayReading=""
     @Published private(set) var retroLines=false
+    @Published private(set) var physicalPad=false
     private var meter=NP1160PresentationMeter()
     private var showCounter=true
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
+    private var oldKeyboard:Int32=0
+    private var keyboardWasActive=false
     private(set) var touch=NPFrameInput()
     func begin(){
         guard core==nil else{return}
@@ -107,7 +110,7 @@ final class NP1160CampaignOwner:ObservableObject{
         if showCounter != next{showCounter=next;meter.reset();displayReading=""}
         if retroLines != retro{retroLines=retro}
     }
-    func release(){touch=NPFrameInput();oldPad=0}
+    func release(){touch=NPFrameInput();oldPad=0;oldKeyboard=0;keyboardWasActive=false;SourceHardwareInput586.shared.clearKeyboard()}
     func move(_ size:CGSize,aim:Bool){
         let x=Float(max(-1,min(1,size.width/65))),y=Float(max(-1,min(1,size.height/65)))
         if aim{touch.aim_x=x;touch.aim_y=y;if x != 0 || y != 0{touch.flags |= 8|64}else{touch.flags &= ~(8|64)}}
@@ -118,30 +121,10 @@ final class NP1160CampaignOwner:ObservableObject{
         guard let c=core else{return}
         do{let accepted=try c.command(action,value:value);if action == .returnMenu && accepted{exitRequested=true};try refresh()}catch{fail(String(describing:error))}
     }
-    private func pad(_ controller:GCController?)->(NPFrameInput,UInt32){
-        guard let p=controller?.extendedGamepad else{return (NPFrameInput(),0)}
-        var a=NPFrameInput(),edges:UInt32=0
-        a.flags=1024 // source physical pad axis normalization in native core
-        a.move_x=p.leftThumbstick.xAxis.value;a.move_y = -p.leftThumbstick.yAxis.value
-        a.aim_x=p.rightThumbstick.xAxis.value;a.aim_y = -p.rightThumbstick.yAxis.value
-        if p.buttonA.isPressed{a.flags |= 1;edges |= 1}
-        if p.rightShoulder.isPressed{a.flags |= 2}
-        if p.leftTrigger.value>6000.0/32768{a.flags |= 4}
-        if p.rightTrigger.value>6000.0/32768{a.flags |= 16}
-        if p.leftShoulder.isPressed{a.flags |= 32}
-        if p.buttonMenu.isPressed{edges |= 2}
-        if p.buttonY.isPressed{edges |= 4}
-        if p.buttonB.isPressed{edges |= 8}
-        if p.rightThumbstickButton?.isPressed==true{edges |= 16}
-        if p.dpad.left.isPressed{edges |= 32;a.flags |= 8192};if p.dpad.right.isPressed{edges |= 64;a.flags |= 16384}
-        if p.dpad.up.isPressed{a.flags |= 2048};if p.dpad.down.isPressed{a.flags |= 4096}
-        // Source orbit altitude bindings B10/B9; the same shoulder buttons
-        // are alternate fire/boost only in the combat context.
-        if route?.key.kind == .orbit{
-            a.flags &= ~(2|32)
-            if p.rightShoulder.isPressed{a.flags |= 128};if p.leftShoulder.isPressed{a.flags |= 256}
-        }
-        return(a,edges)
+    private func pad(_ controller:GCController?,player:Int32=0)throws->(NPFrameInput,UInt32){
+        guard controller?.extendedGamepad != nil,let core else{return (NPFrameInput(),0)}
+        let state=SourceHardwareInput586.devicePad(controller)
+        return try core.physicalPad(player:player,buttons:state.0,axes:state.1)
     }
     private func refresh()throws{
         guard let c=core else{return}
@@ -181,11 +164,32 @@ final class NP1160CampaignOwner:ObservableObject{
         do{
             try refresh();guard let r=route else{return}
             let controllers=GCController.controllers()
-            let (p,b)=pad(controllers.first)
+            let attached=controllers.first?.extendedGamepad != nil
+            if physicalPad != attached{physicalPad=attached;release()}
+            let (p,b)=try pad(controllers.first)
             let edge=b & ~oldPad;oldPad=b
             var primary=touch
-            if controllers.first != nil{primary=p}
-            let secondary=r.coop && controllers.count>1 ? pad(controllers[1]).0:NPFrameInput()
+            if attached{primary=p}
+            if page == .campaign{
+                let keys=SourceHardwareInput586.shared.keyboardKeys1160()
+                if !keys.isEmpty || keyboardWasActive{
+                    let (keyInput,held)=try c.keyboard(keys),edges=held & ~oldKeyboard
+                    oldKeyboard=held;keyboardWasActive = !keys.isEmpty
+                    if !attached{primary=keyInput}
+                    if !r.busy && !r.lost{
+                        if edges&2 != 0{_ = try c.command(r.paused ? .resume:.pause)}
+                        else if !r.paused{
+                            if edges&1 != 0{_ = try c.command(.useBomb)}
+                            if edges&16 != 0 && r.trophy{_ = try c.command(.toggleTrophyView)}
+                            if edges&8 != 0 && r.trophy{_ = try c.command(.skipCinematic)}
+                            if edges&4 != 0 && (r.intro || r.bossArrival){_ = try c.command(.skipCinematic)}
+                            if edges&4 != 0 && r.key.kind == .orbit{_ = try c.command(.confirmOrbit)}
+                        }
+                        try refresh()
+                    }
+                }
+            }
+            let secondary=r.coop && controllers.count>1 ? try pad(controllers[1],player:1).0:NPFrameInput()
             if page == .campaign && !r.busy && !r.lost && !r.paused && r.key.kind != .service{
                 let state=try c.campaignState()
                 if edge&2 != 0 && state.wheel_open==0{_ = try c.command(r.paused ? .resume:.pause)}
@@ -257,12 +261,12 @@ struct NP1160CampaignHost:View{
                                 if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels)}
                                 if !owner.wheelRows.isEmpty{NP1160WheelOverlay(rows:owner.wheelRows,labels:owner.wheelLabels,failed:owner.fail)}
 
-                                if !route.paused && !route.lost && owner.loaded{touchControls(route)}
+                                if !route.paused && !route.lost && owner.loaded && !owner.physicalPad && !route.summary && !route.finale{touchControls(route)}
                             case .orbit:
                                 NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail).ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{
-                                    touchControls(route)
+                                    if !owner.physicalPad{touchControls(route)}
                                     NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)})
                                 }
                             case .arrival:
@@ -291,6 +295,8 @@ struct NP1160CampaignHost:View{
                                 NP1160PauseMenu(core:core,audio:audio,isFailure:route.lost,choose:{owner.pauseChoice($0,failed:route.lost)},failed:owner.fail).id(route.lost)
                             }
                             if owner.black>0 && (owner.loaded || route.key.kind == .service || route.key.kind == .menu){Color.black.opacity(Double(owner.black)).allowsHitTesting(false)}
+                            SourceKeyboardCapture586(onKey:{code,down in SourceHardwareInput586.shared.changeKey(code,pressed:down)})
+                                .frame(width:1,height:1).opacity(0.01).allowsHitTesting(false)
                         }.ignoresSafeArea()
                     }
                 }
@@ -302,29 +308,51 @@ struct NP1160CampaignHost:View{
          .alert("NEBULANCE PRIME",isPresented:Binding(get:{owner.notice != nil},set:{if !$0{owner.notice=nil}})){Button("OK"){owner.notice=nil}}message:{Text(owner.notice ?? "")}
     }
     private func touchControls(_ route:NP1160CampaignRoute)->some View{
-        GeometryReader{g in
+        let mode:NP1160TouchPolicy.Route = route.trophy ? .trophy:route.bossArrival ? .cinematic:route.key.kind == .orbit ? .orbit:route.scene == .tunnel ? .tunnel:.combat
+        let actions=NP1160TouchPolicy.actions(mode)
+        let ink=Color(red:244/255,green:240/255,blue:232/255)
+        return GeometryReader{g in
             VStack{
-                HStack{Spacer();Button("II"){owner.command(.pause)}}.padding(18)
+                HStack{
+                    Spacer()
+                    if actions.contains(.view){tapButton(.view){owner.command(.toggleTrophyView)}}
+                    if mode == .trophy{tapButton(.skip){owner.command(.skipCinematic)}}
+                    tapButton(.pause){owner.command(.pause)}
+                }.padding(.top,18).padding(.trailing,max(24,g.safeAreaInsets.trailing+12))
                 Spacer()
                 HStack(alignment:.bottom){
-                    Circle().strokeBorder(.white.opacity(0.55),lineWidth:1).frame(width:108,height:108)
-                        .overlay(Text("MOVE").font(.caption)).contentShape(Circle())
-                        .gesture(DragGesture(minimumDistance:0).onChanged{owner.move($0.translation,aim:false)}.onEnded{_ in owner.move(.zero,aim:false)})
-                    Spacer()
-                    VStack(spacing:8){if route.key.kind != .orbit{HStack{holdButton("SHIELD",4);holdButton("LANCE",2);holdButton("ARMORY",16)}}
-                        HStack{if route.key.kind != .orbit{holdButton("BOOST",32)};holdButton("FIRE",1)
-                            Circle().strokeBorder(.white.opacity(0.55),lineWidth:1).frame(width:92,height:92)
-                                .overlay(Text("AIM").font(.caption)).contentShape(Circle())
-                                .gesture(DragGesture(minimumDistance:0).onChanged{owner.move($0.translation,aim:true)}.onEnded{_ in owner.move(.zero,aim:true)})
+                    if actions.contains(.move){stick(.move,aim:false,size:108)}
+                    Spacer(minLength:12)
+                    VStack(spacing:8){
+                        HStack{
+                            if actions.contains(.shield){holdButton(.shield)}
+                            if actions.contains(.lance){holdButton(.lance)}
+                            if actions.contains(.armory){holdButton(.armory)}
+                            if actions.contains(.up){holdButton(.up);holdButton(.down);holdButton(.recenter)}
+                        }
+                        HStack{
+                            if actions.contains(.bomb){tapButton(.bomb){owner.command(.useBomb)}}
+                            if actions.contains(.boost){holdButton(.boost)}
+                            if actions.contains(.fire){holdButton(.fire)}
+                            if actions.contains(.aim){stick(.aim,aim:true,size:92)}
                         }
                     }
-                }.padding(.horizontal,max(18,g.size.width*0.02)).padding(.bottom,22)
-            }.foregroundStyle(.white)
-        }
+                }.padding(.horizontal,max(18,max(g.safeAreaInsets.leading,g.safeAreaInsets.trailing)+12)).padding(.bottom,max(22,g.safeAreaInsets.bottom+12))
+            }.foregroundStyle(ink)
+        }.onDisappear{owner.release()}
     }
-    private func holdButton(_ s:String,_ bit:Int32)->some View{
-        Text(s).font(.caption2).padding(14).background(.black.opacity(0.35),in:Capsule()).contentShape(Capsule())
-            .gesture(DragGesture(minimumDistance:0).onChanged{_ in owner.hold(bit,true)}.onEnded{_ in owner.hold(bit,false)})
+    private func stick(_ a:NP1160TouchPolicy.Action,aim:Bool,size:CGFloat)->some View{
+        Circle().strokeBorder(.white.opacity(0.55),lineWidth:1).frame(width:size,height:size)
+            .overlay(Text(a.title(Int(owner.language))).font(.caption)).contentShape(Circle())
+            .gesture(DragGesture(minimumDistance:0).onChanged{owner.move($0.translation,aim:aim)}.onEnded{_ in owner.move(.zero,aim:aim)})
+    }
+    private func tapButton(_ a:NP1160TouchPolicy.Action,action:@escaping()->Void)->some View{
+        Button(action:action){Text(a.title(Int(owner.language))).font(.caption2).padding(10).background(.black.opacity(0.35),in:Capsule())}
+            .buttonStyle(.plain)
+    }
+    private func holdButton(_ a:NP1160TouchPolicy.Action)->some View{
+        Text(a.title(Int(owner.language))).font(.caption2).padding(10).background(.black.opacity(0.35),in:Capsule()).contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance:0).onChanged{_ in if let bit=a.holdBit{owner.hold(bit,true)}}.onEnded{_ in if let bit=a.holdBit{owner.hold(bit,false)}})
     }
 }
 #endif

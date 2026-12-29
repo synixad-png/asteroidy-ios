@@ -16,7 +16,7 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
     func makeUIView(context:Context)->MTKView{
         let v=MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
         v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float
-        v.framebufferOnly=true;v.isOpaque=true;v.backgroundColor = .black
+        v.framebufferOnly=true;v.autoResizeDrawable=false;v.isOpaque=true;v.backgroundColor = .black
         v.clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:1);v.preferredFramesPerSecond=60
         context.coordinator.configure(v,route:route);return v
     }
@@ -48,6 +48,11 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
             // also stays on main. Do not start a parallel simulation on a GPU callback.
             guard Thread.isMainThread,!stopped,let route,let d=view.device,let q,let arena else{return}
             do{
+                let resolution=Int(try driver.core.settings(.choice,id:0))
+                let pixels=NP1160DrawableResolution.pixels(width:Double(view.bounds.width),height:Double(view.bounds.height),scale:Double(view.contentScaleFactor),choice:resolution)
+                guard pixels.0>0,pixels.1>0 else{return}
+                let drawableSize=CGSize(width:pixels.0,height:pixels.1)
+                if view.drawableSize != drawableSize{view.drawableSize=drawableSize}
                 let live=try driver.core.campaignRoute()
                 guard live.key==route.key,(live.key.kind == .combat || live.key.kind == .arrival || live.key.kind == .orbit) else{return}
                 if key != live.key{

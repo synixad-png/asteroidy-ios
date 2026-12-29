@@ -298,6 +298,24 @@ final class NP1160NativeSession {
     }
     /// Run once per displayed frame, before consuming fixed ticks. This
     /// preserves the original 25% weapon-wheel gameplay speed and release.
+    func controls(_ op:Int32,action:Int32=0,value:Int32=0)throws->Int32{
+        let r=np_controls_command(handle,op,action,value)
+        guard r != -3 else{throw Failure.command(r)}
+        return r
+    }
+    func physicalPad(player:Int32,buttons:Int32,axes:[Float])throws->(NPFrameInput,UInt32){
+        guard axes.count==6 else{throw Failure.command(-1)}
+        var input=NPFrameInput()
+        let edges=axes.withUnsafeBufferPointer{np_core_pad(handle,player,buttons,$0.baseAddress,&input)}
+        guard edges>=0 else{throw Failure.command(edges)}
+        return(input,UInt32(edges))
+    }
+    func keyboard(_ keys:[Int32])throws->(NPFrameInput,Int32){
+        var input=NPFrameInput()
+        let edges=keys.withUnsafeBufferPointer{np_core_keyboard(handle,$0.baseAddress,Int32($0.count),&input)}
+        guard edges>=0 else{throw Failure.command(edges)}
+        return(input,edges)
+    }
     func prepareFrame(wallSeconds:Float,uiBlocked:Bool,input:inout NPFrameInput)throws->Float {
         var timeScale:Float=1
         let result=np_core_prepare_frame(handle,wallSeconds,uiBlocked ? 1:0,&input,&timeScale)

@@ -21,6 +21,10 @@ final class SourceHardwareInput586 {
         else {pressed.remove(code)}
         pressedLock.unlock()
     }
+    func keyboardKeys1160()->[Int32]{
+        pressedLock.lock();defer{pressedLock.unlock()}
+        return pressed.map{Int32($0)}
+    }
     func clearKeyboard() {
         pressedLock.lock()
         pressed.removeAll()
@@ -31,11 +35,14 @@ final class SourceHardwareInput586 {
         pressedLock.lock()
         let keys=pressed
         pressedLock.unlock()
+        let pad=Self.devicePad(GCController.controllers().first(where:{$0.extendedGamepad != nil}))
+        let buttons=Set((0..<15).filter{pad.0 & (1 << $0) != 0})
+        return SourceControls586.Snapshot(keys:keys,buttons:buttons,axes:pad.1)
+    }
+    static func devicePad(_ controller:GCController?)->(Int32,[Float]){
         var buttons:Set<Int>=[]
         var axes:[Float]=Array(repeating:0,count:6)
-        if let gamepad=GCController.controllers().first(where:{
-            $0.extendedGamepad != nil
-        })?.extendedGamepad {
+        if let gamepad=controller?.extendedGamepad {
             if gamepad.buttonA.isPressed {buttons.insert(0)}
             if gamepad.buttonB.isPressed {buttons.insert(1)}
             if gamepad.buttonX.isPressed {buttons.insert(2)}
@@ -63,8 +70,8 @@ final class SourceHardwareInput586 {
             axes[4]=gamepad.leftTrigger.value
             axes[5]=gamepad.rightTrigger.value
         }
-        return SourceControls586.Snapshot(
-            keys:keys,buttons:buttons,axes:axes)
+        let mask=buttons.reduce(Int32(0)){$0 | (1 << $1)}
+        return (mask,axes)
     }
 
     /// UIKit HID usage numbers, converted to PC v586 virtual-key IDs.

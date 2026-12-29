@@ -11,11 +11,17 @@ struct AsteroidyMobileApp: App {
                 // Test IPA opens the actual NP1160 native campaign without
                 // requiring a launch environment variable. The old v568
                 // route is never silently selected in this candidate.
+                // Legacy diagnostic launch is retained only for an explicitly
+                // configured development build with the original legacy bundle.
+                #if NP1160_LEGACY_DIAGNOSTICS
                 if ProcessInfo.processInfo.environment["NP1160_NATIVE_SCENE_TEST"] == "1" {
                     NP1160NativeCombatProbe()
                 }else{
                     NP1160CampaignHost()
                 }
+                #else
+                NP1160CampaignHost()
+                #endif
                 #else
                 GameView()
                 #endif

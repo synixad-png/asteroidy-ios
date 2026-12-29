@@ -27,7 +27,9 @@ targets:
     - path: ASTEROIDYiOS
       excludes:
       - Assets/**
-    - path: ASTEROIDYiOS/Assets
+    # Native campaign obtains all model/audio/texture assets from the
+    # verified source-native bank. Only shared UI fonts are bundle files.
+    - path: ASTEROIDYiOS/Assets/NP1160Fonts
       buildPhase: resources
     - path: InteropNP1160
       excludes:

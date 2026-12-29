@@ -28,6 +28,7 @@ struct NP1160SettingsMenu:View{
     @State private var finished=false
     @State private var dirty=false
     @State private var musicOpen=false
+    @State private var controlsOpen=false
     @State private var logo:UIImage?
     @State private var lastDpad:Int32=0
     @State private var lastA=false
@@ -44,7 +45,7 @@ struct NP1160SettingsMenu:View{
         let index=values[row.id] ?? row.defaultIndex
         return row.choices.indices.contains(index) ? local(row.choices[index]):local(row.defaultValue)
     }
-    private func supported(_ row:NP1160SettingsRow)->Bool{row.id==16 || (counts[row.id] ?? 0)>0}
+    private func supported(_ row:NP1160SettingsRow)->Bool{row.id==16 || row.id==14 || (counts[row.id] ?? 0)>0}
     var body:some View {
         GeometryReader{g in
             let k=min(g.size.width/1280,g.size.height/720)
@@ -83,7 +84,7 @@ struct NP1160SettingsMenu:View{
                                                 Text(local(r.label)).font(NP1160UIFont.size(0)).foregroundColor(rowFocus==i ? pearl:ink)
                                                 Text(supported(r) ? local(r.hint):t("Not yet connected","Jeszcze niepodłączone","Noch nicht verbunden","Пока не подключено")).font(.system(size:10)).foregroundColor(muted).lineLimit(1)
                                             }.frame(width:470,alignment:.leading)
-                                            if r.id==16{Button{musicOpen=true}label:{HStack{Text(value(r));Spacer();Image(systemName:"arrow.right")}.font(NP1160UIFont.size(0)).foregroundColor(ink)}.buttonStyle(.plain)}else if supported(r),r.sliderSteps>0{
+                                            if r.id==16 || r.id==14{Button{if r.id==16{musicOpen=true}else{controlsOpen=true}}label:{HStack{Text(value(r));Spacer();Image(systemName:"arrow.right")}.font(NP1160UIFont.size(0)).foregroundColor(ink)}.buttonStyle(.plain)}else if supported(r),r.sliderSteps>0{
                                                 Slider(value:Binding(get:{Double(values[r.id] ?? r.defaultIndex)},set:{change(r,Int($0.rounded()))}),in:0...Double(max(1,(counts[r.id] ?? 1)-1)),step:1).tint(pearl)
                                                 Text(value(r)).font(NP1160UIFont.size(0)).foregroundColor(ink).frame(width:84,alignment:.trailing)
                                             }else if supported(r){
@@ -106,6 +107,7 @@ struct NP1160SettingsMenu:View{
                     Button{confirm=true;yes=true}label:{action(t("APPLY","ZATWIERDŹ","ANWENDEN","ПРИМЕНИТЬ"),134.5)}.buttonStyle(.plain).position(x:247.75,y:605)
                     Button{requestBack()}label:{action(t("BACK","WSTECZ","ZURÜCK","НАЗАД"),104)}.buttonStyle(.plain).position(x:92,y:694.5)
                     Text(t("UP / DOWN: ROW    LEFT / RIGHT: VALUE    ESC / B: BACK    LB/RB: CATEGORIES","GÓRA / DÓŁ: WIERSZ    LEWO / PRAWO: WARTOŚĆ    ESC / B: WRÓĆ    LB/RB: KATEGORIE","HOCH / RUNTER: ZEILE    LINKS / RECHTS: WERT    ESC / B: ZURÜCK","ВВЕРХ / ВНИЗ: СТРОКА    ВЛЕВО / ВПРАВО: ЗНАЧЕНИЕ    ESC / B: НАЗАД")).font(.system(size:12)).foregroundColor(muted).position(x:730,y:686)
+                    if controlsOpen{NP1160ControlsMenu(core:core,language:lang,changed:{dirty=true},back:{controlsOpen=false;lastA=true;lastB=true},failed:failed)}
                     if musicOpen{NP1160MusicLibraryMenu(core:core,audio:audio,completed:{musicOpen=false;lastA=true;lastB=true},failed:failed)}
                     if confirm{
                         Color.black.opacity(0.75)
@@ -155,7 +157,7 @@ struct NP1160SettingsMenu:View{
         do{guard try core.settings(save ? .commit:.cancel)==1 else{throw NP1160NativeSession.Failure.command(-1)};try applyVolumes();finished=true;completed()}catch{failed(String(describing:error))}
     }
     private func pollPad(){
-        guard !finished,!musicOpen,let pad=GCController.current?.extendedGamepad else{return}
+        guard !finished,!musicOpen,!controlsOpen,let pad=GCController.current?.extendedGamepad else{return}
         let d:Int32=pad.dpad.up.isPressed ? 38:pad.dpad.down.isPressed ? 40:pad.dpad.left.isPressed ? 37:pad.dpad.right.isPressed ? 39:0
         let a=pad.buttonA.isPressed,b=pad.buttonB.isPressed,l=pad.leftShoulder.isPressed,r=pad.rightShoulder.isPressed
         defer{lastDpad=d;lastA=a;lastB=b;lastL=l;lastR=r}
@@ -170,7 +172,7 @@ struct NP1160SettingsMenu:View{
             if d==38{rowFocus=max(-1,rowFocus-1)}else if d==40{rowFocus=min(max(0,rows.count-1),rowFocus+1)}
             else if rows.indices.contains(rowFocus){let item=rows[rowFocus];if supported(item){let n=counts[item.id] ?? 0;change(item,max(0,min(n-1,(values[item.id] ?? item.defaultIndex)+(d==39 ? 1:-1))))}}
         }
-        if a && !lastA&&rows.indices.contains(rowFocus){let item=rows[rowFocus];if item.id==16{musicOpen=true;return};let n=counts[item.id] ?? 0;if n>0, item.sliderSteps==0{change(item,((values[item.id] ?? 0)+1)%n)}}
+        if a && !lastA&&rows.indices.contains(rowFocus){let item=rows[rowFocus];if item.id==16{musicOpen=true;return};if item.id==14{controlsOpen=true;return};let n=counts[item.id] ?? 0;if n>0, item.sliderSteps==0{change(item,((values[item.id] ?? 0)+1)%n)}}
     }
 }
 #endif
