@@ -349,7 +349,7 @@ final class NP1160CombatPass {
     func isReady()throws->Bool{try readyModels() != nil && !stopped}
     // Campaign host advances once; the diagnostic route retains its original clock.
     @discardableResult
-    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,presentationOnly:Bool=false) -> Bool {
+    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,presentationOnly:Bool=false,displayed:((Double)->Void)?=nil) -> Bool {
         guard !stopped else{return false}
         do{
             guard let models=try readyModels() else{return false}
@@ -733,7 +733,7 @@ final class NP1160CombatPass {
                         sendStatus("NP1160 diagnostic M\(frame.level) | \(drawn) submitted actors | \(missing) outside static pass | \(shotVertices/3) shot triangles | \(nozzles) jets")
                     }
                     }
-                    try solarPost.encode(command,drawable:drawable.texture,frame:frame,matrices:matrices,shadow:shadow,core:driver.core,arena:arena,portalWarp:{scene,depth in
+                    try solarPost.encode(command,drawable:drawable.texture,frame:frame,matrices:matrices,shadow:shadow,core:driver.core,arena:arena,allowGas:!approach,portalWarp:{scene,depth in
                         if let portalShaft=self.portalShaft,let trophyWorld=self.trophyWorld{
                             try portalShaft.warp(command,rows:portalRows,matrices:matrices,scene:scene,sceneDepth:depth,trophy:trophyWorld,approach:approach)
                         }
@@ -745,6 +745,11 @@ final class NP1160CombatPass {
                     trophyWorld?.commitOrbit(matrices,portal:portalRows,approach:approach)
                 }
             }catch{arena.abortFrame();throw error}
+            if driver.core.photoActive && driver.core.photoCapturePending && !view.framebufferOnly{
+                driver.core.photoCapturePending=false
+                try NP1160PhotoCapture.encode(command:command,drawable:drawable.texture,mission:mission,core:driver.core)
+            }
+            if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
             command.present(drawable);arena.completeFrame(command);command.commit();return true
         }catch{
             stopped=true

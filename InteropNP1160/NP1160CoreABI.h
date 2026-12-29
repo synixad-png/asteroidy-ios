@@ -95,6 +95,7 @@ int32_t np_ui_atlas_commit(void*);
 int32_t np_ui_new_frame(void*,double seconds,int32_t action,int32_t key,float x,float y,int32_t reduced,float* dest,int32_t capacity);
 void* np_ui_new_text(void*,int32_t index,const void** data,int32_t* length);
 int32_t np_ui_new_commit(void*);
+int32_t np_ui_photo_command(void*,int32_t op,double now,float strafe,float travel,float lift,float yaw,float pitch,int32_t fast);
 int32_t np_ui_tunnel_plasma(void*,float phase,double aspect,float* dest,int32_t capacity);
 int32_t np_ui_world_marks(void*,float phase,float* dest,int32_t capacity);
 void* np_ui_world_marks_text(void*,int32_t index,const void** data,int32_t* length);

@@ -19,7 +19,7 @@ final class NP1160FilmSkyMetal {
         let cargoEnvironment,cargoBrdf:MTLTexture
     }
     struct SourceSettings: Equatable {
-        var density:Int=100,core:Float=155,haze:Float=155,color:Float=115,sizeMix:Float=180,motion:Bool=true
+        var density:Int=100,core:Float=155,haze:Float=155,color:Float=115,sizeMix:Float=180,motion:Bool=true,nebula:Bool=true
         init(){}
         init(core session:NP1160NativeSession)throws{
             density=20+Int(try session.settings(.choice,id:186))*5
@@ -28,6 +28,7 @@ final class NP1160FilmSkyMetal {
             color=40+Float(try session.settings(.choice,id:189))*5
             sizeMix=Float(try session.settings(.choice,id:190))*5
             motion=try session.settings(.choice,id:191)>0
+            nebula=try session.settings(.choice,id:12)>0
         }
     }
     private var lastSourceSettings:SourceSettings?
@@ -127,7 +128,7 @@ final class NP1160FilmSkyMetal {
         // SizeMix180 and density 100. Later bind real settings controls.
         var u=Uniforms(inverseView:simd_inverse(view),view:view,
                        focalMotion:SIMD4(focal.x,focal.y,cos(angle),sin(angle)),
-                       settings:SIMD4(min(1.65,max(0,source.haze/100*1.25)),source.sizeMix/150,source.color/100,max(0.5,min(3,height/720))),starExposure:SIMD4(source.core/155,1,0,0))
+                       settings:SIMD4(source.nebula ? min(1.65,max(0,source.haze/100*1.25)):0,source.sizeMix/150,source.color/100,max(0.5,min(3,height/720))),starExposure:SIMD4(source.core/155,1,0,0))
         encoder.setDepthStencilState(depth);encoder.setCullMode(.none)
         encoder.setRenderPipelineState(backdrop)
         encoder.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)

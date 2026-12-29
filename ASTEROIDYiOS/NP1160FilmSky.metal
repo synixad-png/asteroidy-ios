@@ -8,6 +8,7 @@ vertex FilmRaster np1160FilmSkyVertex(uint id [[vertex_id]]){
     FilmRaster o;o.position=float4(xy,0,1);o.xy=xy;return o;
 }
 fragment float4 np1160FilmSkyFragment(FilmRaster in [[stage_in]],constant FilmSky &u [[buffer(1)]],texture2d<float> panorama [[texture(0)]]){
+    if(u.settings.x<=0.0f)return float4(.012f,.021f,.040f,1.0f);
     constexpr sampler tex(s_address::repeat,t_address::clamp_to_edge,filter::linear,mip_filter::linear);
     float3 world=normalize((u.inverseView*float4(in.xy/u.focalMotion.xy,-1.0f,0.0f)).xyz);
     float cs=u.focalMotion.z,sn=u.focalMotion.w;

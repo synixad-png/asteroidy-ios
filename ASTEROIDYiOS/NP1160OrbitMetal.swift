@@ -58,7 +58,7 @@ final class NP1160OrbitMetal {
         lock.lock();defer{lock.unlock()};if let failure{throw failure}
         guard models.count==sources.count,let belt else{return nil};return(models,belt)
     }
-    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,finished:@escaping(Result<Void,Error>)->Void)throws->Bool{
+    func draw(in view:MTKView,arena:CarbonisFXStreamingBuffers568,finished:@escaping(Result<Void,Error>)->Void,displayed:((Double)->Void)?=nil)throws->Bool{
         guard let (models,belt)=try ready(),let drawable=view.currentDrawable,let pass=view.currentRenderPassDescriptor,let command=queue.makeCommandBuffer()else{return false}
         let width=Float(view.drawableSize.width),height=Float(view.drawableSize.height)
         guard width>0,height>0 else{return false}
@@ -113,7 +113,8 @@ final class NP1160OrbitMetal {
             exhaust.encode(e,matrices:matrices)
             _=try projectile.encode(e,core:driver.core,matrices:matrices,arena:arena)
         }}catch{arena.abortFrame();throw error}
-        command.present(drawable);arena.completeFrame(command);command.addCompletedHandler{c in
+        if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
+            command.present(drawable);arena.completeFrame(command);command.addCompletedHandler{c in
             DispatchQueue.main.async{if c.status == .completed{finished(.success(()))}else{finished(.failure(c.error ?? Failure.metal))}}
         }
         command.commit();return true

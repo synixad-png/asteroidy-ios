@@ -37,7 +37,7 @@ final class NP1160MissionGasMetal{
         gd.storageMode = .private;gd.usage=[.shaderRead,.renderTarget]
         guard let t=device.makeTexture(descriptor:gd)else{throw Failure.metal};target=t
     }
-    func encode(_ command:MTLCommandBuffer,scene:MTLTexture,depth:MTLTexture,scratch:MTLTexture,frame:NPRenderFrame,matrices:NP1160FrameMatrices)throws{
+    func encode(_ command:MTLCommandBuffer,scene:MTLTexture,depth:MTLTexture,scratch:MTLTexture,frame:NPRenderFrame,matrices:NP1160FrameMatrices,motion:Bool=true)throws{
         let p=NP1160GasTiming.presence(frame.clock)
         let warm=(!warmed || lastWidth != scene.width || lastHeight != scene.height) && p<=0
         guard p>0 || warm else{return}
@@ -45,9 +45,9 @@ final class NP1160MissionGasMetal{
         let inv=simd_inverse(matrices.view),eye=inv.columns.3,center=SIMD4(frame.pilot12,frame.pilot13,frame.pilot14,1)
         let outer=frame.shell_radius-15,ship=simd_normalize(SIMD3(center.x,center.y,center.z))*(frame.shell_radius/outer)
         var u=Uniforms(inverseView:inv,eyeRadius:SIMD4(eye.x,eye.y,eye.z,outer),
-            sunTime:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,warm ? 9:frame.clock),
+            sunTime:SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,NP1160GasTiming.shaderClock(frame.clock,motion:motion,warm:warm)),
             shipPresence:SIMD4(ship.x,ship.y,ship.z,warm ? 0.125:p),
-            settings:SIMD4(warm ? -11:NP1160GasTiming.phase(frame.clock)-20,Float(min(6,(frame.level-1)/4)),compact ? 1:0,0),
+            settings:SIMD4(NP1160GasTiming.shaderTravel(frame.clock,motion:motion,warm:warm),Float(min(6,(frame.level-1)/4)),compact ? 1:0,0),
             lens:SIMD4(1/matrices.projection.columns.0.x,1/matrices.projection.columns.1.y,matrices.near,0))
         func encoder(_ texture:MTLTexture,_ load:MTLLoadAction)throws->MTLRenderCommandEncoder{
             let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=texture

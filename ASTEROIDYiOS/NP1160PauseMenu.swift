@@ -10,7 +10,7 @@ struct NP1160PauseMenu:View{
     let choose:(Int)->Void,failed:(String)->Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var r=[Float](repeating:0,count:64)
-    @State private var labels=[String](repeating:"",count:12)
+    @State private var labels=[String](repeating:"",count:16)
     @State private var edges=0
     @State private var loaded=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
@@ -41,7 +41,11 @@ struct NP1160PauseMenu:View{
                         for i in 0..<4{let b=rect(13+i*5);line(b.minX,b.maxY,b.maxX,b.maxY)}
                         if r[4]==0{jelly(c)}
                         for i in 0..<4{let b=rect(13+i*5),id=r[12+i*5];text(labels[i],b.minX+15,b.midY,1,r[4]==0 && r[1]==id ? pearl:(isFailure && id==2 ? danger:ink),.leading)}
-                        text(labels[6],316,451,0,muted);text(labels[7],316,500,0,muted)
+                        if r[40]>0{
+                            let b=rect(41);line(b.minX,b.maxY,b.maxX,b.maxY)
+                            text(labels[12],b.minX+15,b.midY,1,r[4]==0&&r[1]==9 ? pearl:ink,.leading)
+                            text(labels[13],316,488,0,muted);text(labels[14],316,510,0,muted);text(labels[15],316,532,0,muted)
+                        }else{text(labels[6],316,451,0,muted);text(labels[7],316,500,0,muted)}
                         if r[4]>0{
                             c.fill(Path(CGRect(x:0,y:0,width:1280,height:720)),with:.color(Color(red:1/255,green:8/255,blue:15/255).opacity(175/255)))
                             panel(c,CGRect(x:330,y:260,width:620,height:210),1)
@@ -53,6 +57,7 @@ struct NP1160PauseMenu:View{
                     }.frame(width:1280,height:720)
                     if r[0]>0 && r[4]==0{
                         ForEach(0..<4,id:\.self){i in hit(rect(13+i*5),labels[i])}
+                        if r[40]>0{hit(rect(41),labels[12])}
                     }else if r[4]>0{
                         ForEach(0..<2,id:\.self){i in hit(rect(32+i*4),labels[10+i])}
                     }
@@ -85,7 +90,7 @@ struct NP1160PauseMenu:View{
         do{
             r=try core.pauseFrame(seconds:ProcessInfo.processInfo.systemUptime,action:action,dx:dx,dy:dy,x:x,y:y,reduced:reduced)
             if r[0]==0{return}
-            let text=try (0..<12).map{try core.pauseText(Int32($0))}
+            let text=try (0..<16).map{try core.pauseText(Int32($0))}
             if labels != text{labels=text}
             if r[3]>0{try audio.core.control(.menuCue)}
             if r[2]>=0{loaded=false;choose(Int(r[2]))}

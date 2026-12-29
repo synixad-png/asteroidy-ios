@@ -73,7 +73,7 @@ final class NP1160MissionArrivalMetal {
     private func translation(_ x:Float,_ y:Float,_ z:Float)->simd_float4x4{
         var m=matrix_identity_float4x4;m.columns.3=SIMD4(x,y,z,1);return m
     }
-    func draw(in view:MTKView,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,finished:@escaping(Result<Void,Error>)->Void)throws->Bool{
+    func draw(in view:MTKView,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,finished:@escaping(Result<Void,Error>)->Void,displayed:((Double)->Void)?=nil)throws->Bool{
         guard let models=try readyModels(),let drawable=view.currentDrawable,let command=queue.makeCommandBuffer()else{return false}
         let state=try core.campaignState()
         guard state.level==mission,state.ship_type==ship else{return false}
@@ -160,6 +160,7 @@ final class NP1160MissionArrivalMetal {
                 let result:Result<Void,Error>=cb.status == .completed ? .success(()):.failure(cb.error ?? Failure.metal)
                 DispatchQueue.main.async{finished(result)}
             }
+            if let displayed{drawable.addPresentedHandler{ shown in let time=shown.presentedTime;DispatchQueue.main.async{if time>0{displayed(time)}}}}
             command.present(drawable);arena.completeFrame(command);command.commit();return true
         }catch{arena.abortFrame();throw error}
     }

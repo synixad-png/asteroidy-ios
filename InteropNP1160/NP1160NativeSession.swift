@@ -217,6 +217,15 @@ final class NP1160NativeSession {
         guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)}
         return s
     }
+    private(set) var photoActive=false
+    var photoCapturePending=false,photoSavedURL:URL?,photoCaptureError:String?
+    @discardableResult
+    func photoCommand(_ op:Int32,now:Double=0,strafe:Float=0,travel:Float=0,lift:Float=0,yaw:Float=0,pitch:Float=0,fast:Bool=false)throws->Bool{
+        let n=np_ui_photo_command(handle,op,now,strafe,travel,lift,yaw,pitch,fast ? 1:0)
+        guard n>=0 else{throw Failure.command(n)}
+        if op==0{photoActive=n==1}else if op==1&&n==1{photoActive=true}else if op==2{photoActive=false;photoCapturePending=false}
+        return n==1
+    }
     private var tunnelPlasmaBuffer=[Float](repeating:0,count:32768)
     func withTunnelPlasma<R>(aspect:Double,_ body:(UnsafeBufferPointer<Float>)throws->R)throws->R{
         let n=tunnelPlasmaBuffer.withUnsafeMutableBufferPointer{np_ui_tunnel_plasma(handle,presentedPhase,aspect,$0.baseAddress,32768)}

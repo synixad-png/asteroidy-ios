@@ -114,7 +114,7 @@ final class NP1160SolarPostMetal{
         return pass
     }
     func encode(_ command:MTLCommandBuffer,drawable:MTLTexture,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
-                shadow:NP1160HomeTerrainMetal.Shadow,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,portalWarp:((MTLTexture,MTLTexture)throws->Void)?=nil)throws{
+                shadow:NP1160HomeTerrainMetal.Shadow,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,allowGas:Bool=true,portalWarp:((MTLTexture,MTLTexture)throws->Void)?=nil)throws{
         guard let scene,let depth,let mask,let shaft,let bright,let blur else{throw Failure.metal}
         let view=matrices.view,proj=matrices.projection
         let sun=view*SIMD4(frame.sun_x,frame.sun_y,frame.sun_z,0)
@@ -128,6 +128,7 @@ final class NP1160SolarPostMetal{
         let c0=view.columns.0,c1=view.columns.1,c2=view.columns.2
         let spaceEffects=try core.settings(.choice,id:11)>0
         let sunRays=try core.settings(.choice,id:13)>0
+        let nebula=try core.settings(.choice,id:12)>0,gasMotion=try core.settings(.choice,id:191)>0
         let bloomOn=try core.settings(.choice,id:19)>0
         let bloomStrength=Float(try core.settings(.raw,id:21))/100*2.35*0.88
         var u=Uniforms(view:view,projection:proj,shadowVP:shadow.viewProjection,resolutionSun:SIMD4(Float(scene.width),Float(scene.height),uv.x,uv.y),
@@ -141,7 +142,7 @@ final class NP1160SolarPostMetal{
             guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal};e.setCullMode(.none);return e
         }
         try smoke?.encode(command,scene:scene,depth:depth,frame:frame,matrices:matrices,core:core)
-        try gas.encode(command,scene:scene,depth:depth,scratch:mask,frame:frame,matrices:matrices)
+        if allowGas && nebula{try gas.encode(command,scene:scene,depth:depth,scratch:mask,frame:frame,matrices:matrices,motion:gasMotion)}
         try portalWarp?(scene,depth)
         if sunRays{
         let me=try target(mask);me.setRenderPipelineState(maskPipeline);me.setFragmentBytes(&u,length:MemoryLayout<Uniforms>.stride,index:1)

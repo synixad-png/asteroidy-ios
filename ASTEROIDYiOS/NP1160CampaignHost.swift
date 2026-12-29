@@ -30,6 +30,11 @@ final class NP1160CampaignOwner:ObservableObject{
     var settingsBack:Page = .home
     private var rankingBack:Page = .home
     @Published private(set) var atlasFromRanking=false
+    @Published private(set) var photoActive=false
+    @Published private(set) var displayReading=""
+    @Published private(set) var retroLines=false
+    private var meter=NP1160PresentationMeter()
+    private var showCounter=true
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
     private(set) var touch=NPFrameInput()
@@ -72,6 +77,9 @@ final class NP1160CampaignOwner:ObservableObject{
     func settingsDone(){page=settingsBack;driver?.resetClock()}
     func ranking(){rankingBack=page;page = .ranking;release();driver?.resetClock()}
     func rankingDone(){atlasFromRanking=rankingBack == .atlas;page=rankingBack;release();driver?.resetClock()}
+    func closePhoto(){
+        do{_ = try core?.photoCommand(2);photoActive=false;driver?.resetClock()}catch{fail(String(describing:error))}
+    }
     func pauseChoice(_ id:Int,failed:Bool){
         guard let c=core else{return}
         do{
@@ -81,6 +89,8 @@ final class NP1160CampaignOwner:ObservableObject{
                 else{_ = try c.command(.resume)}
             case 6:if !failed{settings()}
             case 5:if failed{ranking()}
+            case 9:
+                if !failed{let opened=try c.photoCommand(1);if opened{photoActive=true;release();driver?.resetClock()}}
             case 1,2:
                 if try c.leaveCampaign(){exitRequested=true}
                 if id==2{notice=local("Use the iOS Home gesture to close the game.","Użyj gestu ekranu początkowego iOS, aby zamknąć grę.","Verwenden Sie die iOS-Home-Geste zum Schließen.","Для выхода используйте жест «Домой».")}
@@ -91,6 +101,12 @@ final class NP1160CampaignOwner:ObservableObject{
     }
     func rendererReady(_ key:NP1160CampaignRoute.Key){guard route?.key==key else{return};readyKey=key;loaded=true;driver?.resetClock()}
     func rendererPresented(){presented=true}
+    func rendererDisplayed(_ t:Double){guard page == .campaign,showCounter,!photoActive else{return};if let sample=meter.record(t){displayReading=sample}}
+    private func refreshDisplay()throws{
+        guard let c=core else{return};let next=try c.settings(.raw,id:6)==1,retro=try c.settings(.raw,id:5)==1
+        if showCounter != next{showCounter=next;meter.reset();displayReading=""}
+        if retroLines != retro{retroLines=retro}
+    }
     func release(){touch=NPFrameInput();oldPad=0}
     func move(_ size:CGSize,aim:Bool){
         let x=Float(max(-1,min(1,size.width/65))),y=Float(max(-1,min(1,size.height/65)))
@@ -105,20 +121,20 @@ final class NP1160CampaignOwner:ObservableObject{
     private func pad(_ controller:GCController?)->(NPFrameInput,UInt32){
         guard let p=controller?.extendedGamepad else{return (NPFrameInput(),0)}
         var a=NPFrameInput(),edges:UInt32=0
+        a.flags=1024 // source physical pad axis normalization in native core
         a.move_x=p.leftThumbstick.xAxis.value;a.move_y = -p.leftThumbstick.yAxis.value
         a.aim_x=p.rightThumbstick.xAxis.value;a.aim_y = -p.rightThumbstick.yAxis.value
-        if abs(a.move_x)+abs(a.move_y)<0.15{a.move_x=0;a.move_y=0}
-        if abs(a.aim_x)+abs(a.aim_y)>0.15{a.flags |= 8|64}
         if p.buttonA.isPressed{a.flags |= 1;edges |= 1}
         if p.rightShoulder.isPressed{a.flags |= 2}
-        if p.leftTrigger.value>0.5{a.flags |= 4}
-        if p.rightTrigger.value>0.5{a.flags |= 16}
+        if p.leftTrigger.value>6000.0/32768{a.flags |= 4}
+        if p.rightTrigger.value>6000.0/32768{a.flags |= 16}
         if p.leftShoulder.isPressed{a.flags |= 32}
         if p.buttonMenu.isPressed{edges |= 2}
         if p.buttonY.isPressed{edges |= 4}
         if p.buttonB.isPressed{edges |= 8}
         if p.rightThumbstickButton?.isPressed==true{edges |= 16}
-        if p.dpad.left.isPressed{edges |= 32};if p.dpad.right.isPressed{edges |= 64}
+        if p.dpad.left.isPressed{edges |= 32;a.flags |= 8192};if p.dpad.right.isPressed{edges |= 64;a.flags |= 16384}
+        if p.dpad.up.isPressed{a.flags |= 2048};if p.dpad.down.isPressed{a.flags |= 4096}
         // Source orbit altitude bindings B10/B9; the same shoulder buttons
         // are alternate fire/boost only in the combat context.
         if route?.key.kind == .orbit{
@@ -129,9 +145,10 @@ final class NP1160CampaignOwner:ObservableObject{
     }
     private func refresh()throws{
         guard let c=core else{return}
-        let r=try c.campaignRoute(),state=try c.campaignState()
+        let r=try c.campaignRoute(),state=try c.campaignState();try refreshDisplay()
+        if photoActive && !r.paused{closePhoto()}
         if (route?.paused==true || route?.lost==true) && !r.paused && !r.lost{_ = try c.pauseFrame(seconds:ProcessInfo.processInfo.systemUptime)}
-        if route?.key != r.key{readyKey=nil;loaded=false;presented=false;driver?.resetClock()}
+        if route?.key != r.key{readyKey=nil;loaded=false;presented=false;meter.reset();displayReading="";driver?.resetClock()}
         if route != r{route=r}
         if black != state.scene_black{black=state.scene_black}
         if introTime != state.intro_time{introTime=state.intro_time}
@@ -205,7 +222,7 @@ final class NP1160CampaignOwner:ObservableObject{
         }catch{fail(String(describing:error))}
     }
     func background(_ isActive:Bool){
-        active=isActive;release();driver?.resetClock()
+        active=isActive;release();meter.reset();displayReading="";driver?.resetClock()
         do{if isActive{try audio?.resume()}else{try audio?.suspend()}}catch{fail(String(describing:error))}
     }
 }
@@ -232,7 +249,7 @@ struct NP1160CampaignHost:View{
                         ZStack{
                             switch route.key.kind{
                             case .combat:
-                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail)
+                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels,radar:owner.hudRadarRows)}
@@ -242,14 +259,14 @@ struct NP1160CampaignHost:View{
 
                                 if !route.paused && !route.lost && owner.loaded{touchControls(route)}
                             case .orbit:
-                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail).ignoresSafeArea()
+                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail).ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{
                                     touchControls(route)
                                     NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)})
                                 }
                             case .arrival:
-                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,failed:owner.fail)
+                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{NP1160ArrivalHUD(mission:Int(route.level),time:owner.introTime,language:Int(owner.language),skip:{owner.command(.skipCinematic)})}
@@ -265,7 +282,12 @@ struct NP1160CampaignHost:View{
                                 VStack(spacing:16){Text("NP1160 diagnostic: \(String(describing:route.key.kind)) renderer pending")
                                     .foregroundStyle(.white);Button("Return to menu"){owner.command(.returnMenu)}}
                             }
-                            if route.paused || route.lost{
+                            if !owner.photoActive && !route.summary && (route.key.kind == .combat || route.key.kind == .orbit || route.key.kind == .arrival){
+                                NP1160DisplayOverlay(retro:owner.retroLines,reading:owner.displayReading,orbit:route.key.kind == .orbit,combat:route.key.kind == .combat && !route.bossArrival && route.scene != .tunnel)
+                            }
+                            if owner.photoActive{
+                                NP1160PhotoControls(core:core,close:owner.closePhoto,failed:owner.fail)
+                            }else if route.paused || route.lost{
                                 NP1160PauseMenu(core:core,audio:audio,isFailure:route.lost,choose:{owner.pauseChoice($0,failed:route.lost)},failed:owner.fail).id(route.lost)
                             }
                             if owner.black>0 && (owner.loaded || route.key.kind == .service || route.key.kind == .menu){Color.black.opacity(Double(owner.black)).allowsHitTesting(false)}
