@@ -10,6 +10,7 @@ struct NP1160PostShopMenu: View {
     let changed: () -> Void
     let failed: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.np1160Insets) private var insets
     @State private var r=[Float](repeating:0,count:128)
     @State private var t=[String](repeating:"",count:45)
     @State private var last:Int32=0
@@ -20,9 +21,9 @@ struct NP1160PostShopMenu: View {
     private func rect(_ i:Int)->CGRect{CGRect(x:CGFloat(r[i]),y:CGFloat(r[i+1]),width:CGFloat(r[i+2]),height:CGFloat(r[i+3]))}
     var body:some View {
         GeometryReader { g in
-            let k=min(g.size.width/1280,g.size.height/720), focus=Int(r[4]), ship=Int(r[2])
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale), focus=Int(r[4]), ship=Int(r[2])
             ZStack{
-                Color.black
+                Color(red:11/255,green:20/255,blue:30/255)
                 ZStack(alignment:.topLeading){
                     Color(red:11/255,green:20/255,blue:30/255)
                     Canvas { c,_ in
@@ -55,7 +56,7 @@ struct NP1160PostShopMenu: View {
                                 .buttonStyle(.plain).accessibilityLabel(t[i<12 ? i*2:i==12 ? 43:i==13 ? 42:i==14 ? 39:40]).position(x:b.midX,y:b.midY)
                         }
                     }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
+                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.ignoresSafeArea().onAppear{step(1)}.onReceive(tick){_ in
             var key:Int32=0

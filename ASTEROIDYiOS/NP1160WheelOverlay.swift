@@ -6,12 +6,13 @@ import CryptoKit
 /// petal coordinates. All state is from the actual C# armory owner.
 struct NP1160WheelOverlay:View{
     let rows:[Float],labels:[String],failed:(String)->Void
+    @Environment(\.np1160Insets) private var insets
     @State private var icons=[CGImage]()
     private let pearl=Color(red:244/255,green:240/255,blue:232/255)
     private let rule=Color(red:82/255,green:104/255,blue:119/255)
     var body:some View{
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale)
             Canvas{c,_ in
                 guard rows.count==726,labels.count==21,rows[0]>0 else{return}
                 let f=Double(rows[1]),line=rule.opacity(0.8*f),ink=pearl.opacity(f),selected=Int(rows[2]),owned=Int(rows[4])
@@ -74,7 +75,7 @@ struct NP1160WheelOverlay:View{
                 _=text(labels[16],576,380,6,87,.topLeading);_=text(labels[17],704,379,7,40,.topTrailing)
                 _=text(labels[18],640,414,7,166);_=text(labels[19],453,134,5,230,.topLeading)
                 lineTo(453,160,827,160,line);lineTo(453,160,525,160,ink,1.6);_=text(labels[20],640,564,7,374)
-            }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).frame(maxWidth:.infinity,maxHeight:.infinity)
+            }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
         }.allowsHitTesting(false).onAppear{
             do{icons=try NP1160NativeAssets.withData(.wheelIcons){d in
                 guard SHA256.hash(data:d).map({String(format:"%02x",$0)}).joined()=="c7e8acbf0cc82b052a669fa7be22c10c09dec682ea55a5014a2a3138701482bc",

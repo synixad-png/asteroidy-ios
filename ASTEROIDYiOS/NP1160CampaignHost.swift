@@ -89,7 +89,9 @@ final class NP1160CampaignOwner:ObservableObject{
             else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_ORBIT"]=="1"{
                 guard try c.command(.startFresh) else{throw NP1160NativeSession.Failure.command(-1)}
                 route=try c.campaignRoute();page = .campaign
-            }else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}
+            }else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_NEW_GAME"]=="1"{page = .newGame}else if ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1"{
+                try a.core.control(.prepare);try a.start();page = .settings
+            }
             #endif
         }catch{fail(String(describing:error))}
     }
@@ -359,7 +361,7 @@ struct NP1160CampaignHost:View{
                             case .jump:
                                 NP1160JumpOverlay(rows:owner.jumpRows,labels:owner.jumpLabels)
                                     .onAppear{owner.rendererReady(route.key)}
-                                if !route.paused{VStack{HStack{Spacer();Button("II"){owner.command(.pause)}}.padding(18);Spacer()}.foregroundStyle(.white)}
+                                if !route.paused{GeometryReader{g in let v=NP1160HUDViewport(size:g.size,insets:touchInsets);Button("II"){owner.command(.pause)}.frame(width:64,height:44).position(x:CGFloat(v.width/2),y:CGFloat(v.top)+22)}.foregroundStyle(.white)}
                             case .service:
                                 NP1160PostShopMenu(core:core,audio:audio,changed:{},failed:owner.fail).id(route.paused)
                             case .menu:ProgressView().tint(.white)
@@ -392,7 +394,7 @@ struct NP1160CampaignHost:View{
                     ShareLink(item:error){Text("Share diagnostic log")}
                 }.padding(24).frame(maxWidth:720).foregroundStyle(.white).background(.black)
             }
-        }.ignoresSafeArea().background{W3SafeAreaReader568(insets:$touchInsets).frame(width:0,height:0).allowsHitTesting(false)}.onAppear{owner.begin()}
+        }.ignoresSafeArea().statusBarHidden(true).environment(\.np1160Insets,touchInsets).background{W3SafeAreaReader568(insets:$touchInsets).frame(width:0,height:0).allowsHitTesting(false)}.onAppear{owner.begin()}
          .onReceive(tick){_ in owner.pulse(ProcessInfo.processInfo.systemUptime)}
          .onChange(of:lifecycle){value in owner.background(value == .active)}
          .alert("NEBULANCE PRIME",isPresented:Binding(get:{owner.notice != nil},set:{if !$0{owner.notice=nil}})){Button("OK"){owner.notice=nil}}message:{Text(owner.notice ?? "")}

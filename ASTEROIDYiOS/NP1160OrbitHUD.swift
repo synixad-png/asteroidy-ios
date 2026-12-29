@@ -53,6 +53,7 @@ struct NP1160OrbitNavigationFrame:Equatable{
 struct NP1160OrbitHUD:View {
     let rows:[Float],language:Int
     let navigation:NP1160OrbitNavigationFrame?
+    @Environment(\.np1160Insets) private var insets
     let select:(Int32)->Void,enter:()->Void
     private let pearl=Color(red:244/255,green:240/255,blue:232/255)
     private let accent=Color(red:82/255,green:217/255,blue:255/255)
@@ -61,52 +62,63 @@ struct NP1160OrbitHUD:View {
         if m==25{return "AMIGA"}
         return ["NEW HOME","BOREAS","MIRROR","ECLIPSE","MORPH","AETHER"][min(5,max(0,(m-1)/4))]
     }
-    private func label(_ text:String,_ x:CGFloat,_ y:CGFloat,_ width:CGFloat,_ prominent:Bool=false)->some View{
+    private func label(_ layout:NP1160HUDViewport,_ text:String,_ x:CGFloat,_ y:CGFloat,_ width:CGFloat,_ prominent:Bool=false)->some View{
         Text(text).font(NP1160UIFont.size(prominent ? 1:0)).foregroundStyle(pearl)
-            .frame(width:width,alignment:.leading).position(x:x+width/2,y:y+10)
+            .frame(width:width,alignment:.leading)
+            .scaleEffect(CGFloat(layout.scale)).frame(width:width*CGFloat(layout.scale),height:20*CGFloat(layout.scale))
+            .position(layout.point(Double(x+width/2),Double(y+10),x<600 ? .topLeft:.topRight))
     }
     var body:some View{
         GeometryReader{g in
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale)
             ZStack{
             if rows.count==282 && rows[0]>0{
                 let target=Int(rows[1]),entry=Int(rows[2]),offset=32+(max(1,target)-1)*10
                 let unlocked=rows[offset+7]>0,completed=rows[offset+7]==2
-                let k=min(g.size.width/1280,g.size.height/720),course=Int(rows[4])
+                let course=Int(rows[4])
                 ZStack(alignment:.topLeading){
                     Group{
-                        label(String(format:"ATLAS %02d",target)+" · "+["KESTREL","VANGUARD","BASTION"][min(2,max(0,Int(rows[10])))],55,38,515,true)
-                        label(local("TARGET: ","CEL: ","ZIEL: ","ЦЕЛЬ: ")+name(target),56,80,470)
-                        label(local("RANGE: ","ODL: ","DISTANZ: ","ДАЛЬНОСТЬ: ")+String(Int(rows[3]))+" m",56,106,330)
-                        label(local("COURSE: ","KURS: ","KURS: ","КУРС: ")+(unlocked ? String(abs(course))+"° "+(course<0 ? local("LEFT","W LEWO","LINKS","ВЛЕВО"):local("RIGHT","W PRAWO","RECHTS","ВПРАВО")):local("LOCKED","NIEDOSTĘPNA","GESPERRT","ЗАКРЫТО")),56,132,460)
-                        if completed{label(local("COMPLETED · REPLAY","UKOŃCZONA · MOŻNA POWTÓRZYĆ","ABGESCHLOSSEN · WIEDERHOLEN","ЗАВЕРШЕНО · ПОВТОРИТЬ"),56,159,435)}
-                        label(local("ZONE ","STREFA ","ZONE ","ЗОНА ")+String(format:"%02d",Int(rows[5])),817,31,168)
-                        label(local("ALTITUDE ","PUŁAP ","HÖHE ","ВЫСОТА ")+String(Int(rows[6])),817,54,168)
-                        label(local("SPEED ","PRĘDKOŚĆ ","TEMPO ","СКОРОСТЬ ")+String(Int(rows[7])),817,77,168)
-                        label(local("PROGRESS ","POSTĘP ","FORTSCHRITT ","ПРОГРЕСС ")+String(format:"%02d / %02d",Int(rows[8]),Int(rows[9])),1001,25,254)
+                        label(layout,String(format:"ATLAS %02d",target)+" · "+["KESTREL","VANGUARD","BASTION"][min(2,max(0,Int(rows[10])))],55,38,515,true)
+                        label(layout,local("TARGET: ","CEL: ","ZIEL: ","ЦЕЛЬ: ")+name(target),56,80,470)
+                        label(layout,local("RANGE: ","ODL: ","DISTANZ: ","ДАЛЬНОСТЬ: ")+String(Int(rows[3]))+" m",56,106,330)
+                        label(layout,local("COURSE: ","KURS: ","KURS: ","КУРС: ")+(unlocked ? String(abs(course))+"° "+(course<0 ? local("LEFT","W LEWO","LINKS","ВЛЕВО"):local("RIGHT","W PRAWO","RECHTS","ВПРАВО")):local("LOCKED","NIEDOSTĘPNA","GESPERRT","ЗАКРЫТО")),56,132,460)
+                        if completed{label(layout,local("COMPLETED · REPLAY","UKOŃCZONA · MOŻNA POWTÓRZYĆ","ABGESCHLOSSEN · WIEDERHOLEN","ЗАВЕРШЕНО · ПОВТОРИТЬ"),56,159,435)}
+                        let telemetry=[
+                            local("ZONE ","STREFA ","ZONE ","ЗОНА ")+String(format:"%02d",Int(rows[5])),
+                            local("ALTITUDE ","PUŁAP ","HÖHE ","ВЫСОТА ")+String(Int(rows[6])),
+                            local("SPEED ","PRĘDKOŚĆ ","TEMPO ","СКОРОСТЬ ")+String(Int(rows[7]))]
+                        ForEach(0..<3,id:\.self){i in
+                            Text(telemetry[i]).font(NP1160UIFont.size(0)).foregroundStyle(pearl)
+                                .frame(width:168,alignment:.leading).scaleEffect(k).frame(width:168*k,height:20*k)
+                                .position(x:CGFloat(layout.atlasLeft)-(84+16)*k,y:CGFloat(layout.top)+(41+CGFloat(i)*23)*k)
+                        }
+                        Text(local("PROGRESS ","POSTĘP ","FORTSCHRITT ","ПРОГРЕСС ")+String(format:"%02d / %02d",Int(rows[8]),Int(rows[9])))
+                            .font(NP1160UIFont.size(0)).foregroundStyle(pearl).frame(width:254,alignment:.leading)
+                            .scaleEffect(k).frame(width:254*k,height:20*k)
+                            .position(x:CGFloat(layout.atlasLeft)+127*k,y:CGFloat(layout.top)+35*k)
                     }.allowsHitTesting(false)
                     ForEach(1...25,id:\.self){m in
-                        let status=rows[32+(m-1)*10+7],x=CGFloat(1001+((m-1)%8)*32),y=CGFloat(55+((m-1)/8)*26)
+                        let status=rows[32+(m-1)*10+7]
                         Button{select(Int32(m))}label:{
-                            Text(String(format:"%02d",m)).font(NP1160UIFont.size(0)).foregroundStyle(pearl)
-                                .frame(width:29,height:22)
+                            Text(String(format:"%02d",m)).font(.custom("DejaVuSans",size:max(10,14*k))).foregroundStyle(pearl)
+                                .frame(width:CGFloat(layout.atlasStepX)-2,height:CGFloat(layout.atlasStepY)-2)
                                 .background(status==2 ? Color(red:65/255,green:168/255,blue:139/255).opacity(174/255):status==1 ? Color(red:28/255,green:75/255,blue:98/255).opacity(170/255):Color(red:17/255,green:30/255,blue:43/255).opacity(165/255))
                                 .overlay(alignment:.bottom){if m==target{Rectangle().fill(accent).frame(height:2)}}
-                        }.buttonStyle(.plain).disabled(status==0).position(x:x+14.5,y:y+11)
+                        }.buttonStyle(.plain).disabled(status==0).frame(width:CGFloat(layout.atlasStepX),height:CGFloat(layout.atlasStepY)).contentShape(Rectangle()).position(layout.atlasCenter(m))
                     }
                     if entry>0{
-                        Text(local("MISSION ","MISJA ","MISSION ","МИССИЯ ")+String(format:"%02d",entry)+" · "+name(entry)).font(NP1160UIFont.size(0)).foregroundStyle(pearl).position(x:640,y:536).allowsHitTesting(false)
+                        Text(local("MISSION ","MISJA ","MISSION ","МИССИЯ ")+String(format:"%02d",entry)+" · "+name(entry)).font(NP1160UIFont.size(0)).foregroundStyle(pearl).scaleEffect(k).position(layout.point(640,536,.bottomCenter)).allowsHitTesting(false)
                         Button(action:enter){Text(local("ENTER / A · START MISSION","ENTER / A · ROZPOCZNIJ MISJĘ","ENTER / A · MISSION STARTEN","ENTER / A · НАЧАТЬ МИССИЮ")).font(NP1160UIFont.size(0)).foregroundStyle(accent).frame(width:310,height:45)}
-                            .buttonStyle(.plain).position(x:640,y:582)
+                            .buttonStyle(.plain).scaleEffect(k).frame(width:310*k,height:45*k).position(layout.point(640,582,.bottomCenter))
                     }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
-                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+                }.frame(maxWidth:.infinity,maxHeight:.infinity)
             }
             if let navigation{
                 let sx=g.size.width/1280,sy=g.size.height/720
                 let u=min(sx,sy)
                 ForEach(navigation.markers,id:\.mission){m in
                     Text(String(format:"%02d",m.mission)).font(NP1160UIFont.size(0))
-                        .foregroundStyle(pearl).position(x:CGFloat(m.x)*sx,y:CGFloat(m.y)*sy).allowsHitTesting(false)
+                        .foregroundStyle(pearl).scaleEffect(k).position(x:CGFloat(m.x)*sx,y:CGFloat(m.y)*sy).allowsHitTesting(false)
                 }
                 if let a=navigation.arrow{
                     let x=CGFloat(a.x)*sx,y=CGFloat(a.y)*sy
@@ -118,7 +130,7 @@ struct NP1160OrbitHUD:View {
                         path.closeSubpath()
                     }.stroke(Color(red:110/255,green:240/255,blue:1),lineWidth:max(1.5,2.4*u)).allowsHitTesting(false)
                     Text(local("TARGET ","CEL ","ZIEL ","ЦЕЛЬ ")+String(format:"%02d",a.mission))
-                        .font(NP1160UIFont.size(0)).foregroundStyle(accent)
+                        .font(NP1160UIFont.size(0)).foregroundStyle(accent).scaleEffect(k)
                         .position(x:x,y:y+26*u).allowsHitTesting(false)
                 }
             }

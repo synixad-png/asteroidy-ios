@@ -32,6 +32,7 @@ struct NP1160HomeMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let choose:(Int)->Void,failed:(String)->Void
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.np1160Insets) private var insets
     @State private var r=[Float](repeating:0,count:96)
     @State private var captions=[String](repeating:"",count:21)
     @State private var art:UIImage?
@@ -46,16 +47,29 @@ struct NP1160HomeMenu:View{
     }
     var body:some View{
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale)
             ZStack{
-                Color.black
+                Color(red:7/255,green:16/255,blue:25/255)
+                if let art{Image(uiImage:art).resizable().scaledToFill().frame(width:g.size.width,height:g.size.height).clipped()}
+                Color(red:7/255,green:16/255,blue:25/255).opacity(180/255)
                 ZStack(alignment:.topLeading){
-                    if let art{Image(uiImage:art).resizable().frame(width:1280,height:720)}
-                    Color(red:7/255,green:16/255,blue:25/255).opacity(180/255)
-                    if let logo{Image(uiImage:logo).resizable().frame(width:205,height:44).position(x:142.5,y:31)}
-                    Canvas{c,_ in
-                        func line(_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1){var p=Path();p.move(to:CGPoint(x:x,y:y));p.addLine(to:CGPoint(x:x2,y:y2));c.stroke(p,with:.color(color),lineWidth:width)}
-                        func text(_ s:String,_ x:CGFloat,_ y:CGFloat,_ n:Int,_ color:Color,_ anchor:UnitPoint = .topLeading){c.draw(Text(s).font(NP1160UIFont.size(n)).foregroundColor(color),at:CGPoint(x:x,y:y),anchor:anchor)}
+                    if let logo{Image(uiImage:logo).resizable().frame(width:205,height:44).scaleEffect(k).frame(width:205*k,height:44*k).position(layout.point(142.5,31,.topLeft))}
+                    Canvas{context,_ in
+                        let c=layout.context(context,.center)
+                        func edge(_ x:CGFloat,_ y:CGFloat)->NP1160HUDViewport.Anchor{
+                            if y<130{return x>800 ? .topRight:.topLeft}
+                            if y>=565{return x>=495 ? .bottomRight:.bottomLeft}
+                            return .center
+                        }
+                        func line(_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1){
+                            var p=Path()
+                            let a=layout.point(Double(x),Double(y),edge(x,y)),b=layout.point(Double(x2),Double(y2),edge(x2,y2))
+                            p.move(to:a);p.addLine(to:b);context.stroke(p,with:.color(color),lineWidth:width*k)
+                        }
+                        func text(_ s:String,_ x:CGFloat,_ y:CGFloat,_ n:Int,_ color:Color,_ anchor:UnitPoint = .topLeading){
+                            let q=layout.context(context,edge(x,y))
+                            q.draw(Text(s).font(NP1160UIFont.size(n)).foregroundColor(color),at:CGPoint(x:x,y:y),anchor:anchor)
+                        }
                         line(40,64,1240,64,rule);line(40,64,136,64,Color(red:244/255,green:240/255,blue:232/255),2)
                         line(40,668,1240,668,rule)
                         text(captions[11],267,22,0,ink);text(captions[12],40,90,0,muted);text(captions[11],40,112,3,ink)
@@ -75,17 +89,18 @@ struct NP1160HomeMenu:View{
                         line(495,565,1240,565,rule);text(captions[14],495,580,0,muted);text(captions[15],870,580,0,muted)
                         text(captions[19],495,604,2,ink);text(captions[20],870,604,2,ink)
                         text(captions[16],40,684,0,muted);text(captions[17],1240,684,0,muted,.topTrailing)
-                    }.frame(width:1280,height:720)
-                    NP1160HomeCraftPreview(ship:Int(r[4]),failed:failed).frame(width:770,height:400).position(x:855,y:355).allowsHitTesting(false)
+                    }.frame(maxWidth:.infinity,maxHeight:.infinity)
+                    NP1160HomeCraftPreview(ship:Int(r[4]),failed:failed).frame(width:770,height:400).scaleEffect(k).frame(width:770*k,height:400*k).position(layout.point(855,355,.center)).allowsHitTesting(false)
                     ForEach(0..<8,id:\.self){i in
                         let b=24+i*6
                         if r[b+1]>0{
                             Button(action:{step(action:4,x:r[b+2]+r[b+4]/2,y:r[b+3]+r[b+5]/2)}){
                                 Color.clear.contentShape(Rectangle()).frame(width:CGFloat(r[b+4]),height:CGFloat(r[b+5]))
-                            }.buttonStyle(.plain).accessibilityLabel(captions[i]).position(x:CGFloat(r[b+2]+r[b+4]/2),y:CGFloat(r[b+3]+r[b+5]/2))
+                            }.buttonStyle(.plain).accessibilityLabel(captions[i]).scaleEffect(k).frame(width:CGFloat(r[b+4])*k,height:CGFloat(r[b+5])*k)
+                            .position(layout.point(Double(r[b+2]+r[b+4]/2),Double(r[b+3]+r[b+5]/2),.center))
                         }
                     }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
+                }.frame(maxWidth:.infinity,maxHeight:.infinity)
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.ignoresSafeArea().onAppear{
             do{

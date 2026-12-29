@@ -4,17 +4,20 @@ import SwiftUI
 /// The host supplies the state from the same authoritative campaign session.
 struct NP1160SummaryOverlay:View{
     let r:[Float], labels:[String]
+    @Environment(\.np1160Insets) private var insets
     private let pearl=Color(red:244/255,green:240/255,blue:232/255)
     var body:some View{
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
-            Canvas{c,_ in
+            let layout=NP1160HUDViewport(size:g.size,insets:insets)
+            Canvas{context,_ in
+                let c=layout.context(context,.center)
                 guard r.count==64,labels.count==19,r[0]>0 else{return}
                 let t=r[2]
                 func text(_ id:Int,_ x:Float,_ y:Float,_ size:Float,_ opacity:Float,_ bold:Bool,_ anchor:UnitPoint = .center){
                     if opacity<=0{return}
                     let f=Font.custom(bold ? "DejaVuSans-Bold":"DejaVuSans",size:CGFloat(max(1,size)))
-                    c.draw(Text(labels[id]).font(f).foregroundColor(pearl.opacity(Double(opacity))),at:CGPoint(x:CGFloat(x),y:CGFloat(y)),anchor:anchor)
+                    let layer=id==18 ? layout.context(context,.bottomCenter):c
+                    layer.draw(Text(labels[id]).font(f).foregroundColor(pearl.opacity(Double(opacity))),at:CGPoint(x:CGFloat(x),y:CGFloat(y)),anchor:anchor)
                 }
                 func line(_ x:Float,_ y:Float,_ x2:Float,_ y2:Float,_ color:Color,_ width:CGFloat=1){
                     var p=Path();p.move(to:CGPoint(x:CGFloat(x),y:CGFloat(y)));p.addLine(to:CGPoint(x:CGFloat(x2),y:CGFloat(y2)));c.stroke(p,with:.color(color),lineWidth:width)
@@ -60,7 +63,7 @@ struct NP1160SummaryOverlay:View{
                     if r[b]>0{text(i*2,r[b+2]-42,r[b+1],23,r[b],false,.trailing);text(i*2+1,r[b+2]+195,r[b+1],25,r[b],true,.trailing);line(r[b+2]-13,r[b+1]+6,r[b+2]+35,r[b+1]+6,pearl.opacity(Double(min(120,max(0,r[b+3]*140))/255)))}
                 }
                 text(16,r[45],r[46],r[47],r[44],true);text(17,r[49],r[50],20,r[48],false);text(18,640,678,r[52],r[51],false)
-            }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).frame(maxWidth:.infinity,maxHeight:.infinity)
+            }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.allowsHitTesting(false)
     }
 }

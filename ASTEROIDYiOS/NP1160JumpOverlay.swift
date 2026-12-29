@@ -4,10 +4,11 @@ import SwiftUI
 /// Canvas scene, so draw its same source line and panel geometry here.
 struct NP1160JumpOverlay:View{
     let rows:[Float],labels:[String]
+    @Environment(\.np1160Insets) private var insets
     private func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{Color(red:r/255,green:g/255,blue:b/255).opacity(a/255)}
     var body:some View{
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale)
             Canvas{context,_ in
                 guard rows.count==300,labels.count==20,rows[0]>0 else{return}
                 var c=context
@@ -48,7 +49,7 @@ struct NP1160JumpOverlay:View{
                 text(labels[15],872,270,0,dim);text(labels[16],930,270,0,light)
                 rect(0,647,1100,73,col(3,12,20,245));line(0,646,1100,646,col(211,168,96,110))
                 text(labels[17],59,662,5,light);text(labels[18],180,662,5,light);text(labels[19],761,688,0,dim)
-            }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).frame(maxWidth:.infinity,maxHeight:.infinity)
+            }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center)).background(col(5,8,20))
         }.allowsHitTesting(false)
     }
 }

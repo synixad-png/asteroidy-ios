@@ -43,7 +43,7 @@ final class NP1160HudStatusMetal{
             e.setCullMode(.none);e.setRenderPipelineState(flatMesh);e.setDepthStencilState(flatDepth);e.setVertexBuffer(stream,offset:0,index:0);e.setVertexBytes(&fit,length:8,index:1);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:a.count/7)
         }
     }
-    func encode(_ command:MTLCommandBuffer,drawable:MTLTexture,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,frame:NPRenderFrame,icons:[NP1160ActorBatchPlan.Family:NP1160StaticGLBMetal],shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment)throws{
+    func encode(_ command:MTLCommandBuffer,drawable:MTLTexture,core:NP1160NativeSession,arena:CarbonisFXStreamingBuffers568,frame:NPRenderFrame,icons:[NP1160ActorBatchPlan.Family:NP1160StaticGLBMetal],shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,layout:NP1160HUDViewport)throws{
         let r=core.cachedHudRows
         guard r.count==392,r[0]>0 else{return}
         if target?.width != drawable.width || target?.height != drawable.height{
@@ -73,8 +73,8 @@ final class NP1160HudStatusMetal{
         try core.withHudStatus{a in
             if a.isEmpty{return}
             guard let stream=arena.upload(a,as:.hudStatusVertices)else{throw Failure.metal}
-            let aspect=Float(drawable.width)/Float(drawable.height),source:Float=16/9
-            var fit=SIMD2(min(1,source/aspect),min(1,aspect/source))
+            var fit=SIMD2<Float>(1,1)
+            e.setViewport(layout.metalViewport(.topRight,drawable:drawable))
             e.setRenderPipelineState(mesh);e.setDepthStencilState(depth);e.setVertexBuffer(stream,offset:0,index:0)
             e.setVertexBytes(&fit,length:8,index:1);e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:a.count/7)
         }
@@ -83,9 +83,7 @@ final class NP1160HudStatusMetal{
         // The four HUD icons reuse the world pickup GPU buffers and materials.
         // Screen-space projection, original source icon pose, isolated depth.
         let families:[NP1160ActorBatchPlan.Family]=[.energy,.bomb,.shield,.boost]
-        let aspect=Float(drawable.width)/Float(drawable.height),source:Float=16/9
-        let fit=SIMD2(min(1,source/aspect),min(1,aspect/source))
-        let ortho=simd_float4x4(columns:(SIMD4(fit.x/640,0,0,0),SIMD4(0,-fit.y/360,0,0),SIMD4(0,0,-1/4000,0),SIMD4(-fit.x,fit.y,0.5,1)))
+        let ortho=simd_float4x4(columns:(SIMD4(1/640,0,0,0),SIMD4(0,-1/360,0,0),SIMD4(0,0,-1/4000,0),SIMD4(-1,1,0.5,1)))
         let matrices=NP1160FrameMatrices(view:matrix_identity_float4x4,projection:ortho,pilot:matrix_identity_float4x4)
         let fill=Float(try core.settings(.choice,id:148))*0.0065
         func rot(_ x:Float,_ axis:SIMD3<Float>)->simd_float4x4{simd_float4x4(simd_quatf(angle:x*Float.pi/180,axis:axis))}
@@ -98,12 +96,13 @@ final class NP1160HudStatusMetal{
             var translation=matrix_identity_float4x4;translation.columns.3=SIMD4(models[o+1],models[o+2],0,1)
             let model=translation*rot(models[o+4],SIMD3(0,1,0))*rot(models[o+5],SIMD3(1,0,0))*rot(models[o+6],SIMD3(0,0,1))*simd_float4x4(diagonal:SIMD4(1,-1,1,1))*normalization
             guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
+            e.setViewport(layout.metalViewport(.bottomRight,drawable:drawable))
             _=icon.encode(e,frame:frame,matrices:matrices,instances:nil,offset:0,count:1,variant:nil,shadow:shadow,environment:environment,reflected:pipeline,itemFill:fill,atlasMatrix:model,hudIcon:true)
             e.endEncoding()
         }
         if models[48]>0{
             if planetarium==nil{planetarium=try HudPlanetariumMetal600(device:device,nativeSource:true)}
-            try planetarium?.renderNative(command:command,drawable:drawable,depthTexture:target,model:models,seconds:Double(r[32]))
+            try planetarium?.renderNative(command:command,drawable:drawable,depthTexture:target,model:models,seconds:Double(r[32]),viewport:layout.metalViewport(.bottomLeft,drawable:drawable))
         }
     }
 }

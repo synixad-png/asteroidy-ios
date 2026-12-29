@@ -809,7 +809,7 @@ final class NP1160CombatPass {
                     })
                     if presentationOnly && !approach && !driver.core.cachedHudRows.isEmpty{
                         if hudStatus==nil{hudStatus=try NP1160HudStatusMetal(device:device)}
-                        try hudStatus?.encode(command,drawable:drawable.texture,core:driver.core,arena:arena,frame:frame,icons:models,shadow:shadow,environment:environment)
+                        try hudStatus?.encode(command,drawable:drawable.texture,core:driver.core,arena:arena,frame:frame,icons:models,shadow:shadow,environment:environment,layout:NP1160HUDViewport(view:view))
                     }
                     trophyWorld?.commitOrbit(matrices,portal:portalRows,approach:approach)
                 }

@@ -9,6 +9,7 @@ struct NP1160PauseMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine,isFailure:Bool
     let choose:(Int)->Void,failed:(String)->Void
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.np1160Insets) private var insets
     @State private var r=[Float](repeating:0,count:64)
     @State private var labels=[String](repeating:"",count:16)
     @State private var edges=0
@@ -27,7 +28,7 @@ struct NP1160PauseMenu:View{
     }
     var body:some View{
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale)
             ZStack{
                 Color(red:1/255,green:8/255,blue:16/255).opacity(Double(r[6])/255)
                 ZStack(alignment:.topLeading){
@@ -61,7 +62,7 @@ struct NP1160PauseMenu:View{
                     }else if r[4]>0{
                         ForEach(0..<2,id:\.self){i in hit(rect(32+i*4),labels[10+i])}
                     }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
+                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.ignoresSafeArea().onAppear{
             // A held opening button cannot also activate Continue.
@@ -102,6 +103,7 @@ struct NP1160RankingMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let back:()->Void,failed:(String)->Void
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.np1160Insets) private var insets
     @State private var r=[Float](repeating:0,count:40)
     @State private var labels=[String](repeating:"",count:64)
     @State private var edges=0
@@ -113,9 +115,9 @@ struct NP1160RankingMenu:View{
     private func rect(_ i:Int)->CGRect{CGRect(x:CGFloat(r[i]),y:CGFloat(r[i+1]),width:CGFloat(r[i+2]),height:CGFloat(r[i+3]))}
     var body:some View{
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale)
             ZStack{
-                Color.black
+                Color(red:11/255,green:20/255,blue:30/255)
                 ZStack(alignment:.topLeading){
                     Color(red:11/255,green:20/255,blue:30/255)
                     if let logo{Image(uiImage:logo).resizable().frame(width:205,height:44).position(x:142.5,y:31)}
@@ -143,7 +145,7 @@ struct NP1160RankingMenu:View{
                         Button(action:{step(2,x:Float(b.midX),y:Float(b.midY))}){Color.clear.contentShape(Rectangle()).frame(width:b.width,height:b.height)}
                             .buttonStyle(.plain).accessibilityLabel(labels[i]).position(x:b.midX,y:b.midY)
                     }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
+                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.ignoresSafeArea().onAppear{do{logo=try NP1160MenuLogo.load()}catch{failed(String(describing:error));return};edges=buttons();step(6);loaded=true}
         .onReceive(tick){_ in

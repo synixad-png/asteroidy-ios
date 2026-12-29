@@ -17,6 +17,7 @@ struct NP1160SettingsMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let completed:()->Void,failed:(String)->Void
     @State private var categories=[NP1160SettingsCategory]()
+    @Environment(\.np1160Insets) private var insets
     @State private var values=[Int:Int]()
     @State private var counts=[Int:Int]()
     @State private var rawPercent=[Int:Int]()
@@ -58,9 +59,9 @@ struct NP1160SettingsMenu:View{
     private func supported(_ row:NP1160SettingsRow)->Bool{row.id==16 || row.id==14 || (counts[row.id] ?? 0)>0}
     var body:some View {
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
+            let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale)
             ZStack{
-                Color.black
+                Color(red:11/255,green:20/255,blue:30/255)
                 ZStack(alignment:.topLeading){
                     Color(red:11/255,green:20/255,blue:30/255)
                     if let logo{Image(uiImage:logo).resizable().frame(width:205,height:44).position(x:142.5,y:31)}
@@ -133,7 +134,7 @@ struct NP1160SettingsMenu:View{
                             }.buttonStyle(.plain)
                         }.frame(width:620,height:190).background(Color(red:11/255,green:20/255,blue:30/255)).position(x:640,y:355)
                     }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
+                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.ignoresSafeArea().onAppear{open()}.onDisappear{if !finished{_ = try? core.settings(.cancel);try? applyVolumes()}}.onReceive(tick){_ in pollPad()}
     }
@@ -148,6 +149,9 @@ struct NP1160SettingsMenu:View{
             logo=try NP1160MenuLogo.load()
             previewEpoch=Date();explosionEpoch=previewEpoch
             try refresh()
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1"{musicOpen=true}
+            #endif
         }catch{failed(String(describing:error))}
     }
     private func refresh()throws{

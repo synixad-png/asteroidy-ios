@@ -63,16 +63,17 @@ enum NP1160HudPainter{
 /// heartbeat are drawn by the separate native Metal pass beneath this layer.
 struct NP1160CombatHUDOverlay:View{
     let rows:[Float],labels:[String],radar:[Float]
+    @Environment(\.np1160Insets) private var insets
     private let pearl=Color(red:244/255,green:240/255,blue:232/255)
     private func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{NP1160HudPainter.col(r,g,b,a)}
     var body:some View{
         GeometryReader{g in
-            let k=min(g.size.width/1280,g.size.height/720)
+            let layout=NP1160HUDViewport(size:g.size,insets:insets)
             Canvas{context,_ in
                 guard rows.count==392,rows[0]>0,labels.count==33 else{return}
                 func widget(_ i:Int,_ draw:(GraphicsContext)->Void){
                     let n=64+i*8;guard rows[n]>0 else{return}
-                    var c=context
+                    var c=layout.context(context,layout.combatAnchor(i))
                     c.concatenate(CGAffineTransform(a:CGFloat(rows[n+1]),b:CGFloat(rows[n+2]),c:CGFloat(rows[n+3]),d:CGFloat(rows[n+4]),tx:CGFloat(rows[n+5]),ty:CGFloat(rows[n+6])))
                     draw(c)
                 }
@@ -151,10 +152,10 @@ struct NP1160CombatHUDOverlay:View{
                     widget(37){c in text(c,labels[29],689.5,125,0,515,.top)}
                     if rows[21]>0{widget(38){c in text(c,labels[30],689.5,150,0,515,.top)};widget(39){c in rect(c,432,171,515*CGFloat(rows[22]),3,col(255,97,78))}}
                 }
-                if rows[29]>0{text(context,labels[31],640,116,5,1280,.top)}
+                if rows[29]>0{text(layout.context(context,.topCenter),labels[31],640,116,5,1280,.top)}
                 if rows[33]>0{widget(32){c in text(c,labels[32],1254,93,0,286,.topTrailing)}}
-                if rows[36]>2{NP1160HudPainter.corona(context,cx:CGFloat(rows[34]),cy:CGFloat(rows[35]),r:CGFloat(rows[36]),time:Double(rows[1]))}
-            }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).frame(maxWidth:.infinity,maxHeight:.infinity)
+                if rows[36]>2{NP1160HudPainter.corona(layout.context(context,.bottomLeft),cx:CGFloat(rows[34]),cy:CGFloat(rows[35]),r:CGFloat(rows[36]),time:Double(rows[1]))}
+            }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.allowsHitTesting(false)
     }
 }

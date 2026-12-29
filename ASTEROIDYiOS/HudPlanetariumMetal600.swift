@@ -183,14 +183,12 @@ final class HudPlanetariumMetal600 {
     }
 
     #if NP1160_NATIVE_CORE
-    func renderNative(command:MTLCommandBuffer,drawable:MTLTexture,depthTexture:MTLTexture,model:[Float],seconds:Double)throws{
+    func renderNative(command:MTLCommandBuffer,drawable:MTLTexture,depthTexture:MTLTexture,model:[Float],seconds:Double,viewport:MTLViewport)throws{
         guard model.count==66,model[48]>0 else{return}
-        let aspect=Float(drawable.width)/Float(drawable.height),source:Float=16/9
-        let fit=SIMD2(min(1,source/aspect),min(1,aspect/source))
         var ortho=matrix_identity_float4x4
-        ortho.columns.0.x=fit.x/640;ortho.columns.1.y = -fit.y/360
+        ortho.columns.0.x=1/640;ortho.columns.1.y = -1/360
         ortho.columns.2.z = -1/4000
-        ortho.columns.3=SIMD4(-fit.x,fit.y,0.5,1)
+        ortho.columns.3=SIMD4(-1,1,0.5,1)
         let yaw=simd_float4x4(simd_quatf(angle:model[52]*Float.pi/180,axis:SIMD3<Float>(0,1,0)))
         let pitch=simd_float4x4(simd_quatf(angle:model[53]*Float.pi/180,axis:SIMD3<Float>(1,0,0)))
         let roll=simd_float4x4(simd_quatf(angle:model[54]*Float.pi/180,axis:SIMD3<Float>(0,0,1)))
@@ -201,7 +199,7 @@ final class HudPlanetariumMetal600 {
         pass.colorAttachments[0].texture=drawable;pass.colorAttachments[0].loadAction = .load;pass.colorAttachments[0].storeAction = .store
         pass.depthAttachment.texture=depthTexture;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.storeAction = .dontCare;pass.depthAttachment.clearDepth=1
         guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.invalidPipeline}
-        e.label="NP1160 source animated HUD planetarium";e.setCullMode(.none)
+        e.label="NP1160 source animated HUD planetarium";e.setCullMode(.none);e.setViewport(viewport)
         encode(e,hud:hud,seconds:seconds,capsules:caps);e.endEncoding()
     }
     #endif

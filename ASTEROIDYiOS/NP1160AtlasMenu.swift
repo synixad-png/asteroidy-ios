@@ -14,6 +14,7 @@ struct NP1160AtlasMenu: View {
     let failed: (String) -> Void
     var resumeFromScores = false
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.np1160Insets) private var insets
     @State private var r = [Float](repeating: 0, count: 216)
     @State private var labels = [String](repeating: "", count: 46)
     @State private var logo: UIImage?
@@ -32,11 +33,11 @@ struct NP1160AtlasMenu: View {
     }
     var body: some View {
         GeometryReader { g in
-            let k = min(g.size.width / 1280, g.size.height / 720)
+            let layout = NP1160HUDViewport(size:g.size,insets:insets), k = CGFloat(layout.scale)
             let intel = r[1] > 0, launch = r[4] > 0, focus = Int(r[3])
             let preview = rect(16)
             ZStack {
-                Color.black
+                Color(red:11/255,green:20/255,blue:30/255)
                 ZStack(alignment: .topLeading) {
                     Color(red: 11/255, green: 20/255, blue: 30/255)
                     if let logo {
@@ -102,7 +103,7 @@ struct NP1160AtlasMenu: View {
                              .position(x:b.midX,y:b.midY)
                         }
                     }
-                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k)
+                }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         }.ignoresSafeArea().onAppear {
             do {

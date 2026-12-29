@@ -2,6 +2,7 @@
 import SwiftUI
 import UIKit
 import GameController
+import OSLog
 
 /// Source MusicLibrary policy and original procedural music bank. Playback
 /// remains the source AudioWorker, not a second mobile player or music asset.
@@ -17,6 +18,9 @@ struct NP1160MusicLibraryMenu: View {
     @State private var lastB=false
     @State private var finished=false
     @State private var revision:Int32 = -1
+    #if targetEnvironment(simulator)
+    @State private var nightTraceLogged=false
+    #endif
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
     private func rect(_ i:Int)->CGRect{CGRect(x:CGFloat(r[i]),y:CGFloat(r[i+1]),width:CGFloat(r[i+2]),height:CGFloat(r[i+3]))}
@@ -51,6 +55,11 @@ struct NP1160MusicLibraryMenu: View {
             do{
                 logo=try NP1160MenuLogo.load()
                 step(action:1)
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1"{
+                    let b=rect(18+6*17);step(action:4,x:Float(b.midX),y:Float(b.midY))
+                }
+                #endif
             }catch{failed(String(describing:error))}
         }.onDisappear{
             if !finished{
@@ -80,6 +89,18 @@ struct NP1160MusicLibraryMenu: View {
                 labels[47]=try core.musicText(47);labels[48]=try core.musicText(48)
                 if Int(r[3])>=0,Int(r[3])<19{labels[19+Int(r[3])]=try core.musicText(19+Int32(r[3]))}
             }
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1"{
+                let state=try audio.core.state()
+                if state.failed{throw NP1160NativeAudioSession.Failure.detail(audio.core.failureDescription())}
+                if !nightTraceLogged && r[3]==17 && r[5]==18 && state.playing &&
+                    ["ODSŁUCH","Preview","Vorhören","Прослушивание"].contains(labels[36]) &&
+                    labels[47].contains("NIGHT TRACE") && labels[47].contains("·") && !labels[47].hasSuffix("0:00"){
+                    nightTraceLogged=true
+                    Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_NIGHT_TRACE_PREVIEW_READY \(labels[47],privacy:.public)")
+                }
+            }
+            #endif
             if r[0]==0{finished=true;completed()}
         }catch{failed(String(describing:error))}
     }
