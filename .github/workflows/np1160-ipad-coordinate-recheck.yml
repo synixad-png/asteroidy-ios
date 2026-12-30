@@ -1,4 +1,4 @@
-name: NP1160 build84 iPad source-coordinate touch retest
+name: NP1160 build84 iPad coordinate retest (Darwin adapter)
 on:
   push:
     branches: [np1160-ios-test]

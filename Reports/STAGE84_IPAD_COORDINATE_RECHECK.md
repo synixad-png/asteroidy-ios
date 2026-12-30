@@ -16,3 +16,12 @@ construction, boss4 completion/summary, native summary touch advance,
 real item9 selection, service TUNEL press, rebind, tunnel native route,
 Metal completed status4 nil, and ordinary mission1 summary advance.
 Do not report PASS from XCTest alone. Public test branch only; no main.
+
+31.12.2026 00:10 CET: deferred iPad run 52846383562 completed. Ordinary
+mission1 touch test passed. Boss test failed before touch at line64,
+"Failed to get matching snapshots: Timed out while evaluating UI query".
+Coordinate retest 52855577859 failed compilation: Swift Darwin imports
+do not expose notify_register_check/cancel/set_state/post in that SDK.
+Corrected with one shared simulator-only C-ABI adapter for libSystem
+symbols; missing function returns error, no fabricated readiness.
+App and UI test targets share it. No device build/gameplay change.

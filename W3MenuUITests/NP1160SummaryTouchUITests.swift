@@ -103,21 +103,22 @@ final class NP1160SummaryTouchUITests:XCTestCase{
     // Do not request AX hierarchy or screenshots during live iPad combat.
     // These test-only notifications announce the actual source button state
     // and screen-space centers; they never invoke an action themselves.
+    #if targetEnvironment(simulator)
     private final class CoordinateSignal {
         let name:String,token:Int32
         init(_ event:String)throws{
             name="com.synixad.nebulance.test.coordinate."+event
             var t:Int32=0
-            guard notify_register_check(name,&t)==0 else{throw NSError(domain:name,code:1,userInfo:nil)}
+            guard NP1160TestNotify.register(name,&t)==0 else{throw NSError(domain:name,code:1,userInfo:nil)}
             token=t
-            guard notify_set_state(token,0)==0 else{notify_cancel(token);throw NSError(domain:name,code:2,userInfo:nil)}
+            guard NP1160TestNotify.set(token,0)==0 else{NP1160TestNotify.cancel(token);throw NSError(domain:name,code:2,userInfo:nil)}
         }
-        deinit{notify_cancel(token)}
+        deinit{NP1160TestNotify.cancel(token)}
         func wait(_ timeout:TimeInterval)throws->UInt64{
             let deadline=Date().addingTimeInterval(timeout)
             repeat{
                 var state:UInt64=0
-                guard notify_get_state(token,&state)==0 else{throw NSError(domain:name,code:3,userInfo:nil)}
+                guard NP1160TestNotify.get(token,&state)==0 else{throw NSError(domain:name,code:3,userInfo:nil)}
                 if state>0{return state}
                 Thread.sleep(forTimeInterval:0.25)
             }while Date()<deadline
@@ -163,4 +164,5 @@ final class NP1160SummaryTouchUITests:XCTestCase{
         app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.5)).tap()
         sleep(20)
     }
+    #endif
 }

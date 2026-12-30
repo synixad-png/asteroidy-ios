@@ -83,6 +83,7 @@ targets:
     platform: iOS
     sources:
     - path: W3MenuUITests
+    - path: ASTEROIDYiOS/NP1160TestNotify.swift
     dependencies:
     - target: ASTEROIDYiOS
     settings:

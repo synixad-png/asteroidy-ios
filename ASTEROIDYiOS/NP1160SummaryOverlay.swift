@@ -12,9 +12,9 @@ enum NP1160TestTouchSignal {
         guard enabled,state>0 else{return}
         let name="com.synixad.nebulance.test.coordinate."+event
         var token:Int32=0
-        guard notify_register_check(name,&token)==0 else{return}
-        defer{notify_cancel(token)}
-        guard notify_set_state(token,state)==0,notify_post(name)==0 else{return}
+        guard NP1160TestNotify.register(name,&token)==0 else{return}
+        defer{NP1160TestNotify.cancel(token)}
+        guard NP1160TestNotify.set(token,state)==0,NP1160TestNotify.post(name)==0 else{return}
         Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_COORD_TOUCH_SIGNAL event=\(event,privacy:.public) state=\(state,privacy:.public)")
     }
     static func target(_ event:String,point:CGPoint,size:CGSize){
