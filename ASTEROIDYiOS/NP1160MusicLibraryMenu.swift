@@ -100,7 +100,7 @@ struct NP1160MusicLibraryMenu: View {
                 let state=try audio.core.state()
                 if state.failed{throw NP1160NativeAudioSession.Failure.detail(audio.core.failureDescription())}
                 if !nightTraceLogged && r[3]==17 && r[5]==18 && state.playing &&
-                    ["ODSŁUCH","Preview","Vorhören","Прослушивание"].contains(labels[36]) &&
+                    ["ODSŁUCH","PREVIEW","VORHÖREN","ПРОСЛУШИВАНИЕ"].contains(labels[36].uppercased()) &&
                     labels[47].contains("NIGHT TRACE") && labels[47].contains("·") && !labels[47].hasSuffix("0:00"){
                     nightTraceLogged=true
                     Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_NIGHT_TRACE_PREVIEW_READY \(labels[47],privacy:.public)")
@@ -119,7 +119,7 @@ struct NP1160MusicLibraryMenu: View {
                     DispatchQueue.main.async {guard !finished else{return};let b=rect(18);allMusicWaiting=false;step(action:4,x:Float(b.midX),y:Float(b.midY))}
                 }
                 if allMusicStarted && Int(r[3])==allMusicIndex && r[4]>0 && state.playing &&
-                    ["ODSŁUCH","Preview","Vorhören","Прослушивание"].contains(labels[19+allMusicIndex]) &&
+                    ["ODSŁUCH","PREVIEW","VORHÖREN","ПРОСЛУШИВАНИЕ"].contains(labels[19+allMusicIndex].uppercased()) &&
                     labels[47].contains("·") && !labels[47].hasSuffix("0:00") {
                     Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_TRACK_READY index=\(allMusicIndex,privacy:.public) \(labels[47],privacy:.public)")
                     allMusicIndex+=1
