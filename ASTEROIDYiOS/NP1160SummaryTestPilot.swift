@@ -9,6 +9,10 @@ import OSLog
 final class NP1160SummaryTestPilot{
     private(set) var finished=false
     private var ticks=0
+    private(set) var stressReady=false
+    let stress:Bool
+    private var lastStressLog=0
+    init(stress:Bool=false){self.stress=stress}
     private var input=NPFrameInput()
     enum Failure:Error{case timeout,lost}
     func advance(core:NP1160NativeSession)throws{
@@ -29,9 +33,43 @@ final class NP1160SummaryTestPilot{
             try core.tick(primary:frameInput,secondary:NPFrameInput())
             ticks+=1
         }
+        if stress{
+            let counts=try stressCounts(core)
+            if counts.0>0{
+                stressReady=true
+                lastStressLog=ticks
+                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_STRESS_READY ticks=\(self.ticks,privacy:.public) items=\(counts.0,privacy:.public) rocks=\(counts.1,privacy:.public) enemies=\(counts.2,privacy:.public)")
+            }
+        }
         if ticks%2400==0{
             let s=try core.gameState()
             Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SUMMARY_PILOT ticks=\(self.ticks,privacy:.public) rocks=\(s.rocks,privacy:.public) enemies=\(s.bugs,privacy:.public) lives=\(s.lives,privacy:.public)")
+        }
+    }
+    // Test only: after real gameplay produces loot, use the unmodified
+    // display-aligned FrameDriver and ordinary native player input.
+    func stressInput(core:NP1160NativeSession)throws->NPFrameInput{
+        var result=try steer(core)
+        if ticks%60<12{result.flags |= 2}
+        return result
+    }
+    func recordStressTicks(_ count:Int,core:NP1160NativeSession)throws{
+        ticks+=count
+        if ticks-lastStressLog>=120{
+            lastStressLog=ticks
+            let counts=try stressCounts(core),state=try core.gameState()
+            Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_STRESS_NORMAL_TICKS ticks=\(self.ticks,privacy:.public) items=\(counts.0,privacy:.public) rocks=\(counts.1,privacy:.public) enemies=\(counts.2,privacy:.public) lives=\(state.lives,privacy:.public)")
+        }
+    }
+    private func stressCounts(_ core:NP1160NativeSession)throws->(Int,Int,Int){
+        try core.withPresentation(phase:1){_,actors in
+            var items=0,rocks=0,enemies=0
+            for a in actors{
+                if a.matrix_kind==3{items+=1}
+                if a.matrix_kind==1{rocks+=1}
+                if a.matrix_kind==2 || a.matrix_kind==4{enemies+=1}
+            }
+            return (items,rocks,enemies)
         }
     }
     private func steer(_ core:NP1160NativeSession)throws->NPFrameInput{

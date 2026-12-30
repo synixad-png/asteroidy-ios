@@ -329,14 +329,17 @@ final class NP1160StaticGLBMetal {
         if source == .burrowSerpent{return nil}
         guard let pose=pose ?? (tunnel ? tunnelCoinPose:nil) else{return(d.matrix,d.normal,.zero,.zero)}
         let r=pose[d.node]
-        // Authored glint bind pose may have zero scale. The cached source
-        // transform is absent for inactive or singular nodes, as before.
-        guard let transform=pose.matrixAndNormal(d.node) else{return nil}
+        guard r.active != 0 else{return nil}
+        let m=simd_float4x4(columns:(SIMD4(r.m0,r.m1,r.m2,r.m3),SIMD4(r.m4,r.m5,r.m6,r.m7),
+                                     SIMD4(r.m8,r.m9,r.m10,r.m11),SIMD4(r.m12,r.m13,r.m14,r.m15)))
+        // Authored glint bind pose may have zero scale. No triangles are
+        // visible, and inverting a singular transform would produce NaNs.
+        guard abs(simd_determinant(m))>1e-20 else{return nil}
         let p=d.primitive
         let weights=SIMD4(r.w0,r.w1,r.w2,r.w3)
         let rest=SIMD4(r.w4,r.w5,Float(p.morphCount),Float(p.vertexCount))
         precondition(p.morphCount==0 ? (r.w0==0 && r.w1==0 && r.w2==0 && r.w3==0 && r.w4==0 && r.w5==0):p.morphCount==r.weight_count)
-        return(transform.matrix,transform.normal,weights,rest)
+        return(m,simd_transpose(simd_inverse(m)),weights,rest)
     }
     static func makePipeline(device:MTLDevice,reflection:Bool=false,format:MTLPixelFormat = .bgra8Unorm,additiveTrail:Bool=false)throws->(MTLRenderPipelineState,MTLDepthStencilState){
         let library=try device.makeDefaultLibrary(bundle:.main)

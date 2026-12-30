@@ -76,7 +76,8 @@ final class NP1160CampaignOwner:ObservableObject{
             let captureMission=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"].flatMap{Int32($0)}
             if let m=captureMission,(1...25).contains(m){
                 let summaryTest=ProcessInfo.processInfo.environment["NP1160_TEST_SUMMARY_TOUCH"]=="1"
-                if summaryTest{simulatorSummaryPilot=NP1160SummaryTestPilot()}
+                let stressTest=ProcessInfo.processInfo.environment["NP1160_TEST_COMBAT_STRESS"]=="1"
+                if summaryTest || stressTest{simulatorSummaryPilot=NP1160SummaryTestPilot(stress:stressTest && !summaryTest)}
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_BEGIN mission=\(m,privacy:.public)")
                 c=try NP1160NativeSession(seed:1160,mission:m,difficulty:summaryTest ? 0:1)
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_READY mission=\(m,privacy:.public)")
@@ -309,12 +310,17 @@ final class NP1160CampaignOwner:ObservableObject{
             }
             guard let current=route else{return}
             #if targetEnvironment(simulator)
-            if let pilot=simulatorSummaryPilot,!pilot.finished,readyKey==current.key && current.key.kind == .combat{
+            if let pilot=simulatorSummaryPilot,!pilot.finished,!pilot.stressReady,readyKey==current.key && current.key.kind == .combat{
                 try pilot.advance(core:c)
                 d.resetClock()
-                if pilot.finished{release()}
+                if pilot.finished || pilot.stressReady{release()}
                 try refresh()
                 return
+            }
+            #endif
+            #if targetEnvironment(simulator)
+            if let pilot=simulatorSummaryPilot,pilot.stressReady,!current.summary,!current.lost,readyKey==current.key,current.key.kind == .combat{
+                primary=try pilot.stressInput(core:c)
             }
             #endif
             // Audio updates are centralized here. The real intro renderer
@@ -341,6 +347,9 @@ final class NP1160CampaignOwner:ObservableObject{
                     #endif
                 }
                 #if targetEnvironment(simulator)
+                if let pilot=simulatorSummaryPilot,pilot.stressReady,!current.summary,!current.lost,key.kind == .combat,!block{
+                    try pilot.recordStressTicks(advanced,core:c)
+                }
                 if page == .campaign && key.kind == .combat && !block && simulatorNativeTicks<120{
                     simulatorNativeTicks+=advanced
                     if simulatorNativeTicks>=120{
