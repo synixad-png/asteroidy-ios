@@ -9,7 +9,8 @@ import NP1160Core
 /// Native campaign, source settings, saved progress and audio are instantiated
 /// once and never replaced when SwiftUI menus or a mission scene change.
 final class NP1160CampaignOwner:ObservableObject{
-    enum Page{case startup,home,newGame,atlas,store,settings,ranking,campaign}
+    enum Page{case startup,home,newGame,atlas,store,settings,ranking,campaign,dev}
+    private var devBack:Page = .home
     @Published var page:Page = .startup
     @Published private(set) var route:NP1160CampaignRoute?
     @Published private(set) var black:Float=0
@@ -89,7 +90,7 @@ final class NP1160CampaignOwner:ObservableObject{
             else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_ORBIT"]=="1"{
                 guard try c.command(.startFresh) else{throw NP1160NativeSession.Failure.command(-1)}
                 route=try c.campaignRoute();page = .campaign
-            }else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_NEW_GAME"]=="1"{page = .newGame}else if (ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1" || ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1"){
+            }else if ProcessInfo.processInfo.environment["NP1160_TEST_DEV_TOUCH"]=="1"{page = .home;openDev()}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_NEW_GAME"]=="1"{page = .newGame}else if (ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1" || ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1"){
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_SETTINGS_BEGIN");try a.core.control(.prepare);try a.start();page = .settings;Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_SETTINGS_READY")
             }
             #endif
@@ -107,6 +108,8 @@ final class NP1160CampaignOwner:ObservableObject{
     private func local(_ en:String,_ pl:String,_ de:String,_ ru:String)->String{
         let lang=(try? core?.language()) ?? 0;return [en,pl,de,ru][Int(max(0,min(3,lang)))]
     }
+    func openDev(){guard let c=core else{return};do{let f=try c.devFrame(seconds:ProcessInfo.processInfo.systemUptime,action:1);if f[0]>0{devBack=page;page = .dev;release();driver?.resetClock()}}catch{fail(String(describing:error))}}
+    func devDone(_ launched:Bool){if launched{enterCampaign()}else{page=devBack;readyKey=nil;lastVerifiedKey=nil;loaded=false;presented=false;release();driver?.resetClock();do{try refresh()}catch{fail(String(describing:error))}}}
     func choose(_ id:Int){
         guard let c=core else{return}
         do{
@@ -320,7 +323,8 @@ struct NP1160CampaignHost:View{
             if let core=owner.core,let audio=owner.audio,let driver=owner.driver{
                 switch owner.page{
                 case .startup:NP1160NativeStartupHost(audio:audio,core:core,completed:owner.startDone,failed:owner.fail)
-                case .home:NP1160HomeMenu(core:core,audio:audio,choose:owner.choose,failed:owner.fail)
+                case .home:NP1160HomeMenu(core:core,audio:audio,choose:owner.choose,failed:owner.fail,openDev:owner.openDev)
+                case .dev:NP1160DevMenu(core:core,audio:audio,completed:owner.devDone,failed:owner.fail)
                 case .newGame:NP1160NewGameMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
                 case .atlas:NP1160AtlasMenu(core:core,audio:audio,completed:owner.enterCampaign,back:owner.home,scores:owner.ranking,failed:owner.fail,resumeFromScores:owner.atlasFromRanking)
                 case .store:NP1160EquipmentMenu(core:core,audio:audio,page:1,completed:owner.enterCampaign,back:owner.home,failed:owner.fail)
@@ -377,6 +381,7 @@ struct NP1160CampaignHost:View{
                                 NP1160PhotoControls(core:core,close:owner.closePhoto,failed:owner.fail)
                             }else if route.paused || route.lost{
                                 NP1160PauseMenu(core:core,audio:audio,isFailure:route.lost,choose:{owner.pauseChoice($0,failed:route.lost)},failed:owner.fail).id(route.lost)
+                                if route.paused && !route.lost{VStack{HStack{Spacer();Button("DEV",action:owner.openDev).font(NP1160UIFont.size(0)).foregroundStyle(.white).padding(12).background(.black.opacity(0.65),in:Capsule()).padding(12)};Spacer()}}
                             }
                             if owner.black>0 && (owner.loaded || route.key.kind == .service || route.key.kind == .menu){Color.black.opacity(Double(owner.black)).allowsHitTesting(false)}
                             SourceKeyboardCapture586(onKey:{code,down in SourceHardwareInput586.shared.changeKey(code,pressed:down)})
@@ -468,3 +473,4 @@ struct NP1160CampaignHost:View{
     }
 }
 #endif
+

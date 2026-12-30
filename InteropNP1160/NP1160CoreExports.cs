@@ -278,6 +278,16 @@ namespace Nebulance.IOS {
   }
   [UnmanagedCallersOnly(EntryPoint="np_ui_new_commit",CallConvs=new[]{typeof(CallConvCdecl)})]
   public static int NewCommit(IntPtr h){if(h==IntPtr.Zero)return -1;try{return Session(h).CommitNewMenu()?1:0;}catch(Exception e){Console.Error.WriteLine(e);return -2;}}
+  [UnmanagedCallersOnly(EntryPoint="np_ui_dev_frame",CallConvs=new[]{typeof(CallConvCdecl)})]
+  public static int DevFrame(IntPtr h,double seconds,int action,int key,float x,float y,int advance,float* dest,int capacity){
+   if(h==IntPtr.Zero||dest==null||capacity<144)return -1;try{var a=Session(h).DevFrame1160(seconds,action,key,x,y,advance!=0);fixed(float* p=a)Buffer.MemoryCopy(p,dest,capacity*4L,576L);return 144;}catch(Exception e){Console.Error.WriteLine(e);return -2;}
+  }
+  [UnmanagedCallersOnly(EntryPoint="np_ui_dev_text",CallConvs=new[]{typeof(CallConvCdecl)})]
+  public static IntPtr DevText(IntPtr h,int index,void** data,int* length){
+   if(h==IntPtr.Zero||data==null||length==null)return IntPtr.Zero;*data=null;*length=0;try{return SolarLease(Session(h).DevText1160(index),data,length);}catch(Exception e){Console.Error.WriteLine(e);*length=-1;return IntPtr.Zero;}
+  }
+  [UnmanagedCallersOnly(EntryPoint="np_ui_dev_preview",CallConvs=new[]{typeof(CallConvCdecl)})]
+  public static IntPtr DevPreview(IntPtr h){if(h==IntPtr.Zero)return IntPtr.Zero;try{var s=Session(h).DevPreview1160();return s==null?IntPtr.Zero:GCHandle.ToIntPtr(GCHandle.Alloc(new SessionBox(s)));}catch(Exception e){Console.Error.WriteLine(e);return IntPtr.Zero;}}
   [UnmanagedCallersOnly(EntryPoint="np_ui_home_frame",CallConvs=new[]{typeof(CallConvCdecl)})]
   public static int HomeFrame(IntPtr h,double seconds,int action,float x,float y,int reduced,float* dest,int capacity){
    if(h==IntPtr.Zero||dest==null||capacity<96)return -1;try{var a=Session(h).HomeFrame(seconds,action,x,y,reduced!=0);fixed(float* p=a)Buffer.MemoryCopy(p,dest,capacity*4L,384L);return 96;}catch(Exception e){Console.Error.WriteLine(e);return -2;}
@@ -736,3 +746,4 @@ namespace Nebulance.IOS {
  }
 }
 #endif
+

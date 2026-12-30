@@ -112,6 +112,9 @@ int32_t np_ui_ranking_frame(void*,double seconds,int32_t action,int32_t dx,int32
 void* np_ui_ranking_text(void*,int32_t index,const void** data,int32_t* length);
 int32_t np_ui_failure_retry(void*);
 int32_t np_ui_campaign_leave(void*);
+int32_t np_ui_dev_frame(void*,double seconds,int32_t action,int32_t key,float x,float y,int32_t advance,float* dest,int32_t capacity);
+void* np_ui_dev_text(void*,int32_t index,const void** data,int32_t* length);
+void* np_ui_dev_preview(void*);
 int32_t np_ui_home_frame(void*,double seconds,int32_t action,float x,float y,int32_t reduced,float* dest,int32_t capacity);
 void* np_ui_home_text(void*,int32_t index,const void** data,int32_t* length);
 void* np_audio_open(float music,float effects);
@@ -201,3 +204,4 @@ enum NPAssetId { NP_HOME_BASE=1,NP_HOME_HEAT=2,NP_HOME_VERTICES=3,NP_HOME_TERRAI
 void* np_asset_open(int32_t id, const void** bytes, int32_t* length);
 void np_asset_close(void* lease);
 #endif
+

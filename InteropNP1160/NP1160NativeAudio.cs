@@ -84,7 +84,7 @@ namespace Nebulance.IOS{
  public sealed partial class CoreSession{
   AudioWorker nativeAudio1160;
   internal int RequiredMusicForRoute1161(){
-   Mode mode=game.Mode==Mode.Paused?game.PausedFrom:game.Mode;
+   if(devTunnelPending1160)return 4;Mode mode=game.Mode==Mode.Paused?game.PausedFrom:game.Mode;
    return mode==Mode.Intro?MusicMix.CampaignTrackForLevel1161(game.Level):MusicMix.TrackFor(game);
   }
   internal void UpdateNativeAudio(AudioWorker worker,bool presented,int preview,int revision){nativeAudio1160=worker;if(presented)worker.NotifyIntroPresented912(game);worker.Update(game,preview,revision);}

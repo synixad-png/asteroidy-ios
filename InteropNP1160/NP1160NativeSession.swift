@@ -34,6 +34,20 @@ final class NP1160NativeSession {
         guard let h=np_campaign_create(campaignSeed,ship,difficulty) else {throw Failure.create}
         handle=h
     }
+    init(devPreviewFrom parent:NP1160NativeSession)throws{
+        guard let h=np_ui_dev_preview(parent.handle)else{throw Failure.create};handle=h
+    }
+    func devFrame(seconds:Double,action:Int32=0,key:Int32=0,x:Float=0,y:Float=0,advance:Bool=false)throws->[Float]{
+        var v=[Float](repeating:0,count:144)
+        let n=v.withUnsafeMutableBufferPointer{np_ui_dev_frame(handle,seconds,action,key,x,y,advance ? 1:0,$0.baseAddress,144)}
+        guard n==144,v.allSatisfy({$0.isFinite})else{throw Failure.command(n)};return v
+    }
+    func devText(_ index:Int32)throws->String{
+        var p:UnsafeRawPointer?,n:Int32=0
+        guard let lease=np_ui_dev_text(handle,index,&p,&n),n>0,let p else{throw Failure.command(n)}
+        defer{np_asset_close(lease)}
+        guard let s=String(bytes:UnsafeRawBufferPointer(start:p,count:Int(n)),encoding:.utf8)else{throw Failure.command(-2)};return s
+    }
     enum CampaignAction: Int32 {
         case startFresh=1,continueSaved,launchMission,confirmOrbit,cycleOrbit,skipCinematic
         case pause,resume,buy,continueShop,nextMission,equip,useBomb,save,returnMenu,cycleWeapon,toggleTrophyView,finaleAction,selectOrbit
@@ -674,3 +688,4 @@ struct NP1160CampaignRoute:Equatable{
         return ready==key
     }
 }
+

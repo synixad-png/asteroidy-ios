@@ -30,7 +30,7 @@ enum NP1160MenuLogo {
 }
 struct NP1160HomeMenu:View{
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
-    let choose:(Int)->Void,failed:(String)->Void
+    let choose:(Int)->Void,failed:(String)->Void,openDev:()->Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.np1160Insets) private var insets
     @State private var r=[Float](repeating:0,count:96)
@@ -42,8 +42,8 @@ struct NP1160HomeMenu:View{
     @State private var lastAccept=false
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255),muted=Color(red:169/255,green:188/255,blue:203/255),rule=Color(red:82/255,green:104/255,blue:119/255),pearl=Color(red:1,green:250/255,blue:242/255)
-    init(core:NP1160NativeSession,audio:NP1160NativeAudioEngine,choose:@escaping(Int)->Void,failed:@escaping(String)->Void){
-        self.core=core;self.audio=audio;self.choose=choose;self.failed=failed
+    init(core:NP1160NativeSession,audio:NP1160NativeAudioEngine,choose:@escaping(Int)->Void,failed:@escaping(String)->Void,openDev:@escaping()->Void={}){
+        self.core=core;self.audio=audio;self.choose=choose;self.failed=failed;self.openDev=openDev
     }
     var body:some View{
         GeometryReader{g in
@@ -91,6 +91,7 @@ struct NP1160HomeMenu:View{
                         text(captions[16],40,684,0,muted);text(captions[17],1240,684,0,muted,.topTrailing)
                     }.frame(maxWidth:.infinity,maxHeight:.infinity)
                     NP1160HomeCraftPreview(ship:Int(r[4]),failed:failed).frame(width:770,height:400).scaleEffect(k).frame(width:770*k,height:400*k).position(layout.point(855,355,.center)).allowsHitTesting(false)
+                    Button("DEV",action:openDev).font(NP1160UIFont.size(0)).foregroundStyle(pearl).frame(width:76,height:36).background(rule.opacity(0.25),in:Capsule()).position(x:1190,y:32)
                     ForEach(0..<8,id:\.self){i in
                         let b=24+i*6
                         if r[b+1]>0{
@@ -138,3 +139,4 @@ struct NP1160HomeMenu:View{
     }
 }
 #endif
+
