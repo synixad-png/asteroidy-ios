@@ -90,6 +90,7 @@ final class NP1160CombatPass {
     private var started=false,stopped=false
     #if targetEnvironment(simulator)
     private var simulatorReportedSubmission=false
+    private var simulatorTunnelGeneration:Int32?
     #endif
 
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,
@@ -395,6 +396,16 @@ final class NP1160CombatPass {
         guard try world.bind(core:driver.core)else{throw Failure.metal}
         transitionObjects=objects;transitionWorld=world;transitionGeneration=policy.generation;driver.resetClock()
     }
+    // The shop is an opaque UI, not a new world. A loaded save can arrive
+    // directly here, so prepare the exact source tunnel even without a prior
+    // boss draw. The same owner survives until the tunnel's first frame.
+    func prepareServiceTransition()throws->Bool{
+        let policy=try driver.core.transitionPolicy()
+        guard policy.eligible else{return false}
+        guard let models=try readyModels() else{return false}
+        try prepareTransition(policy:policy,models:models)
+        return transitionWorld != nil && transitionObjects != nil && transitionGeneration==policy.generation
+    }
     func finaleTap(_ point:CGPoint,size:CGSize){
         guard let finale,let id=NP1160FinaleLayout(width:max(1,Int(size.width)),height:max(1,Int(size.height))).hit(Double(point.x),Double(point.y))else{return}
         finale.select(id)
@@ -458,6 +469,15 @@ final class NP1160CombatPass {
                         try portalShaft.presentTunnel(command,source:scene,drawable:drawable.texture,rows:[],frozen:nil,aspect:aspect)
                         if hudStatus==nil{hudStatus=try NP1160HudStatusMetal(device:device)}
                         try hudStatus?.encodeTunnelPlasma(command,drawable:drawable.texture,core:driver.core,arena:arena,aspect:aspect)
+                        #if targetEnvironment(simulator)
+                        if simulatorTunnelGeneration != policy.generation{
+                            simulatorTunnelGeneration=policy.generation
+                            let level=policy.level,generation=policy.generation
+                            command.addCompletedHandler{ completed in
+                                Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SERVICE_TUNNEL_GPU_COMPLETE mission=\(level,privacy:.public) generation=\(generation,privacy:.public) status=\(completed.status.rawValue,privacy:.public) error=\(String(describing:completed.error),privacy:.public)")
+                            }
+                        }
+                        #endif
                         return
                     }
                     let normal=NP1160FrameMatrices(frame,aspect:aspect)

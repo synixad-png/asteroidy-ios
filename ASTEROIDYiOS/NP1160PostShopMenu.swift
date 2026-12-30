@@ -9,6 +9,9 @@ struct NP1160PostShopMenu: View {
     let audio: NP1160NativeAudioEngine
     let changed: () -> Void
     let failed: (String) -> Void
+    var tunnelRequired=false
+    var tunnelReady=false
+    private var waitingForTunnel:Bool{tunnelRequired && !tunnelReady}
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.np1160Insets) private var insets
     @State private var r=[Float](repeating:0,count:128)
@@ -53,7 +56,12 @@ struct NP1160PostShopMenu: View {
                         if r[33+6*i]>0{
                             let b=rect(34+6*i)
                             Button{step(4,x:Float(b.midX),y:Float(b.midY))}label:{Color.clear.contentShape(Rectangle()).frame(width:b.width,height:b.height)}
-                                .buttonStyle(.plain).accessibilityLabel(t[i<12 ? i*2:i==12 ? 43:i==13 ? 42:i==14 ? 39:40]).position(x:b.midX,y:b.midY)
+                                .buttonStyle(.plain).accessibilityLabel(t[i<12 ? i*2:i==12 ? 43:i==13 ? 42:i==14 ? 39:40])
+                                .accessibilityIdentifier(i==12 ? "np1160.service.continue":"np1160.service.item.\(i)")
+                                .disabled(i==12 && waitingForTunnel).position(x:b.midX,y:b.midY)
+                            if i==12 && waitingForTunnel{
+                                ProgressView().tint(pearl).position(x:b.maxX-20,y:b.midY).allowsHitTesting(false)
+                            }
                         }
                     }
                 }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
@@ -67,7 +75,10 @@ struct NP1160PostShopMenu: View {
             }
             let send=key != 0 && (key != last || ((37...40).contains(key) && now>=repeatAt))
             if send{repeatAt=now+0.22}
-            last=key;step(send ? 2:0,key:key)
+            last=key
+            // START and selected Continue must wait for the real source route.
+            let blocked=waitingForTunnel && (key==6 || (key==13 && Int(r[4])==12))
+            step(send && !blocked ? 2:0,key:key)
         }
     }
     private func step(_ action:Int32,key:Int32=0,x:Float=0,y:Float=0){
@@ -76,7 +87,9 @@ struct NP1160PostShopMenu: View {
             r=try core.postShopFrame(seconds:ProcessInfo.processInfo.systemUptime,action:action,key:key,x:x,y:y,reduced:reduced)
             if action != 0 || t[24].isEmpty{t=try (0..<45).map{try core.postShopText(index:Int32($0))}}
             if r[20]>0{try audio.core.control(.menuCue)}
-            if r[0] != 4 || r[7]>0{finished=true;changed()}
+            // A deferred PC scene transition can refuse entry if its source
+            // isn't prepared. Only the actual native mode change ends input.
+            if r[0] != 4{finished=true;changed()}else if action != 0 && r[7]>0{changed()}
         }catch{finished=true;failed(String(describing:error))}
     }
 }

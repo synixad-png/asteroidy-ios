@@ -20,4 +20,27 @@ final class NP1160SummaryTouchUITests:XCTestCase{
         XCTAssertEqual(app.state,.runningForeground)
         let after=XCTAttachment(screenshot:XCUIScreen.main.screenshot());after.name="After touch";after.lifetime = .keepAlways;add(after)
     }
+    func testRealBossServiceEntersTunnel() throws{
+        continueAfterFailure=false
+        let app=XCUIApplication()
+        app.launchEnvironment["NP1160_TEST_SUMMARY_TOUCH"]="1"
+        app.launchEnvironment["NP1160_TEST_TOUCH_LAYOUT"]="1"
+        app.launchEnvironment["NP1160_SCREENSHOT_MISSION"]="4"
+        app.launch()
+        // The real native pilot must defeat the boss. The host workflow
+        // requires its genuine summary marker before accepting this tap.
+        sleep(240)
+        XCTAssertEqual(app.state,.runningForeground)
+        let summary=XCTAttachment(screenshot:XCUIScreen.main.screenshot());summary.name="Boss summary";summary.lifetime = .keepAlways;add(summary)
+        app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.5)).tap()
+        let button=app.buttons["np1160.service.continue"]
+        XCTAssertTrue(button.waitForExistence(timeout:240))
+        let enabled=expectation(for:NSPredicate(format:"enabled == true"),evaluatedWith:button)
+        wait(for:[enabled],timeout:180)
+        let shop=XCTAttachment(screenshot:XCUIScreen.main.screenshot());shop.name="Native boss service";shop.lifetime = .keepAlways;add(shop)
+        button.tap()
+        sleep(30)
+        XCTAssertEqual(app.state,.runningForeground)
+        let tunnel=XCTAttachment(screenshot:XCUIScreen.main.screenshot());tunnel.name="Source tunnel after touch";tunnel.lifetime = .keepAlways;add(tunnel)
+    }
 }

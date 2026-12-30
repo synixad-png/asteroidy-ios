@@ -25,6 +25,7 @@ final class NP1160SummaryTestPilot{
                 return
             }
             if route.lost{throw Failure.lost}
+            if route.trophy && ticks%120==0{_ = try core.command(.skipCinematic)}
             guard ticks<72000 else{throw Failure.timeout}
             if ticks%12==0{input=try steer(core)}
             var frameInput=input
@@ -83,6 +84,14 @@ final class NP1160SummaryTestPilot{
                 for i in stride(from:0,to:rows.count,by:23){
                     let p=SIMD3(rows[i+12],rows[i+13],rows[i+14]),dist=simd_length(p-pos)
                     if dist<best{best=dist;target=p}
+                }
+            }
+            if target==nil{
+                try core.withBossFrame{rows in
+                    if rows.count>=16{
+                        let p=SIMD3(rows[12],rows[13],rows[14])
+                        if p.x.isFinite,p.y.isFinite,p.z.isFinite{target=p;best=simd_length(p-pos)}
+                    }
                 }
             }
             if target==nil{

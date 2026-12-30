@@ -51,6 +51,8 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var paletteIndex=0
     var paletteTint:Color{let q=NP1160PalettePolicy.color(paletteIndex);return Color(red:Double(q.x)/255,green:Double(q.y)/255,blue:Double(q.z)/255)}
     @Published private(set) var physicalPad=false
+    @Published private(set) var serviceTunnelRequired=false
+    @Published private(set) var serviceTunnelReady=false
     private var meter=NP1160PresentationMeter()
     private var renderClock=NP1160RenderClock()
     private var summaryTouch=NP1160SummaryTouch()
@@ -177,6 +179,24 @@ final class NP1160CampaignOwner:ObservableObject{
         displayReading=sample
         NP1160CombatPerformanceMeter.remember("PRESENT mission=\(route?.level ?? -1) "+sample)
     }}
+    // One structural Metal host for the campaign. Do not dispose the
+    // bound source transition when the opaque service, music or settings
+    // screen temporarily covers it.
+    var keepCampaignRenderer:Bool{
+        let inCampaign=page == .campaign || page == .settings && settingsBack == .campaign
+            || page == .dev && devBack == .campaign || page == .ranking && rankingBack == .campaign
+        guard inCampaign,let route else{return false}
+        let kind=route.key.kind
+        return kind == .combat || kind == .arrival || kind == .orbit || (kind == .service && serviceTunnelRequired)
+    }
+    func servicePrepared(_ key:NP1160CampaignRoute.Key){
+        guard route?.key==key,serviceTunnelRequired,!serviceTunnelReady else{return}
+        serviceTunnelReady=true
+        #if targetEnvironment(simulator)
+        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SERVICE_TUNNEL_READY mission=\(key.level,privacy:.public)")
+        #endif
+    }
+    func serviceChanged(){do{try refresh()}catch{fail(String(describing:error))}}
     private var renderClockActive:Bool{
         guard page == .campaign,loaded,!musicPending,let kind=route?.key.kind else{return false}
         return kind == .combat || kind == .arrival || kind == .orbit
@@ -227,6 +247,12 @@ final class NP1160CampaignOwner:ObservableObject{
             if pending != musicPending{musicPending=pending;musicProgress=0;if pending{readyKey=nil;loaded=false;driver?.resetClock()}}
             if pending{let progress=Int(max(0,min(999,try audio.core.state().work)))/10;if progress != musicProgress{musicProgress=progress}}
         }else if musicPending{musicPending=false}
+        let needsTunnel=r.key.kind == .service ? (try c.transitionPolicy().eligible):false
+        if needsTunnel != serviceTunnelRequired || route?.key != r.key{serviceTunnelReady=false}
+        if needsTunnel != serviceTunnelRequired{serviceTunnelRequired=needsTunnel}
+        #if targetEnvironment(simulator)
+        if route?.key.kind == .service,r.scene == .tunnel{Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=\(r.level,privacy:.public)")}
+        #endif
         if route?.key != r.key{release();readyKey=nil;loaded=false;presented=false;meter.reset();renderClock.reset();displayReading="";driver?.resetClock()}
         if route != r{route=r}
         if black != state.scene_black{black=state.scene_black}
@@ -391,6 +417,10 @@ struct NP1160CampaignHost:View{
         ZStack{
             Color.black
             if let core=owner.core,let audio=owner.audio,let driver=owner.driver{
+                if owner.keepCampaignRenderer,let route=owner.route{
+                    NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail,orbitNavigation:owner.orbitNavigated,serviceReady:owner.servicePrepared,suspended:owner.page != .campaign || owner.musicPending)
+                        .ignoresSafeArea().allowsHitTesting(owner.page == .campaign && !owner.musicPending && route.key.kind != .service)
+                }
                 switch owner.page{
                 case .startup:NP1160NativeStartupHost(audio:audio,core:core,completed:owner.startDone,failed:owner.fail)
                 case .home:NP1160HomeMenu(core:core,audio:audio,choose:owner.choose,failed:owner.fail,openDev:owner.openDev)
@@ -411,8 +441,6 @@ struct NP1160CampaignHost:View{
                         ZStack{
                             switch route.key.kind{
                             case .combat:
-                                NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
-                                    .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels,radar:owner.hudRadarRows).colorMultiply(owner.paletteTint)}
                                 if route.bossArrival || route.scene == .tunnel || route.trophy{NP1160CinematicHUD(core:core,skip:{owner.command(.skipCinematic)},paused:route.paused,failed:owner.fail).colorMultiply(owner.paletteTint)}
@@ -421,15 +449,12 @@ struct NP1160CampaignHost:View{
 
                                 if !route.paused && !route.lost && owner.loaded && !owner.physicalPad && !route.summary && !route.finale{touchControls(route)}
                             case .orbit:
-                                NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail,orbitNavigation:owner.orbitNavigated).ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{
                                     if !owner.physicalPad{touchControls(route)}
                                     NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),navigation:owner.orbitNavigation,select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)}).colorMultiply(owner.paletteTint)
                                 }
                             case .arrival:
-                                NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
-                                    .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{NP1160ArrivalHUD(mission:Int(route.level),time:owner.introTime,language:Int(owner.language),skip:{owner.command(.skipCinematic)}).colorMultiply(owner.paletteTint)}
                             case .jump:
@@ -437,7 +462,7 @@ struct NP1160CampaignHost:View{
                                     .onAppear{owner.rendererReady(route.key)}
                                 if !route.paused{GeometryReader{g in let v=NP1160HUDViewport(size:g.size,insets:touchInsets);Button("II"){owner.command(.pause)}.frame(width:64,height:44).position(x:CGFloat(v.width/2),y:CGFloat(v.top)+22)}.foregroundStyle(.white)}
                             case .service:
-                                NP1160PostShopMenu(core:core,audio:audio,changed:{},failed:owner.fail).id(route.paused)
+                                NP1160PostShopMenu(core:core,audio:audio,changed:owner.serviceChanged,failed:owner.fail,tunnelRequired:owner.serviceTunnelRequired,tunnelReady:owner.serviceTunnelReady).id(route.paused)
                             case .menu:ProgressView().tint(.white)
                             default:
                                 // No stale v568 render and no artificial mission advance.
