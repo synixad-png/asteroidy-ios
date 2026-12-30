@@ -405,7 +405,11 @@ final class NP1160CombatPass {
         guard policy.eligible else{return false}
         guard let models=try readyModels() else{return false}
         try prepareTransition(policy:policy,models:models)
-        return transitionWorld != nil && transitionObjects != nil && transitionGeneration==policy.generation
+        guard let world=transitionWorld,transitionObjects != nil,transitionGeneration==policy.generation else{return false}
+        // The native gate tests a live world and generation, not SwiftUI's
+        // cached ready flag. Rebind the existing completed source object.
+        guard try world.bind(core:driver.core)else{throw Failure.metal}
+        return true
     }
     func finaleTap(_ point:CGPoint,size:CGSize){
         guard let finale,let id=NP1160FinaleLayout(width:max(1,Int(size.width)),height:max(1,Int(size.height))).hit(Double(point.x),Double(point.y))else{return}
@@ -926,5 +930,6 @@ final class NP1160CombatPass {
     }
 }
 #endif
+
 
 

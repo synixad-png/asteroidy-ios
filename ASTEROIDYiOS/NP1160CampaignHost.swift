@@ -53,6 +53,9 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var physicalPad=false
     @Published private(set) var serviceTunnelRequired=false
     @Published private(set) var serviceTunnelReady=false
+    @Published private(set) var servicePreparationSerial=0
+    @Published private(set) var serviceReadySerial:Int?
+    private var serviceGeneration:Int32?
     private var meter=NP1160PresentationMeter()
     private var renderClock=NP1160RenderClock()
     private var summaryTouch=NP1160SummaryTouch()
@@ -78,10 +81,24 @@ final class NP1160CampaignOwner:ObservableObject{
             let captureMission=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"].flatMap{Int32($0)}
             if let m=captureMission,(1...25).contains(m){
                 let summaryTest=ProcessInfo.processInfo.environment["NP1160_TEST_SUMMARY_TOUCH"]=="1"
+                let liveDevService=ProcessInfo.processInfo.environment["NP1160_TEST_CAMPAIGN_DEV_SERVICE"]=="1"
                 let stressTest=ProcessInfo.processInfo.environment["NP1160_TEST_COMBAT_STRESS"]=="1"
                 if summaryTest || stressTest{simulatorSummaryPilot=NP1160SummaryTestPilot(stress:stressTest && !summaryTest)}
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_BEGIN mission=\(m,privacy:.public)")
-                c=try NP1160NativeSession(seed:1160,mission:m,difficulty:summaryTest ? 0:1)
+                if liveDevService {
+                    // Same campaign constructor and source DEV commands as the device.
+                    // No injected boss victory, currency or service state.
+                    c=try NP1160NativeSession(campaignSeed:1160,ship:1,difficulty:0)
+                    var f=try c.devFrame(seconds:0,action:1)
+                    guard f[0]>0 else{throw NP1160NativeSession.Failure.command(-1)}
+                    for _ in 0..<25 where Int(f[7]) != Int(m){f=try c.devFrame(seconds:0,action:3,key:39)}
+                    guard Int(f[7])==Int(m),Int(f[6])==0 else{throw NP1160NativeSession.Failure.command(-2)}
+                    for _ in 0..<12 where Int(f[3]) != 7{f=try c.devFrame(seconds:0,action:3,key:40)}
+                    guard Int(f[3])==7 else{throw NP1160NativeSession.Failure.command(-3)}
+                    f=try c.devFrame(seconds:0,action:3,key:13)
+                    guard f[4]>0,f[10]>0 else{throw NP1160NativeSession.Failure.command(-4)}
+                    Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_CAMPAIGN_DEV_SERVICE_START mission=\(m,privacy:.public)")
+                }else{c=try NP1160NativeSession(seed:1160,mission:m,difficulty:summaryTest ? 0:1)}
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_READY mission=\(m,privacy:.public)")
             }
             else{c=try NP1160NativeSession(campaignSeed:655,ship:1,difficulty:1)}
@@ -89,6 +106,9 @@ final class NP1160CampaignOwner:ObservableObject{
             c=try NP1160NativeSession(campaignSeed:Int32.random(in:1...Int32.max),ship:1,difficulty:1)
             #endif
             _=try c.settings(.load)
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["NP1160_TEST_CAMPAIGN_DEV_SERVICE"]=="1"{_=try c.language(1)}
+            #endif
             let a=try NP1160NativeAudioEngine(music:0.8,effects:1)
             core=c;driver=NP1160FrameDriver(core:c);audio=a
             try a.core.update(core:c,presented:false)
@@ -189,9 +209,17 @@ final class NP1160CampaignOwner:ObservableObject{
         let kind=route.key.kind
         return kind == .combat || kind == .arrival || kind == .orbit || (kind == .service && serviceTunnelRequired)
     }
-    func servicePrepared(_ key:NP1160CampaignRoute.Key){
-        guard route?.key==key,serviceTunnelRequired,!serviceTunnelReady else{return}
-        serviceTunnelReady=true
+    func requestServicePreparation()->Int{
+        do{try refresh()}catch{fail(String(describing:error));return -1}
+        guard route?.key.kind == .service,serviceTunnelRequired else{return -1}
+        // A press is a new transaction, even if a cached tunnel had been
+        // announced previously. Revalidate the actual source-world binding.
+        serviceTunnelReady=false;serviceReadySerial=nil;servicePreparationSerial &+= 1
+        return servicePreparationSerial
+    }
+    func servicePrepared(_ key:NP1160CampaignRoute.Key,_ serial:Int){
+        guard route?.key==key,serviceTunnelRequired,servicePreparationSerial==serial,!serviceTunnelReady else{return}
+        serviceReadySerial=serial;serviceTunnelReady=true
         #if targetEnvironment(simulator)
         Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SERVICE_TUNNEL_READY mission=\(key.level,privacy:.public)")
         #endif
@@ -251,8 +279,12 @@ final class NP1160CampaignOwner:ObservableObject{
             if pending != musicPending{musicPending=pending;musicProgress=0;if pending{readyKey=nil;loaded=false;driver?.resetClock()}}
             if pending{let progress=Int(max(0,min(999,try audio.core.state().work)))/10;if progress != musicProgress{musicProgress=progress}}
         }else if musicPending{musicPending=false}
-        let needsTunnel=r.key.kind == .service ? (try c.transitionPolicy().eligible):false
-        if needsTunnel != serviceTunnelRequired || route?.key != r.key{serviceTunnelReady=false}
+        let policy:NP1160NativeSession.TransitionPolicy?=r.key.kind == .service ? try c.transitionPolicy() : nil
+        let needsTunnel=policy?.eligible==true
+        let generation=needsTunnel ? policy?.generation:nil
+        if needsTunnel != serviceTunnelRequired || route?.key != r.key || generation != serviceGeneration{
+            serviceTunnelReady=false;serviceReadySerial=nil;servicePreparationSerial &+= 1;serviceGeneration=generation
+        }
         if needsTunnel != serviceTunnelRequired{serviceTunnelRequired=needsTunnel}
         #if targetEnvironment(simulator)
         if route?.key.kind == .service,r.scene == .tunnel{Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=\(r.level,privacy:.public)")}
@@ -422,7 +454,7 @@ struct NP1160CampaignHost:View{
             Color.black
             if let core=owner.core,let audio=owner.audio,let driver=owner.driver{
                 if owner.keepCampaignRenderer,let route=owner.route{
-                    NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail,orbitNavigation:owner.orbitNavigated,serviceReady:owner.servicePrepared,suspended:owner.page != .campaign || owner.musicPending)
+                    NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail,orbitNavigation:owner.orbitNavigated,serviceReady:owner.servicePrepared,serviceSerial:owner.servicePreparationSerial,suspended:owner.page != .campaign || owner.musicPending)
                         .ignoresSafeArea().allowsHitTesting(owner.page == .campaign && !owner.musicPending && route.key.kind != .service)
                 }
                 switch owner.page{
@@ -466,7 +498,7 @@ struct NP1160CampaignHost:View{
                                     .onAppear{owner.rendererReady(route.key)}
                                 if !route.paused{GeometryReader{g in let v=NP1160HUDViewport(size:g.size,insets:touchInsets);Button("II"){owner.command(.pause)}.frame(width:64,height:44).position(x:CGFloat(v.width/2),y:CGFloat(v.top)+22)}.foregroundStyle(.white)}
                             case .service:
-                                NP1160PostShopMenu(core:core,audio:audio,changed:owner.serviceChanged,failed:owner.fail,tunnelRequired:owner.serviceTunnelRequired,tunnelReady:owner.serviceTunnelReady).id(route.paused)
+                                NP1160PostShopMenu(core:core,audio:audio,changed:owner.serviceChanged,failed:owner.fail,tunnelRequired:owner.serviceTunnelRequired,tunnelReady:owner.serviceTunnelReady,readySerial:owner.serviceReadySerial,prepareTunnel:owner.requestServicePreparation).id(route.paused)
                             case .menu:ProgressView().tint(.white)
                             default:
                                 // No stale v568 render and no artificial mission advance.
@@ -606,5 +638,6 @@ struct NP1160CampaignHost:View{
     }
 }
 #endif
+
 
 

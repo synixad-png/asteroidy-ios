@@ -84,3 +84,7 @@ runnerze był niejednoznaczny/negatywny: 17 9,530→10,139 ms, 18 12,387→18,97
 82 przywraca dokładny oryginalny core70 w obu workflow, bez stosowania delta81,
 z zachowaniem poprawionej obsługi podsumowania i diagnostyki z 81. Szczegóły
 Reports/STAGE82_ROLLBACK_REPORT.md. Oczekuje na Xcode i oba rzeczywiste symulatory.
+
+
+## Build84 – 30.12.2026 21:46 CET
+Fizyczne zgłoszenie TUNEL nadal nie działa. Zmiana serialu żądania, ponowne wiązanie rzeczywistego źródłowego tunelu, zachowanie natywnego PostShopClick860 i jawny komunikat odmowy. Test iPhone i iPad z konstruktora kampanii, realne wejścia DEV i polski serwis po bossie (zaznaczenie stabilizatorów). Stage83 odłożony, dokładny renderer82/core70. Żadnej deklaracji naprawy na fizycznym urządzeniu przed jego testem. Reports/STAGE84_SERVICE_REBIND.md.

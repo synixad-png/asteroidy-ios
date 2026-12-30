@@ -1,6 +1,7 @@
 #if NP1160_NATIVE_CORE
 import SwiftUI
 import GameController
+import OSLog
 
 /// Source NP1160 post-mission service catalogue. All actions run on the
 /// shared campaign session; no parallel mobile currency or unlock model.
@@ -11,7 +12,14 @@ struct NP1160PostShopMenu: View {
     let failed: (String) -> Void
     var tunnelRequired=false
     var tunnelReady=false
-    private var waitingForTunnel:Bool{tunnelRequired && !tunnelReady}
+    var readySerial:Int?=nil
+    var prepareTunnel:()->Int = {-1}
+    private var waitingForTunnel:Bool{requestPending && (!tunnelReady || readySerial != pendingSerial)}
+    @State private var pendingSerial:Int?
+    @State private var requestPending=false
+    @State private var submittedContinue=false
+    @State private var requestDeadline=0.0
+    @State private var transitionDiagnostic=""
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.np1160Insets) private var insets
     @State private var r=[Float](repeating:0,count:128)
@@ -55,14 +63,18 @@ struct NP1160PostShopMenu: View {
                     ForEach(0..<16,id:\.self){i in
                         if r[33+6*i]>0{
                             let b=rect(34+6*i)
-                            Button{step(4,x:Float(b.midX),y:Float(b.midY))}label:{Color.clear.contentShape(Rectangle()).frame(width:b.width,height:b.height)}
+                            Button{if i==12{requestContinue()}else if !requestPending && !submittedContinue{step(4,x:Float(b.midX),y:Float(b.midY))}}label:{Color.clear.contentShape(Rectangle()).frame(width:b.width,height:b.height)}
                                 .buttonStyle(.plain).accessibilityLabel(t[i<12 ? i*2:i==12 ? 43:i==13 ? 42:i==14 ? 39:40])
                                 .accessibilityIdentifier(i==12 ? "np1160.service.continue":"np1160.service.item.\(i)")
-                                .disabled(i==12 && waitingForTunnel).position(x:b.midX,y:b.midY)
-                            if i==12 && waitingForTunnel{
+                                .disabled(requestPending || submittedContinue).position(x:b.midX,y:b.midY)
+                            if i==12 && (waitingForTunnel || submittedContinue){
                                 ProgressView().tint(pearl).position(x:b.maxX-20,y:b.midY).allowsHitTesting(false)
                             }
                         }
+                    }
+                    if !transitionDiagnostic.isEmpty{
+                        Text(transitionDiagnostic).font(NP1160UIFont.size(0)).foregroundColor(.white)
+                            .frame(width:350,alignment:.leading).position(x:1065,y:575).allowsHitTesting(false)
                     }
                 }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -76,10 +88,45 @@ struct NP1160PostShopMenu: View {
             let send=key != 0 && (key != last || ((37...40).contains(key) && now>=repeatAt))
             if send{repeatAt=now+0.22}
             last=key
-            // START and selected Continue must wait for the real source route.
-            let blocked=waitingForTunnel && (key==6 || (key==13 && Int(r[4])==12))
-            step(send && !blocked ? 2:0,key:key)
+            // Both touch and START/confirm use the same source action and
+            // wait for its current renderer generation, never a fake advance.
+            if send && (key==6 || (key==13 && Int(r[4])==12)){requestContinue()}
+            else{step(send && !requestPending && !submittedContinue ? 2:0,key:key)}
+            if requestPending && tunnelReady && pendingSerial != nil && readySerial==pendingSerial && r[7]==0{submitContinue()}
+            if (requestPending || submittedContinue) && now>requestDeadline && !finished{
+                requestPending=false;pendingSerial=nil;submittedContinue=false
+                reportRefusal("timeout")
+            }else if submittedContinue && r[0]==4 && r[7]==0 && !finished{
+                submittedContinue=false;reportRefusal("native route unchanged")
+            }
         }
+    }
+    private func requestContinue(){
+        guard !finished,!requestPending,!submittedContinue,r[0]==4 else{return}
+        transitionDiagnostic=""
+        if tunnelRequired{
+            requestPending=true;requestDeadline=ProcessInfo.processInfo.systemUptime+60
+            let serial=prepareTunnel()
+            if serial<0{requestPending=false;pendingSerial=nil;reportRefusal("source preparation refused");return}
+            pendingSerial=serial
+            Logger(subsystem:"com.synixad.nebulance",category:"service").notice("NP1160_SERVICE_PRESS mission=\(Int(r[1]),privacy:.public) tokens=\(Int(r[8]),privacy:.public)")
+        }else{submitContinue()}
+    }
+    private func submitContinue(){
+        requestPending=false;pendingSerial=nil;submittedContinue=true;requestDeadline=ProcessInfo.processInfo.systemUptime+10
+        let b=rect(34+6*12)
+        step(4,x:Float(b.midX),y:Float(b.midY))
+        if !finished && r[0]==4 && r[7]==0{submittedContinue=false;reportRefusal("native route unchanged")}
+    }
+    private func reportRefusal(_ reason:String){
+        do{
+            let policy=try core.transitionPolicy()
+            let detail="TUNNEL: \(reason) / M\(policy.level), generation \(policy.generation), flags \(policy.flags), focus \(Int(r[4]))"
+            let message=["Tunnel not entered. Tap again.","Nie udało się wejść do tunelu. Naciśnij ponownie.","Tunnel nicht betreten. Erneut tippen.","Не удалось войти в туннель. Нажмите снова."][max(0,min(3,Int(r[16])))]
+            transitionDiagnostic=message+" [M\(policy.level)/G\(policy.generation)/F\(policy.flags)]"
+            Logger(subsystem:"com.synixad.nebulance",category:"service").error("\(detail,privacy:.public)")
+        }catch{failed(String(describing:error))}
+        changed()
     }
     private func step(_ action:Int32,key:Int32=0,x:Float=0,y:Float=0){
         guard !finished else{return}
@@ -94,3 +141,4 @@ struct NP1160PostShopMenu: View {
     }
 }
 #endif
+

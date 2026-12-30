@@ -15,7 +15,8 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
     let displayed:(Double)->Void
     let failed:(String)->Void
     var orbitNavigation:((NP1160OrbitNavigationFrame)->Void)?=nil
-    var serviceReady:(NP1160CampaignRoute.Key)->Void = {_ in}
+    var serviceReady:(NP1160CampaignRoute.Key,Int)->Void = {_,_ in}
+    var serviceSerial=0
     var suspended=false
     func makeCoordinator()->Coordinator{Coordinator(driver:driver,pulse:pulse,ready:ready,presented:presented,displayed:displayed,failed:failed,navigation:orbitNavigation,serviceReady:serviceReady)}
     func makeUIView(context:Context)->MTKView{
@@ -25,7 +26,7 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
         v.clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:1);v.preferredFramesPerSecond=60
         context.coordinator.configure(v,route:route);v.isPaused=suspended;return v
     }
-    func updateUIView(_ uiView:MTKView,context:Context){context.coordinator.update(route:route,suspended:suspended,view:uiView)
+    func updateUIView(_ uiView:MTKView,context:Context){context.coordinator.update(route:route,suspended:suspended,serial:serviceSerial,view:uiView)
         let only = !driver.core.photoActive
         if uiView.framebufferOnly != only{uiView.framebufferOnly=only}
     }
@@ -35,10 +36,11 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
         var route:NP1160CampaignRoute?
         private var q:MTLCommandQueue?,arena:CarbonisFXStreamingBuffers568?,pass:NP1160CombatPass?
         private let navigation:((NP1160OrbitNavigationFrame)->Void)?
-        private let serviceReady:(NP1160CampaignRoute.Key)->Void
+        private let serviceReady:(NP1160CampaignRoute.Key,Int)->Void
+        private var serviceSerial = -1
         private var key:NP1160CampaignRoute.Key?,announced=false,serviceAnnounced=false,stopped=false
         private var arrival:NP1160MissionArrivalMetal?,orbit:NP1160OrbitMetal?
-        init(driver:NP1160FrameDriver,pulse:@escaping(NP1160CampaignRoute.Key,Double)->Void,ready:@escaping(NP1160CampaignRoute.Key)->Void,presented:@escaping()->Void,displayed:@escaping(Double)->Void,failed:@escaping(String)->Void,navigation:((NP1160OrbitNavigationFrame)->Void)?,serviceReady:@escaping(NP1160CampaignRoute.Key)->Void){
+        init(driver:NP1160FrameDriver,pulse:@escaping(NP1160CampaignRoute.Key,Double)->Void,ready:@escaping(NP1160CampaignRoute.Key)->Void,presented:@escaping()->Void,displayed:@escaping(Double)->Void,failed:@escaping(String)->Void,navigation:((NP1160OrbitNavigationFrame)->Void)?,serviceReady:@escaping(NP1160CampaignRoute.Key,Int)->Void){
             self.driver=driver;self.pulse=pulse;self.ready=ready;self.presented=presented;self.displayed=displayed;self.failed=failed;self.navigation=navigation;self.serviceReady=serviceReady
         }
         func configure(_ view:MTKView,route:NP1160CampaignRoute){
@@ -47,8 +49,9 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
             self.q=q;arena=CarbonisFXStreamingBuffers568(device:d);view.delegate=self
             let tap=UITapGestureRecognizer(target:self,action:#selector(finaleTap(_:)));tap.cancelsTouchesInView=false;view.addGestureRecognizer(tap)
         }
-        func update(route next:NP1160CampaignRoute,suspended:Bool,view:MTKView){
+        func update(route next:NP1160CampaignRoute,suspended:Bool,serial:Int,view:MTKView){
             if route?.key != next.key{announced=false;serviceAnnounced=false}
+            if serviceSerial != serial{serviceSerial=serial;serviceAnnounced=false}
             route=next
             let pause=suspended || (next.key.kind == .service && serviceAnnounced)
             if view.isPaused != pause{view.isPaused=pause}
@@ -85,12 +88,12 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
                     })}
                 }
                 if live.key.kind == .service{
-                    if let pass,try pass.prepareServiceTransition(),!serviceAnnounced{
+                    if !serviceAnnounced,let pass,try pass.prepareServiceTransition(){
                         serviceAnnounced=true;view.isPaused=true
-                        let k=live.key
+                        let k=live.key,serial=serviceSerial
                         DispatchQueue.main.async{[weak self] in
-                            guard let self,!self.stopped,self.route?.key==k else{return}
-                            self.serviceReady(k)
+                            guard let self,!self.stopped,self.route?.key==k,self.serviceSerial==serial else{return}
+                            self.serviceReady(k,serial)
                         }
                     }
                     return
@@ -116,4 +119,5 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
     }
 }
 #endif
+
 

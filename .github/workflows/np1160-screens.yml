@@ -1,4 +1,4 @@
-name: NP1160 stage83 ECLIPSE invariant binding A-B
+name: NP1160 build84 real campaign DEV service and combat regression
 on:
   push:
     branches: [np1160-ios-test]
@@ -71,8 +71,45 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=82 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=84 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
+      - name: Complete actual campaign DEV boss and tap Polish tunnel (XCTest)
+        if: always() && steps.build_sim.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p sim-screens
+          UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/service-tunnel-touch.log 2>&1 &
+          LOGPID=$!
+          trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=84 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealBossServiceEntersTunnel -resultBundlePath "$RUNNER_TEMP/np1160-service-tunnel.xcresult" test | tee sim-screens/service-tunnel-xctest.txt
+          # Actual boss completion, real summary touch, real service button,
+          # native tunnel mode then the actual successfully completed Metal frame.
+          awk '/NP1160_CAMPAIGN_DEV_SERVICE_START mission=4/{campaign=1} /NP1160_SUMMARY_REAL_READY.*mission=4/ && campaign{summary=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && summary{advance=1} /NP1160_SERVICE_PRESS mission=4 tokens=1[0-9][0-9][0-9][0-9]/ && advance{press=1} /NP1160_SERVICE_TUNNEL_READY mission=4/ && press{armed=1} /NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=4/ && advance && armed{entered=1} /NP1160_SERVICE_TUNNEL_GPU_COMPLETE mission=4 .*status=4 error=nil/ && entered{gpu=1} END{exit !gpu}' sim-screens/service-tunnel-touch.log
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/np1160-service-tunnel.xcresult" --output-path sim-screens/service-tunnel-attachments || true
+          echo "$TEST_KIND REAL_BOSS_SERVICE_TUNNEL_TOUCH_XCTEST=1" | tee -a sim-screens/results.txt
+      - name: Complete native mission and tap the actual summary (XCTest)
+        if: always() && steps.build_sim.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p sim-screens
+          UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/summary-touch.log 2>&1 &
+          LOGPID=$!
+          trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
+          set +e
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=84 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealMissionSummaryAcceptsTouch -resultBundlePath "$RUNNER_TEMP/np1160-summary.xcresult" test | tee sim-screens/summary-xctest.txt
+          SUMMARY_STATUS=$?
+          set -e
+          # Save screenshots before the independent native gate, including on failure.
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/np1160-summary.xcresult" --output-path sim-screens/summary-attachments || true
+          test "$SUMMARY_STATUS" -eq 0
+          awk '/NP1160_SUMMARY_REAL_READY.*mission=1/{ready=1} /NP1160_SUMMARY_TOUCH_REQUEST active=true blocked=false armed=true/ && ready{request=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && request{advanced=1} END{exit !advanced}' sim-screens/summary-touch.log
+          echo "$TEST_KIND REAL_SUMMARY_TOUCH_XCTEST=1" | tee -a sim-screens/results.txt
       - name: Validate real game GPU completion and native physics
         run: |
           set -euo pipefail
@@ -163,13 +200,11 @@ jobs:
           # simulation. No writes to health, score, inventory, actors or time.
           # Stage82 deliberately restores the validated exact native core70.
           VARIANT=candidate
-          STRESS_MISSIONS="1 5 9 13 16 17 18 19 20 21"
+          STRESS_MISSIONS="1 5 9 13 17 18 19 20 21"
             for M in $STRESS_MISSIONS; do
             xcrun simctl terminate "$UDID" "$BID" || true
             START=$(wc -l < sim-screens/mission-live.log)
-            BINDINGS_AB=0
-            if [ "$M" -eq 13 ] || [ "$M" -eq 16 ]; then BINDINGS_AB=1;fi
-            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_BINDINGS_AB=$BINDINGS_AB SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_COMBAT_STRESS=1 SIMCTL_CHILD_NP1160_TEST_GPU_PROFILE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID" | tee "sim-screens/stress-launch-$VARIANT-$M.txt")
+            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_COMBAT_STRESS=1 SIMCTL_CHILD_NP1160_TEST_GPU_PROFILE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID" | tee "sim-screens/stress-launch-$VARIANT-$M.txt")
             PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
             [[ "$PID" =~ ^[0-9]+$ ]]
             OK=0
@@ -192,9 +227,6 @@ jobs:
               ' "sim-screens/stress-$VARIANT-$M.log"; then
                 if [ "$M" -ge 17 ] && [ "$M" -le 20 ]; then
                   if [ "$(grep -c 'instances_burrow_packet=' "sim-screens/stress-$VARIANT-$M.log" || true)" -lt 2 ]; then continue;fi
-                fi
-                if [ "$BINDINGS_AB" -eq 1 ]; then
-                  if [ "$(grep -c 'NP1160_BINDINGS_AB.*variant=0' "sim-screens/stress-$VARIANT-$M.log" || true)" -lt 8 ] || [ "$(grep -c 'NP1160_BINDINGS_AB.*variant=1' "sim-screens/stress-$VARIANT-$M.log" || true)" -lt 8 ]; then continue;fi
                 fi
                 OK=1;break
               fi
@@ -226,47 +258,13 @@ jobs:
           xcrun simctl terminate "$UDID" "$BID" || true
           xcrun simctl shutdown "$UDID" || true
           exit "$FAILED"
-      - name: Complete native mission and tap the actual summary (XCTest)
-        if: always() && steps.build_sim.outcome == 'success'
-        run: |
-          set -euo pipefail
-          UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/summary-touch.log 2>&1 &
-          LOGPID=$!
-          trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
-          set +e
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=82 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealMissionSummaryAcceptsTouch -resultBundlePath "$RUNNER_TEMP/np1160-summary.xcresult" test | tee sim-screens/summary-xctest.txt
-          SUMMARY_STATUS=$?
-          set -e
-          # Save screenshots before the independent native gate, including on failure.
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/np1160-summary.xcresult" --output-path sim-screens/summary-attachments || true
-          test "$SUMMARY_STATUS" -eq 0
-          awk '/NP1160_SUMMARY_REAL_READY.*mission=1/{ready=1} /NP1160_SUMMARY_TOUCH_REQUEST active=true blocked=false armed=true/ && ready{request=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && request{advanced=1} END{exit !advanced}' sim-screens/summary-touch.log
-          echo "$TEST_KIND REAL_SUMMARY_TOUCH_XCTEST=1" | tee -a sim-screens/results.txt
-      - name: Complete native boss and tap service tunnel (XCTest)
-        if: always() && steps.build_sim.outcome == 'success'
-        run: |
-          set -euo pipefail
-          UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/service-tunnel-touch.log 2>&1 &
-          LOGPID=$!
-          trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=82 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealBossServiceEntersTunnel -resultBundlePath "$RUNNER_TEMP/np1160-service-tunnel.xcresult" test | tee sim-screens/service-tunnel-xctest.txt
-          # Actual boss completion, real summary touch, real service button,
-          # native tunnel mode then the actual successfully completed Metal frame.
-          awk '/NP1160_SUMMARY_REAL_READY.*mission=4/{summary=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && summary{advance=1} /NP1160_SERVICE_TUNNEL_READY mission=4/ && summary{armed=1} /NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=4/ && advance && armed{entered=1} /NP1160_SERVICE_TUNNEL_GPU_COMPLETE mission=4 .*status=4 error=nil/ && entered{gpu=1} END{exit !gpu}' sim-screens/service-tunnel-touch.log
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/np1160-service-tunnel.xcresult" --output-path sim-screens/service-tunnel-attachments || true
-          echo "$TEST_KIND REAL_BOSS_SERVICE_TUNNEL_TOUCH_XCTEST=1" | tee -a sim-screens/results.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage82-summary-regression-${{ matrix.kind }}
+          name: NP1160-build84-service-regression-${{ matrix.kind }}
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7
+
 
 

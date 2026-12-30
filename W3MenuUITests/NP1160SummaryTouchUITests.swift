@@ -30,7 +30,11 @@ final class NP1160SummaryTouchUITests:XCTestCase{
         app.launchEnvironment["NP1160_TEST_SUMMARY_TOUCH"]="1"
         app.launchEnvironment["NP1160_TEST_TOUCH_LAYOUT"]="1"
         app.launchEnvironment["NP1160_SCREENSHOT_MISSION"]="4"
+        app.launchEnvironment["NP1160_TEST_CAMPAIGN_DEV_SERVICE"]="1"
         app.launch()
+        // Cold Metal model setup can temporarily block accessibility snapshotting
+        // (recorded build83 iPad). Let initialization proceed before querying UI.
+        sleep(60)
         // Original boss trophy and roll-up must finish before the real tap.
         // CI independently requires native completion then service/tunnel.
         tapArmedSummary(app,name:"Boss summary",timeout:360)
@@ -38,10 +42,15 @@ final class NP1160SummaryTouchUITests:XCTestCase{
         XCTAssertTrue(button.waitForExistence(timeout:240))
         let enabled=expectation(for:NSPredicate(format:"enabled == true"),evaluatedWith:button)
         wait(for:[enabled],timeout:180)
+        let item=app.buttons["np1160.service.item.9"]
+        XCTAssertTrue(item.waitForExistence(timeout:30))
+        item.tap()
         let shop=XCTAttachment(screenshot:XCUIScreen.main.screenshot());shop.name="Native boss service";shop.lifetime = .keepAlways;add(shop)
-        button.tap()
-        sleep(30)
+        // The user presses the visible Polish label, not a simulator shortcut.
+        button.coordinate(withNormalizedOffset:CGVector(dx:0.23,dy:0.5)).tap()
+        sleep(45)
         XCTAssertEqual(app.state,.runningForeground)
         let tunnel=XCTAttachment(screenshot:XCUIScreen.main.screenshot());tunnel.name="Source tunnel after touch";tunnel.lifetime = .keepAlways;add(tunnel)
     }
 }
+
