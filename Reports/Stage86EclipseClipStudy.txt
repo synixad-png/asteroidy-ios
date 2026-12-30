@@ -1,0 +1,2 @@
+Source GLB draw count 741 morph targets 0 animation duration 20.0 representative culling views 360 checked draw cases 266760 rejected cases 54738 verified actual source vertices outside 8265438
+Mean rejected 152.05 median 120.0 min 0 max 504 close-eye median 251.0 false reject 0
