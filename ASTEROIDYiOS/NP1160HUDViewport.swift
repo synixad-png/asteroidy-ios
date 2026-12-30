@@ -18,6 +18,47 @@ struct NP1160HUDViewport{
         self.bottom=min(h*0.25,max(0,bottom.isFinite ? bottom:0)+margin)
         scale=min((w-self.left-self.right)/1280,(h-self.top-self.bottom)/720)
     }
+    // Physical phone layout, not a centered 16:9 touch overlay.
+    // The full scene stays edge-to-edge; interactive targets respect all
+    // safe insets and reserve the middle for steering / aiming.
+    var compactPhone:Bool{width/height>=1.8 && height<=550}
+    enum TouchSlot:Equatable{case pause,bomb,shield,boost,lance,armory,up,down,recenter,view,skip}
+    var devButtonRect:CGRect{
+        let w=76.0,h=44.0
+        return CGRect(x:width-right-w,y:top,width:w,height:h)
+    }
+    func phoneTouchRect(_ slot:TouchSlot)->CGRect{
+        let w=width-left-right,h=height-top-bottom
+        let cx=left+w/2
+        let bh=44.0,gap=6.0
+        var x=cx,y=top+bh/2,bw=76.0
+        switch slot{
+        case .pause: break
+        case .bomb,.shield,.boost:
+            bw=88
+            x=width-right-bw/2
+            let step=max(bh+gap,h*0.13)
+            let first=max(top+bh+gap+bh/2,top+h*0.30)
+            let i=slot == .bomb ? 0:slot == .shield ? 1:2
+            y=first+Double(i)*step
+        case .lance,.armory:
+            bw=92
+            x=cx+(slot == .lance ? -1:1)*(bw+gap)/2
+            y=height-bottom-bh/2
+        case .up,.down,.recenter:
+            bw=94
+            let i=slot == .up ? -1:slot == .down ? 0:1
+            x=cx+Double(i)*(bw+gap)
+            y=height-bottom-bh/2
+        case .view,.skip:
+            bw=96
+            x=cx+(slot == .view ? -1:1)*(bw+gap)/2
+            y=height-bottom-bh/2
+        }
+        let rw=min(bw,w),rh=min(bh,h)
+        return CGRect(x:min(max(left,x-rw/2),width-right-rw),
+                      y:min(max(top,y-rh/2),height-bottom-rh),width:rw,height:rh)
+    }
     var designWidth:Double{1280*scale}
     var designHeight:Double{720*scale}
     func origin(_ anchor:Anchor)->CGPoint{
@@ -91,3 +132,4 @@ extension NP1160HUDViewport{
     }
 }
 #endif
+

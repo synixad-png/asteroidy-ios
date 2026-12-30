@@ -43,8 +43,35 @@ import CoreGraphics
             check(p.y-v.atlasStepY/2>=t && p.y+v.atlasStepY/2<=h-b,"atlas height")
             if i%8 != 0 && i<25{check(abs(v.atlasCenter(i+1).x-p.x-v.atlasStepX)<0.00001,"atlas nonoverlap")}
         }
+        let dev=v.devButtonRect
+        check(dev.minX>=l && dev.maxX<=w-r && dev.minY>=t && dev.maxY<=h-b,"DEV visible "+name)
+        check(dev.width>=44 && dev.height>=44,"DEV reachable "+name)
+        if v.compactPhone{
+            let combat:[NP1160HUDViewport.TouchSlot]=[.pause,.bomb,.shield,.boost,.lance,.armory]
+            let orbit:[NP1160HUDViewport.TouchSlot]=[.pause,.up,.down,.recenter]
+            let trophy:[NP1160HUDViewport.TouchSlot]=[.pause,.view,.skip]
+            for group in [combat,orbit,trophy]{
+                let boxes=group.map{v.phoneTouchRect($0)}
+                for (i,box) in boxes.enumerated(){
+                    check(box.minX>=l && box.maxX<=w-r && box.minY>=t && box.maxY<=h-b,"touch safety "+name)
+                    check(box.width>=44 && box.height>=44,"touch target "+name)
+                    for j in 0..<i{check(!box.intersects(boxes[j]),"nonoverlap "+name)}
+                }
+            }
+            let pause=v.phoneTouchRect(.pause)
+            check(abs(pause.midX-(v.left+w-v.right)/2)<0.001,"pause center")
+            for slot in [NP1160HUDViewport.TouchSlot.bomb,.shield,.boost]{
+                let f=v.phoneTouchRect(slot)
+                check(f.minX>w*0.75 && f.maxY<h*0.78,"right controls avoid center and HUD "+name)
+            }
+            check(v.phoneTouchRect(.armory).maxY>h*0.85,"bottom armory")
+            check(v.phoneTouchRect(.lance).maxY>h*0.85,"bottom LANCE")
+            // Reproduce build 72's out-of-bounds raw-point coordinate.
+            check(w<1190 && dev.midX<w-r,"old DEV defect fixed")
+        }
         print("HUD_LAYOUT_DEVICE_PASS \(name) scale=\(v.scale) status=\(top) radar=\(radar) pickup=\(pickup)")
     }
     print("STAGE64_HUD_LAYOUT_PASS checks=\(count)")
  }
 }
+

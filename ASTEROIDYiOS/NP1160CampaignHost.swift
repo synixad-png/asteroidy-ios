@@ -90,7 +90,7 @@ final class NP1160CampaignOwner:ObservableObject{
             else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_ORBIT"]=="1"{
                 guard try c.command(.startFresh) else{throw NP1160NativeSession.Failure.command(-1)}
                 route=try c.campaignRoute();page = .campaign
-            }else if ProcessInfo.processInfo.environment["NP1160_TEST_DEV_TOUCH"]=="1"{page = .home;openDev()}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_NEW_GAME"]=="1"{page = .newGame}else if (ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1" || ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1"){
+            }else if ProcessInfo.processInfo.environment["NP1160_TEST_DEV_TOUCH"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MENU"]=="1"{page = .home}else if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_NEW_GAME"]=="1"{page = .newGame}else if (ProcessInfo.processInfo.environment["NP1160_TEST_NIGHT_TRACE"]=="1" || ProcessInfo.processInfo.environment["NP1160_TEST_ALL_MUSIC"]=="1"){
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_SETTINGS_BEGIN");try a.core.control(.prepare);try a.start();page = .settings;Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MUSIC_SETTINGS_READY")
             }
             #endif
@@ -235,9 +235,14 @@ final class NP1160CampaignOwner:ObservableObject{
             try refresh();guard let r=route else{return}
             if musicPending{d.resetClock();return}
             let controllers=GCController.controllers()
+            #if targetEnvironment(simulator)
+            let forceTouch=ProcessInfo.processInfo.environment["NP1160_TEST_TOUCH_LAYOUT"]=="1"
+            let attached = !forceTouch && controllers.first?.extendedGamepad != nil
+            #else
             let attached=controllers.first?.extendedGamepad != nil
+            #endif
             if physicalPad != attached{physicalPad=attached;release()}
-            let (p,b)=try pad(controllers.first)
+            let (p,b)=try pad(attached ? controllers.first:nil)
             let edge=b & ~oldPad;oldPad=b
             var primary=touch
             if attached{primary=p}
@@ -388,7 +393,12 @@ struct NP1160CampaignHost:View{
                                 NP1160PhotoControls(core:core,close:owner.closePhoto,failed:owner.fail)
                             }else if route.paused || route.lost{
                                 NP1160PauseMenu(core:core,audio:audio,isFailure:route.lost,choose:{owner.pauseChoice($0,failed:route.lost)},failed:owner.fail).id(route.lost)
-                                if route.paused && !route.lost{VStack{HStack{Spacer();Button("DEV",action:owner.openDev).font(NP1160UIFont.size(0)).foregroundStyle(.white).padding(12).background(.black.opacity(0.65),in:Capsule()).padding(12)};Spacer()}}
+                                if route.paused && !route.lost{GeometryReader{g in
+                                    let v=NP1160HUDViewport(size:g.size,insets:touchInsets),r=v.devButtonRect
+                                    Button("DEV",action:owner.openDev).font(NP1160UIFont.size(0)).foregroundStyle(.white)
+                                        .frame(width:r.width,height:r.height).background(.black.opacity(0.65),in:Capsule())
+                                        .position(x:r.midX,y:r.midY).accessibilityIdentifier("np1160.pause.dev")
+                                }}
                             }
                             if owner.black>0 && (owner.loaded || route.key.kind == .service || route.key.kind == .menu){Color.black.opacity(Double(owner.black)).allowsHitTesting(false)}
                             SourceKeyboardCapture586(onKey:{code,down in SourceHardwareInput586.shared.changeKey(code,pressed:down)})
@@ -416,6 +426,7 @@ struct NP1160CampaignHost:View{
         let actions=NP1160TouchPolicy.actions(mode)
         let ink=Color(red:244/255,green:240/255,blue:232/255)
         return GeometryReader{g in
+            let phone=NP1160HUDViewport(size:g.size,insets:touchInsets)
             let viewport=CombatHUDViewport568(width:Double(g.size.width),height:Double(g.size.height),safeLeft:touchInsets.left,safeRight:touchInsets.right,safeTop:touchInsets.top,safeBottom:touchInsets.bottom)
             let compact=g.size.height<550
             let layout=HudControlLayout600.load()
@@ -425,32 +436,60 @@ struct NP1160CampaignHost:View{
                     SourceCombatTouchZones568(onMove:{owner.moveTouch($0,aim:false)},
                         onAim:{owner.moveTouch($0,aim:true)},onFire:{owner.hold(1,$0)})
                 }
-                control(.pause,frame:pause){owner.command(.pause)}
-                if actions.contains(.bomb) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[9]>0)){
-                    control(.bomb,frame:HudControlLayout600.frame(layout.resolved("control.bomb"),viewport:viewport,compact:compact)){owner.command(.useBomb)}
-                }
-                if actions.contains(.shield) && owner.hudRows.count>11 && owner.hudRows[6]>0{
-                    heldControl(.shield,frame:HudControlLayout600.frame(layout.resolved("control.shield"),viewport:viewport,compact:compact))
-                }
-                if actions.contains(.boost) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[11]>0)){
-                    heldControl(.boost,frame:HudControlLayout600.frame(layout.resolved("control.boost"),viewport:viewport,compact:compact))
-                }
-                // New NP1160 actions remain available without replacing the
-                // original two full-screen touch domains or central controls.
-                VStack{
-                    Spacer()
-                    HStack{
+                if phone.compactPhone{
+                    phoneTouchButtons(mode:mode,actions:actions,viewport:phone)
+                }else{
+                    control(.pause,frame:pause){owner.command(.pause)}
+                    if actions.contains(.bomb) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[9]>0)){
+                        control(.bomb,frame:HudControlLayout600.frame(layout.resolved("control.bomb"),viewport:viewport,compact:compact)){owner.command(.useBomb)}
+                    }
+                    if actions.contains(.shield) && owner.hudRows.count>11 && owner.hudRows[6]>0{
+                        heldControl(.shield,frame:HudControlLayout600.frame(layout.resolved("control.shield"),viewport:viewport,compact:compact))
+                    }
+                    if actions.contains(.boost) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[11]>0)){
+                        heldControl(.boost,frame:HudControlLayout600.frame(layout.resolved("control.boost"),viewport:viewport,compact:compact))
+                    }
+                    // New NP1160 actions remain available without replacing the
+                    // original two full-screen touch domains or central controls.
+                    VStack{
                         Spacer()
-                        if actions.contains(.view){tapButton(.view){owner.command(.toggleTrophyView)}}
-                        if mode == .trophy && actions.contains(.skip){tapButton(.skip){owner.command(.skipCinematic)}}
-                        if actions.contains(.lance){holdButton(.lance)}
-                        if actions.contains(.armory){holdButton(.armory)}
-                        if actions.contains(.up){holdButton(.up);holdButton(.down);holdButton(.recenter)}
-                        Spacer()
-                    }.padding(.bottom,max(22,CGFloat(touchInsets.bottom)+12))
-                }.allowsHitTesting(true)
+                        HStack{
+                            Spacer()
+                            if actions.contains(.view){tapButton(.view){owner.command(.toggleTrophyView)}}
+                            if mode == .trophy && actions.contains(.skip){tapButton(.skip){owner.command(.skipCinematic)}}
+                            if actions.contains(.lance){holdButton(.lance)}
+                            if actions.contains(.armory){holdButton(.armory)}
+                            if actions.contains(.up){holdButton(.up);holdButton(.down);holdButton(.recenter)}
+                            Spacer()
+                        }.padding(.bottom,max(22,CGFloat(touchInsets.bottom)+12))
+                    }.allowsHitTesting(true)
+                }
             }.foregroundStyle(ink)
         }.onDisappear{owner.release()}
+    }
+    private func phoneTouchButtons(mode:NP1160TouchPolicy.Route,actions:[NP1160TouchPolicy.Action],viewport:NP1160HUDViewport)->some View{
+        func f(_ slot:NP1160HUDViewport.TouchSlot)->HudControlLayout600.Frame{
+            let r=viewport.phoneTouchRect(slot)
+            return HudControlLayout600.Frame(centerX:Double(r.midX),centerY:Double(r.midY),width:Double(r.width),height:Double(r.height))
+        }
+        return ZStack{
+            control(.pause,frame:f(.pause)){owner.command(.pause)}
+            if actions.contains(.bomb) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[9]>0)){control(.bomb,frame:f(.bomb)){owner.command(.useBomb)}}
+            if actions.contains(.shield) && owner.hudRows.count>11 && owner.hudRows[6]>0{heldControl(.shield,frame:f(.shield))}
+            if actions.contains(.boost) && (mode == .tunnel || (owner.hudRows.count>11 && owner.hudRows[11]>0)){heldControl(.boost,frame:f(.boost))}
+            if actions.contains(.lance){heldControl(.lance,frame:f(.lance))}
+            if actions.contains(.armory){heldControl(.armory,frame:f(.armory))}
+            if actions.contains(.up){heldControl(.up,frame:f(.up));heldControl(.down,frame:f(.down));heldControl(.recenter,frame:f(.recenter))}
+            if actions.contains(.view){control(.view,frame:f(.view)){owner.command(.toggleTrophyView)}}
+            if mode == .trophy && actions.contains(.skip){control(.skip,frame:f(.skip)){owner.command(.skipCinematic)}}
+        }
+        .frame(maxWidth:.infinity,maxHeight:.infinity)
+        #if targetEnvironment(simulator)
+        .onAppear{
+            let r=viewport.phoneTouchRect(.shield)
+            Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_PHONE_TOUCH_LAYOUT width=\(viewport.width,privacy:.public) height=\(viewport.height,privacy:.public) shieldX=\(r.midX,privacy:.public) shieldY=\(r.midY,privacy:.public)")
+        }
+        #endif
     }
     private func control(_ a:NP1160TouchPolicy.Action,frame:HudControlLayout600.Frame,action:@escaping()->Void)->some View{
         Button(action:action){

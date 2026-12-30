@@ -55,19 +55,20 @@ struct NP1160HomeMenu:View{
                 ZStack(alignment:.topLeading){
                     if let logo{Image(uiImage:logo).resizable().frame(width:205,height:44).scaleEffect(k).frame(width:205*k,height:44*k).position(layout.point(142.5,31,.topLeft))}
                     Canvas{context,_ in
-                        let c=layout.context(context,.center)
+                        let menuAnchor:NP1160HUDViewport.Anchor=layout.compactPhone ? .topLeft:.center
+                        let c=layout.context(context,menuAnchor)
                         func edge(_ x:CGFloat,_ y:CGFloat)->NP1160HUDViewport.Anchor{
                             if y<130{return x>800 ? .topRight:.topLeft}
                             if y>=565{return x>=495 ? .bottomRight:.bottomLeft}
                             return .center
                         }
-                        func line(_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1){
+                        func line(_ x:CGFloat,_ y:CGFloat,_ x2:CGFloat,_ y2:CGFloat,_ color:Color,_ width:CGFloat=1,_ fixed:NP1160HUDViewport.Anchor?=nil){
                             var p=Path()
-                            let a=layout.point(Double(x),Double(y),edge(x,y)),b=layout.point(Double(x2),Double(y2),edge(x2,y2))
+                            let a=layout.point(Double(x),Double(y),fixed ?? edge(x,y)),b=layout.point(Double(x2),Double(y2),fixed ?? edge(x2,y2))
                             p.move(to:a);p.addLine(to:b);context.stroke(p,with:.color(color),lineWidth:width*k)
                         }
-                        func text(_ s:String,_ x:CGFloat,_ y:CGFloat,_ n:Int,_ color:Color,_ anchor:UnitPoint = .topLeading){
-                            let q=layout.context(context,edge(x,y))
+                        func text(_ s:String,_ x:CGFloat,_ y:CGFloat,_ n:Int,_ color:Color,_ anchor:UnitPoint = .topLeading,_ fixed:NP1160HUDViewport.Anchor?=nil){
+                            let q=layout.context(context,fixed ?? edge(x,y))
                             q.draw(Text(s).font(NP1160UIFont.size(n)).foregroundColor(color),at:CGPoint(x:x,y:y),anchor:anchor)
                         }
                         line(40,64,1240,64,rule);line(40,64,136,64,Color(red:244/255,green:240/255,blue:232/255),2)
@@ -82,23 +83,32 @@ struct NP1160HomeMenu:View{
                         for i in 0..<8{
                             let b=24+i*6;guard r[b+1]>0 else{continue}
                             let x=CGFloat(r[b+2]),y=CGFloat(r[b+3]),w=CGFloat(r[b+4]),h=CGFloat(r[b+5])
-                            line(x,y+h,x+w,y+h,rule)
-                            text(captions[i],x+15,y+h*0.5,1,r[b]==r[0] ? pearl:ink,.leading)
+                            line(x,y+h,x+w,y+h,rule,1,menuAnchor)
+                            text(captions[i],x+15,y+h*0.5,1,r[b]==r[0] ? pearl:ink,.leading,menuAnchor)
                         }
                         text(captions[13],1240,89,0,muted,.topTrailing);text(captions[18],1240,111,2,ink,.topTrailing)
                         line(495,565,1240,565,rule);text(captions[14],495,580,0,muted);text(captions[15],870,580,0,muted)
                         text(captions[19],495,604,2,ink);text(captions[20],870,604,2,ink)
                         text(captions[16],40,684,0,muted);text(captions[17],1240,684,0,muted,.topTrailing)
                     }.frame(maxWidth:.infinity,maxHeight:.infinity)
-                    NP1160HomeCraftPreview(ship:Int(r[4]),failed:failed).frame(width:770,height:400).scaleEffect(k).frame(width:770*k,height:400*k).position(layout.point(855,355,.center)).allowsHitTesting(false)
-                    Button("DEV",action:openDev).font(NP1160UIFont.size(0)).foregroundStyle(pearl).frame(width:76,height:36).background(rule.opacity(0.25),in:Capsule()).position(x:1190,y:32)
+                    NP1160HomeCraftPreview(ship:Int(r[4]),failed:failed).frame(width:770,height:400).scaleEffect(k).frame(width:770*k,height:400*k).position(layout.point(855,355,layout.compactPhone ? .topRight:.center)).allowsHitTesting(false)
+                    Button("DEV",action:openDev).font(NP1160UIFont.size(0)).foregroundStyle(pearl)
+                        .frame(width:layout.devButtonRect.width,height:layout.devButtonRect.height)
+                        .background(rule.opacity(0.25),in:Capsule())
+                        .position(x:layout.devButtonRect.midX,y:layout.devButtonRect.midY)
+                        .accessibilityIdentifier("np1160.home.dev")
+                        #if targetEnvironment(simulator)
+                        .onAppear{
+                            Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_HOME_DEV_VISIBLE x=\(layout.devButtonRect.midX,privacy:.public) y=\(layout.devButtonRect.midY,privacy:.public) width=\(layout.width,privacy:.public)")
+                        }
+                        #endif
                     ForEach(0..<8,id:\.self){i in
                         let b=24+i*6
                         if r[b+1]>0{
                             Button(action:{step(action:4,x:r[b+2]+r[b+4]/2,y:r[b+3]+r[b+5]/2)}){
                                 Color.clear.contentShape(Rectangle()).frame(width:CGFloat(r[b+4]),height:CGFloat(r[b+5]))
                             }.buttonStyle(.plain).accessibilityLabel(captions[i]).scaleEffect(k).frame(width:CGFloat(r[b+4])*k,height:CGFloat(r[b+5])*k)
-                            .position(layout.point(Double(r[b+2]+r[b+4]/2),Double(r[b+3]+r[b+5]/2),.center))
+                            .position(layout.point(Double(r[b+2]+r[b+4]/2),Double(r[b+3]+r[b+5]/2),layout.compactPhone ? .topLeft:.center))
                         }
                     }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -110,6 +120,11 @@ struct NP1160HomeMenu:View{
                 guard SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined()=="1445dcb103a7e08eca8b337c6e9e1c7ed237fdafc2c8ac723e3a5a2545450e7d",let im=UIImage(data:data)else{throw NP1160NativeSession.Failure.create};art=im
                 logo=try NP1160MenuLogo.load()
                 try audio.core.update(core:core,presented:false);step(action:6)
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.environment["NP1160_TEST_DEV_TOUCH"]=="1"{
+                    DispatchQueue.main.async{openDev()}
+                }
+                #endif
             }catch{failed(String(describing:error))}
         }.onReceive(tick){_ in
             var action:Int32=0
@@ -139,4 +154,5 @@ struct NP1160HomeMenu:View{
     }
 }
 #endif
+
 
