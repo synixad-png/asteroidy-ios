@@ -365,10 +365,11 @@ final class NP1160CombatPass {
                 SIMD4(r[i+4],r[i+5],r[i+6],r[i+7]),SIMD4(r[i+8],r[i+9],r[i+10],r[i+11]),
                 SIMD4(r[i+12],r[i+13],r[i+14],r[i+15]))))
         }
+        profile?.mark("instances_native_robot")
         try burrow.prepare(core:driver.core,arena:arena)
         burrowIndex=nil
         if !burrow.pose.isEmpty{burrowIndex=instances.count;instances.append(matrix_identity_float4x4)}
-        profile?.mark("instances_native_robot")
+        profile?.mark(burrow.pose.isEmpty ? "instances_burrow_idle" : "instances_burrow_packet")
         try planar?.prepare(frame:frame,matrices:matrices,width:width,height:height,actors:actors,batch:batch,
                             enemyScale:Float(try driver.core.settings(.raw,id:142))*0.01,pickupRadii:pickupRadii,orbitKeys:orbitKeys,orbitRanges:orbitRanges,instances:&instances)
         let buffer=arena.upload(instances,as:.rockInstances)

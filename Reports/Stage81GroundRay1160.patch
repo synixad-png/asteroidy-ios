@@ -1,0 +1,14 @@
+--- NP1160GroundRay.cs.before
++++ NP1160GroundRay.cs.after
+@@ -40,9 +40,9 @@
+     if(data.Length>0)mesh=new PortalRayMesh897(data,3);
+    }
+   }
+-  internal PlanetPose1160 BurrowModel(float clock){
++  internal PlanetPose1160 BurrowModel(float clock,bool prepare=true){
+    if(level>=17&&level<=20&&model==null){int n;model=new PlanetPose1160(10,(byte[])CoreAssets.Open(AssetId.Morph,out n),true);lastTime=float.NaN;}
+-   if(model!=null)Prepare(clock);return model;
++   if(prepare&&model!=null)Prepare(clock);return model;
+   }
+   void RefreshAether(float t){
+    for(int i=0;i<aetherSource.Length/9;i++){

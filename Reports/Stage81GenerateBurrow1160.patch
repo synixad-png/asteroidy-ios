@@ -1,0 +1,22 @@
+--- generate_burrow1160.py.before
++++ generate_burrow1160.py.after
+@@ -12,6 +12,10 @@
+ world_methods=''
+ for sig in ['internal static int BurrowPlanetTheme1081','static P BurrowHue1081','void StartBurrowWorld1081','float BurrowAetherHeight1081','float BurrowProceduralHeight1081','bool BurrowCast1081','float BurrowCentreHeight1081','int BurrowSiteScore1081','bool ChooseBurrowSite1086','void FillBurrowPatch1081','void PrepareBurrowWorld1081','float BurrowMorphContact1090','void FinishBurrowWorld1081']:
+     m=method(world,sig).replace('H55Scene','PlanetPose1160').replace('model.RayRelay956(axis*2.6f+lateral*(1/outer),axis*-1f,ref dist,BurrowTheme1081==1)','model.RayGround1160(axis*2.6f+lateral*(1/outer),axis*-1f,ref dist)').replace('model.BeginRelayRayPose957(BurrowTheme1081==1)','model.PrepareGroundRay1160(burrowClock1081)').replace('||burrowScene1078==null','').replace('burrowScene1078!=null','true')
++    if sig=='void PrepareBurrowWorld1081':
++        marker='if(refresh&&model!=null){'
++        assert m.count(marker)==1
++        m=m.replace(marker,marker+'\n    if(BurrowTheme1081==4)ground.Prepare(burrowClock1081);',1)
+     world_methods+=m+'\n'
+ body_fields=body[body.index('  BurrowPath1078 burrowPath1078;'):body.index('  // Same conservative part radii')]
+ body_fields+=body[body.index('  readonly float[] burrowCraterVertices1078'):body.index('  void PrepareBurrow1078')]
+@@ -50,7 +54,7 @@
+   if(burrowPathReady1081&&burrowPath1078!=null&&burrowPath1078.DistanceAtElapsed1082(elapsed)>burrowPath1078.Length+BurrowPath1078.BodyLength+(BurrowTheme1081==4?115f:55f))return 0;
+   burrowRequested1081=true;
+   if(BurrowTheme1081==0){if(burrowPath1078==null)burrowPath1078=new BurrowPath1078(g.BurrowCenter1078,g.BurrowAxis1078);burrowPathReady1081=true;FinishBurrowWorld1081();}
+-  else PrepareBurrowWorld1081(ground.BurrowModel(view.Clock));
++  else PrepareBurrowWorld1081(ground.BurrowModel(view.Clock,BurrowTheme1081!=4));
+   if(!burrowPoseValid1089||!burrowSurface1078)return 0;
+   burrowVertexCount1078=0;
+   bool active=!(burrowHoleA1078<.06f&&burrowHoleB1078<.06f&&(burrowDistance1078<(BurrowTheme1081==4?-80f:-17f)||BurrowTail1082>burrowPath1078.Length+(BurrowTheme1081==4?84f:24f)));

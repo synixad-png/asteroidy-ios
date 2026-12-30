@@ -1,5 +1,14 @@
 import XCTest
 final class NP1160SummaryTouchUITests:XCTestCase{
+    private func tapArmedSummary(_ app:XCUIApplication,name:String,timeout:TimeInterval){
+        let button=app.buttons["np1160.summary.continue"]
+        XCTAssertTrue(button.waitForExistence(timeout:timeout))
+        let enabled=expectation(for:NSPredicate(format:"enabled == true"),evaluatedWith:button)
+        wait(for:[enabled],timeout:180)
+        XCTAssertEqual(app.state,.runningForeground)
+        let before=XCTAttachment(screenshot:XCUIScreen.main.screenshot());before.name=name;before.lifetime = .keepAlways;add(before)
+        button.tap()
+    }
     func testRealMissionSummaryAcceptsTouch() throws{
         continueAfterFailure=false
         let app=XCUIApplication()
@@ -7,15 +16,10 @@ final class NP1160SummaryTouchUITests:XCTestCase{
         app.launchEnvironment["NP1160_TEST_TOUCH_LAYOUT"]="1"
         app.launchEnvironment["NP1160_SCREENSHOT_MISSION"]="1"
         app.launch()
-        // Full-screen summary button. Native readiness and advancement
-        // are independently required from app logs by the CI workflow.
-        // Querying XCUI's constantly redrawn accessibility tree has timed
-        // out despite the real native summary appearing; use a genuine
-        // screen-coordinate tap instead, not a direct native state write.
-        sleep(180)
-        XCTAssertEqual(app.state,.runningForeground)
-        let before=XCTAttachment(screenshot:XCUIScreen.main.screenshot());before.name="Native mission summary";before.lifetime = .keepAlways;add(before)
-        app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.5)).tap()
+        // A genuine touch is accepted only when the original native
+        // summary is armed. XCTest must find the real enabled button;
+        // the CI log independently requires the native advance marker.
+        tapArmedSummary(app,name:"Native mission summary",timeout:300)
         sleep(8)
         XCTAssertEqual(app.state,.runningForeground)
         let after=XCTAttachment(screenshot:XCUIScreen.main.screenshot());after.name="After touch";after.lifetime = .keepAlways;add(after)
@@ -27,12 +31,9 @@ final class NP1160SummaryTouchUITests:XCTestCase{
         app.launchEnvironment["NP1160_TEST_TOUCH_LAYOUT"]="1"
         app.launchEnvironment["NP1160_SCREENSHOT_MISSION"]="4"
         app.launch()
-        // The real native pilot must defeat the boss. The host workflow
-        // requires its genuine summary marker before accepting this tap.
-        sleep(240)
-        XCTAssertEqual(app.state,.runningForeground)
-        let summary=XCTAttachment(screenshot:XCUIScreen.main.screenshot());summary.name="Boss summary";summary.lifetime = .keepAlways;add(summary)
-        app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.5)).tap()
+        // Original boss trophy and roll-up must finish before the real tap.
+        // CI independently requires native completion then service/tunnel.
+        tapArmedSummary(app,name:"Boss summary",timeout:360)
         let button=app.buttons["np1160.service.continue"]
         XCTAssertTrue(button.waitForExistence(timeout:240))
         let enabled=expectation(for:NSPredicate(format:"enabled == true"),evaluatedWith:button)

@@ -74,6 +74,7 @@ struct NP1160SummaryOverlay:View{
                         .buttonStyle(.plain)
                         .accessibilityLabel(touchPrompt ?? labels.last ?? "Continue")
                         .accessibilityIdentifier("np1160.summary.continue")
+                        .disabled(r[3]<=0)
                 }
             }
         }

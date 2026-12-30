@@ -225,7 +225,11 @@ final class NP1160CampaignOwner:ObservableObject{
     func hold(_ bit:Int32,_ active:Bool){if active{touch.flags |= bit}else{touch.flags &= ~bit}}
     func confirmSummary(){
         let active=page == .campaign && route?.summary==true && !summary.isEmpty
-        summaryTouch.request(active:active,blocked:route?.paused==true || route?.lost==true || route?.busy==true)
+        let blocked = route?.paused==true || route?.lost==true || route?.busy==true
+        #if targetEnvironment(simulator)
+        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SUMMARY_TOUCH_REQUEST active=\(active,privacy:.public) blocked=\(blocked,privacy:.public) armed=\(self.summary.count>3 && self.summary[3]>0,privacy:.public)")
+        #endif
+        summaryTouch.request(active:active,blocked:blocked)
     }
     func command(_ action:NP1160NativeSession.CampaignAction,value:Int32=0){
         guard let c=core else{return}

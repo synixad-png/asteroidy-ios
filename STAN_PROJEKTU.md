@@ -63,3 +63,15 @@ Kandydat79: w istniejącym GLB encoderze sześć stałych tekstur środowiska i 
 ## Stage78 / build80 — 30.12.2026 15:44 CET (naprawa blokady tunelu)
 Zgłoszenie z fizycznego iPada 15:35: po bossie 04 ekran SERWIS / SEKTOR 04, TUNEL zaznaczony, dotyk nie przechodzi. Source PC Shared/Gameplay/UiJelly860.cs: PostShopClick860 -> PostShopActivate860 -> ShopAction -> Game.Continue -> StartTunnel -> TryArmTransitionEntry909. InteropNP1160/NP1160TransitionWorld.cs sprawdza transitionWorld1160.Complete, styl i generację; Complete wymaga !disposed. NP1160NativeTransition.deinit zamyka natywny świat; NP1160CampaignMetalHost.dismantleUIView zerował pass przy zmianie combat->service. Zatem gate słusznie odmawia lotu po zwolnieniu właściciela. Dodatkowo shop kończył przy deferred SceneBusy, nawet gdy odrzucony tunel pozostawał w Shop.
 Minimalna poprawka iOS: jeden trwały strukturalnie Metal host nad wszystkimi trasami kampanii; ten sam klucz zasobów combat dla eligible service, utrzymuje świat przez serwis, muzykę i tymczasowe ekrany. Brak rysowania sceny pod serwisem; po przygotowaniu MTKView pauzuje, ponownie startuje po wejściu do tunelu i ogłasza realną gotowość. Jeśli zapis wczytano bez poprzedniego renderera, tworzy istniejący pass i przygotowuje dokładny źródłowy tunel w serwisie, bez omijania gate. TUNEL dostępny po gotowości (spinner), reszta sklepu pozostaje dostępna; wejście kontrolera tym samym guardem. Input shop kończy się dopiero po zmianie native mode, a nie samym SceneBusy. Zachowane oryginalne PostShopClick860, nagrody, zapis, fizyka, grafika, źródła PC i main. Oba symulatory: test realnego boss04 na easy (oryginalne wejścia pilota, bez edycji HP/score/actorów), rzeczywisty tap summary i TUNEL, wymagane kolejne markery summary/advance/service ready/native entered/GPU completion status=4 error=nil oraz prawdziwe klatki. Osobno wszystkie 6 scen i aktywna walka. Kompilacja Apple i testy w toku, bez deklaracji fizycznego PASS. Build79 A/B pozostaje w CI; build80 przywraca niezmieniony encoder GLB z 78 do czasu potwierdzenia korzyści (zachowuje granularny profil). Nie publikować 79 bez naprawy blokady tunelu.
+
+## Stage81 / build81 – 30.12.2026 17:26 CET, KANDYDAT CI
+Build80 rzeczywisty iPhone/iPad symulator: boss04 summary/TUNEL Metal PASS,
+zwykła misja1 bez native ADVANCED mimo gotowego podsumowania i zielonego XCTest.
+Build81 test dotyku na rzeczywiście aktywnym przycisku, ten sam native gate.
+MORPH: pominięcie zbędnego refitu przed łataną powierzchnią węża, dokładna
+siatka tuż przed użyciem. 46 par/26 220 klatek i 479 099 816 wartości float
+identycznych, wszystkie 188 zasobów identycznych z build80, 138 eksportów.
+Średnie czasu CPU 1.47–9.24% szybciej w MORPH, p99 mieszane, bez deklaracji
+FPS. Test A/B na tym samym symulatorze (bazowy core70 i core81, ten sam
+renderer, cztery misje MORPH i 6 rodzin). Wydanie IPA dopiero po weryfikacji.
+PC/SteamOS, public main i mechanika bez zmian.
