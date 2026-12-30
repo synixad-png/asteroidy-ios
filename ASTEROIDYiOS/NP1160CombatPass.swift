@@ -70,6 +70,8 @@ final class NP1160CombatPass {
     private var failure:String?
     private var batch=NP1160ActorBatchPlan()
     private var instances:[simd_float4x4]=[]
+    private var pickupRadii:[Int:Float]=[:]
+    private var pickupCandidates=0,pickupSubmitted=0
     private var ranges:[NP1160ActorBatchPlan.Key:Range<Int>]=[:]
     private let traffic:NP1160NativeTraffic?
     private var trafficIndices:[Family:Int]=[:],trafficBounds:[Family:Float]=[:]
@@ -278,10 +280,30 @@ final class NP1160CombatPass {
         batch.update(frame:frame,actors:actors)
         instances.removeAll(keepingCapacity:true);ranges.removeAll(keepingCapacity:true)
         triangleShapeRanges.removeAll(keepingCapacity:true)
+        pickupRadii.removeAll(keepingCapacity:true);pickupCandidates=0;pickupSubmitted=0
+        let focal=SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y)
         let packingKeys=batch.keys.filter{$0.family != .triangleRock}+batch.keys.filter{$0.family == .triangleRock}.sorted{$0.variant<$1.variant}
         for key in packingKeys {
             let from=instances.count
-            for index in batch.indices[key] ?? [] {instances.append(Self.matrix(actors[index]))}
+            for index in batch.indices[key] ?? [] {
+                let m=Self.matrix(actors[index])
+                if key.family.isPickup{
+                    pickupCandidates+=1
+                    if let bound=models[key.family]?.staticOriginBound,bound>0{
+                        let a=SIMD3(m.columns.0.x,m.columns.0.y,m.columns.0.z)
+                        let b=SIMD3(m.columns.1.x,m.columns.1.y,m.columns.1.z)
+                        let c=SIMD3(m.columns.2.x,m.columns.2.y,m.columns.2.z)
+                        let r=NP1160ConservativeBounds.radius(bound,a,b,c)
+                        if r>0{
+                            pickupRadii[index]=r
+                            let e=matrices.view*m.columns.3
+                            if !NP1160ConservativeBounds.visible(eye:SIMD3(e.x,e.y,e.z),radius:r,focal:focal){continue}
+                        }
+                    }
+                    pickupSubmitted+=1
+                }
+                instances.append(m)
+            }
             ranges[key]=from..<instances.count
             if key.family == .triangleRock{
                 let shape=Int(key.variant)/3
@@ -343,7 +365,7 @@ final class NP1160CombatPass {
         burrowIndex=nil
         if !burrow.pose.isEmpty{burrowIndex=instances.count;instances.append(matrix_identity_float4x4)}
         try planar?.prepare(frame:frame,matrices:matrices,width:width,height:height,actors:actors,batch:batch,
-                            enemyScale:Float(try driver.core.settings(.raw,id:142))*0.01,orbitKeys:orbitKeys,orbitRanges:orbitRanges,instances:&instances)
+                            enemyScale:Float(try driver.core.settings(.raw,id:142))*0.01,pickupRadii:pickupRadii,orbitKeys:orbitKeys,orbitRanges:orbitRanges,instances:&instances)
         let buffer=arena.upload(instances,as:.rockInstances)
         if !instances.isEmpty && buffer==nil{throw Failure.metal}
         return buffer
@@ -836,9 +858,13 @@ final class NP1160CombatPass {
             let cpu=ProcessInfo.processInfo.systemUptime-at
             let uploaded=arena.uploadedBytes,allocations=arena.allocations
             let measuredMission=mission
+            let renderWidth=Int(view.drawableSize.width),renderHeight=Int(view.drawableSize.height)
+            let pickBefore=pickupCandidates,pickAfter=pickupSubmitted
+            let mirrorBefore=planar?.pickupCandidates ?? 0,mirrorAfter=planar?.pickupSubmitted ?? 0
             command.addCompletedHandler{[performance] completed in
                 performance.record(mission:measuredMission,cpu:cpu,drawableWait:drawableWait,
-                    gpu:completed.gpuEndTime-completed.gpuStartTime,uploaded:uploaded,allocations:allocations)
+                    gpu:completed.gpuEndTime-completed.gpuStartTime,uploaded:uploaded,allocations:allocations,
+                    pickupBefore:pickBefore,pickupAfter:pickAfter,mirrorBefore:mirrorBefore,mirrorAfter:mirrorAfter,width:renderWidth,height:renderHeight)
             }
             command.present(drawable);arena.completeFrame(command);submitted=true;command.commit();return true
         }catch{
@@ -851,4 +877,5 @@ final class NP1160CombatPass {
     }
 }
 #endif
+
 

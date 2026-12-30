@@ -172,7 +172,10 @@ final class NP1160CampaignOwner:ObservableObject{
         #endif
         presented=true
     }
-    func rendererDisplayed(_ t:Double){guard page == .campaign,showCounter,!photoActive else{return};if let sample=meter.record(t){displayReading=sample}}
+    func rendererDisplayed(_ t:Double){guard page == .campaign,showCounter,!photoActive else{return};if let sample=meter.record(t){
+        displayReading=sample
+        NP1160CombatPerformanceMeter.remember("PRESENT mission=\(route?.level ?? -1) "+sample)
+    }}
     private var renderClockActive:Bool{
         guard page == .campaign,loaded,!musicPending,let kind=route?.key.kind else{return false}
         return kind == .combat || kind == .arrival || kind == .orbit
@@ -565,4 +568,5 @@ struct NP1160CampaignHost:View{
     }
 }
 #endif
+
 

@@ -37,7 +37,7 @@ final class NP1160SkyObjectsMetal {
         home=try SourceNewHome290MetalAssets.shared(device:device,nativeSource:true)
         black=try NP1160BlackHoleMetal(device:device)
         for style in 0..<3{_ = try target(style)}
-        let dd=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:768,height:768,mipmapped:false);dd.storageMode = .private;dd.usage=[.renderTarget]
+        let dd=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:768,height:768,mipmapped:false);dd.storageMode = NP1160TransientTargets.storage;dd.usage=[.renderTarget]
         guard let d=device.makeTexture(descriptor:dd)else{throw Failure.metal};depth=d
     }
     private func target(_ style:Int)throws->MTLTexture{
@@ -61,7 +61,7 @@ final class NP1160SkyObjectsMetal {
                 try black.prepare(command,clock:frame.clock);stamps.append((rect,black.result));continue
             }
             if depth==nil{
-                let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:768,height:768,mipmapped:false);d.storageMode = .private;d.usage=[.renderTarget]
+                let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:768,height:768,mipmapped:false);d.storageMode = NP1160TransientTargets.storage;d.usage=[.renderTarget]
                 depth=device.makeTexture(descriptor:d)
             }
             guard let depth else{throw Failure.metal}
@@ -95,3 +95,4 @@ final class NP1160SkyObjectsMetal {
     }
 }
 #endif
+

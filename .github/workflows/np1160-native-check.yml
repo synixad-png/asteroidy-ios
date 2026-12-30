@@ -1,4 +1,4 @@
-name: NP1160 stage73 summary touch and frame pacing IPA (preview clock preserved)
+name: NP1160 stage74 mobile GPU optimization IPA
 on:
   push:
     branches: [np1160-ios-test]
@@ -37,6 +37,8 @@ jobs:
           "$RUNNER_TEMP/np1160-gauge"
           swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160SummaryTouch.swift Tools/NP1160SummaryTouchTests.swift -o "$RUNNER_TEMP/np1160-summary-touch"
           "$RUNNER_TEMP/np1160-summary-touch"
+          swiftc -O -D NP1160_NATIVE_CORE InteropNP1160/NP1160MirrorMath.swift ASTEROIDYiOS/NP1160ConservativeBounds.swift Tools/NP1160ConservativeBoundsTests.swift -o "$RUNNER_TEMP/np1160-bounds"
+          "$RUNNER_TEMP/np1160-bounds"
       - name: Configure actual Xcode project
         run: |
           set -euo pipefail
@@ -64,7 +66,7 @@ jobs:
       - name: Compile and link current NP1160 native candidate
         run: |
           set -euo pipefail
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=75 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=76 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
 
       - name: Package actual built iOS and iPadOS application
         run: |
@@ -84,12 +86,12 @@ jobs:
           python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); rows=[r for c in p for r in c["rows"]]; ids=[r["id"] for r in rows]; assert 40 not in ids and 41 not in ids and 0 in ids; assert next(r for r in rows if r["id"]==0)["count"]==6; assert next(r for r in rows if r["id"]==23)["count"]==3; assert next(r for r in rows if r["id"]==185)["count"]==2; assert next(r for r in rows if r["id"]==7)["count"]==2; assert next(r for r in rows if r["id"]==84)["count"]==4; assert "fsr" not in json.dumps(rows,ensure_ascii=False).lower(); print("MOBILE_SCHEMA_NATIVE_PASS",len(rows))' "$SCHEMA"
           cp "$APP/$EXE" "$RUNNER_TEMP/np1160-executable-original"
           mkdir -p "$GITHUB_WORKSPACE/native-symbols"
-          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage73-symbols.txt"
-          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage73-uuid.txt"
-          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage73-symbols.txt"
-          grep -q "_np_audio_route" "$GITHUB_WORKSPACE/native-symbols/Stage73-symbols.txt"
-          for symbol in _np_ui_dev_frame _np_ui_dev_text _np_ui_dev_preview; do grep -q "$symbol" "$GITHUB_WORKSPACE/native-symbols/Stage73-symbols.txt"; done
-          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage73-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
+          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage74-symbols.txt"
+          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage74-uuid.txt"
+          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage74-symbols.txt"
+          grep -q "_np_audio_route" "$GITHUB_WORKSPACE/native-symbols/Stage74-symbols.txt"
+          for symbol in _np_ui_dev_frame _np_ui_dev_text _np_ui_dev_preview; do grep -q "$symbol" "$GITHUB_WORKSPACE/native-symbols/Stage74-symbols.txt"; done
+          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage74-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
           if xcrun strip -S -x "$APP/$EXE" && python3 Tools/verify_np1160_strip.py "$RUNNER_TEMP/np1160-executable-original" "$APP/$EXE"; then
             xcrun nm -gU "$APP/$EXE" > "$RUNNER_TEMP/np1160-exports.txt"
             grep -E " _np_campaign_create$| _np_core_tick$| _np_asset_open$" "$RUNNER_TEMP/np1160-exports.txt"
@@ -104,21 +106,21 @@ jobs:
           plutil -extract UIDeviceFamily json -o - "$APP/Info.plist" | python3 -c 'import json,sys; assert sorted(json.load(sys.stdin)) == [1,2], "missing iPhone/iPad support"'
           mkdir -p "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output"
           ditto "$APP" "$RUNNER_TEMP/np1160-package/Payload/ASTEROIDY iOS.app"
-          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE73_SUMMARY_TOUCH_UNSIGNED.ipa"
+          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_STAGE74_MOBILE_GPU_UNSIGNED.ipa"
           cd "$GITHUB_WORKSPACE/ipa-output"
-          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE73_SUMMARY_TOUCH_UNSIGNED.ipa
-          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE73_SUMMARY_TOUCH_UNSIGNED.ipa | tee SHA256.txt
+          unzip -tq NEBULANCE_PRIME_NP1160_IOS_STAGE74_MOBILE_GPU_UNSIGNED.ipa
+          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_STAGE74_MOBILE_GPU_UNSIGNED.ipa | tee SHA256.txt
           printf 'NP1160 native campaign; iPhone/iPad arm64; unsigned optimized test build (-O), not production or performance-certified.\n' > README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NEBULANCE-PRIME-NP1160-iOS-stage73-summary-touch-unsigned
+          name: NEBULANCE-PRIME-NP1160-iOS-stage74-mobile-gpu-unsigned
           path: ipa-output/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: NP1160-stage73-native-symbols
+          name: NP1160-stage74-native-symbols
           path: native-symbols/
           if-no-files-found: error
           retention-days: 7
@@ -131,3 +133,4 @@ jobs:
           python3 Tools/code_quality_audit.py --root . --gate
           python3 Tests/CodeQualityAuditTests.py
           python3 Tests/OriginalMusicFilterKeys568Contract.py
+

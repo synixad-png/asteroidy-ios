@@ -9,6 +9,8 @@ import OSLog
 struct NP1160DevMenu:View {
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let completed:(Bool)->Void,failed:(String)->Void
+    @State private var perfCopied=false
+    @Environment(\.np1160Insets) private var perfInsets
     @State private var r=[Float](repeating:0,count:144)
     @State private var labels=[String](repeating:"",count:45)
     @State private var logo:UIImage?
@@ -66,6 +68,18 @@ struct NP1160DevMenu:View {
                             }
                         }
                     }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).frame(maxWidth:.infinity,maxHeight:.infinity)
+                    .overlay(alignment:.topTrailing){
+                        Button(perfCopied ? "COPIED":"COPY PERF"){
+                            let build=Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+                            let header="NP1160 build "+build+" | "+UIDevice.current.model+" | iOS "+UIDevice.current.systemVersion
+                            let rows=NP1160CombatPerformanceMeter.report()
+                            UIPasteboard.general.string=header+"\n"+(rows.isEmpty ? "No combat samples yet":rows)
+                            perfCopied=true
+                        }.font(NP1160UIFont.size(0)).foregroundStyle(pearl)
+                            .frame(minWidth:110,minHeight:44).background(.black.opacity(0.65),in:Capsule())
+                            .padding(.top,max(5,CGFloat(perfInsets.top))).padding(.trailing,max(12,CGFloat(perfInsets.right)+8))
+                            .accessibilityIdentifier("np1160.dev.copyPerformance")
+                    }
                 }.ignoresSafeArea()
             }
         }.ignoresSafeArea().onAppear{do{logo=try NP1160MenuLogo.load();step()}catch{failed(String(describing:error))}}
@@ -110,3 +124,4 @@ struct NP1160DevMenu:View {
     }
 }
 #endif
+

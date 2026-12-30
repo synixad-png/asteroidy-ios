@@ -6,8 +6,8 @@ import simd
 import NP1160Core
 
 /// Same actual 100 chrome panes as PC H55. Original screen-aligned
-/// stencil atlas, oblique reflected camera, two render encoder passes,
-/// a single depth clear after pane IDs, zero synthetic reflections.
+/// stencil atlas, oblique reflected camera, tile-local depth reset
+/// after pane IDs, zero synthetic reflections.
 final class NP1160MirrorPlanarMetal {
     enum Failure:Error {case malformed,metal}
     struct ViewPlan {
@@ -31,11 +31,14 @@ final class NP1160MirrorPlanarMetal {
     private let panels:[Panel]
     private let maskPipeline:MTLRenderPipelineState
     private let maskDepth:MTLDepthStencilState
+    private let tileDepth:NP1160MirrorTileDepth
     let reflectedDepth:MTLDepthStencilState
     let reflectedFXDepth:MTLDepthStencilState
     private let device:MTLDevice
     private var color:MTLTexture?,depthStencil:MTLTexture?
     private(set) var plans:[ViewPlan]=[]
+    private(set) var pickupCandidates=0
+    private(set) var pickupSubmitted=0
 
     init(device:MTLDevice)throws{
         self.device=device
@@ -72,6 +75,13 @@ final class NP1160MirrorPlanarMetal {
             guard let state=device.makeDepthStencilState(descriptor:ds) else{throw Failure.metal};return state
         }
         maskDepth=try depth(true);reflectedDepth=try depth(false);reflectedFXDepth=try depth(false,write:false)
+        tileDepth=try NP1160MirrorTileDepth(device:device,library:library)
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["NP1160_TEST_MIRROR_TILE"]=="1"{
+            try NP1160MirrorTileContract.verify(device:device,library:library,maskPipeline:maskPipeline,
+                maskDepth:maskDepth,reflectedDepth:reflectedDepth,tileDepth:tileDepth)
+        }
+        #endif
     }
     private static func flat(_ m:simd_float4x4)->[Float]{
         [m.columns.0.x,m.columns.0.y,m.columns.0.z,m.columns.0.w,
@@ -85,9 +95,9 @@ final class NP1160MirrorPlanarMetal {
     }
     func prepare(frame:NPRenderFrame,matrices:NP1160FrameMatrices,width:Int,height:Int,
                  actors:UnsafeBufferPointer<NPRenderActor>,batch:NP1160ActorBatchPlan,enemyScale:Float=0.77,
-                 orbitKeys:[NP1160ActorBatchPlan.Key],orbitRanges:[NP1160ActorBatchPlan.Key:Range<Int>],
+                 pickupRadii:[Int:Float]=[:],orbitKeys:[NP1160ActorBatchPlan.Key],orbitRanges:[NP1160ActorBatchPlan.Key:Range<Int>],
                  instances:inout [simd_float4x4])throws{
-        plans.removeAll(keepingCapacity:true)
+        plans.removeAll(keepingCapacity:true);pickupCandidates=0;pickupSubmitted=0
         guard width>0,height>0 else{return}
         let eye4=simd_inverse(matrices.view).columns.3,eye=SIMD3(eye4.x,eye4.y,eye4.z)
         let radius=frame.shell_radius-15,flat=Self.flat(matrices.view)
@@ -123,10 +133,10 @@ final class NP1160MirrorPlanarMetal {
                     if key.family.isRock{radius=a.radius*frame.world_scale*0.78*1.6}
                     else if key.family.isEnemy{let extent:Float=(a.flags&1 != 0) ? 25:19;radius=extent*frame.world_scale*enemyScale}
                     else if key.family == .convoy{radius=a.radius*frame.world_scale}
-                    else{radius=0}
-                    // Pickups can have larger authored bounds; keep them
-                    // fail-open until their exact per-model bounds are supplied.
+                    else{radius=pickupRadii[index] ?? 0}
+                    if key.family.isPickup{pickupCandidates+=1}
                     if radius>0 && !plan.visible(center,radius:radius){continue}
+                    if key.family.isPickup{pickupSubmitted+=1}
                     let m=simd_float4x4(columns:(SIMD4(a.m0,a.m1,a.m2,a.m3),SIMD4(a.m4,a.m5,a.m6,a.m7),
                                                  SIMD4(a.m8,a.m9,a.m10,a.m11),SIMD4(a.m12,a.m13,a.m14,a.m15)))
                     instances.append(m)
@@ -150,7 +160,7 @@ final class NP1160MirrorPlanarMetal {
         let d=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.bgra8Unorm,width:width,height:height,mipmapped:false)
         d.storageMode = .private;d.usage=[.renderTarget,.shaderRead]
         let ds=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float_stencil8,width:width,height:height,mipmapped:false)
-        ds.storageMode = .private;ds.usage=[.renderTarget]
+        ds.storageMode = NP1160TransientTargets.storage;ds.usage=[.renderTarget]
         guard let c=device.makeTexture(descriptor:d),let z=device.makeTexture(descriptor:ds) else{throw Failure.metal}
         color=c;depthStencil=z
     }
@@ -162,7 +172,7 @@ final class NP1160MirrorPlanarMetal {
         mark.colorAttachments[0].texture=color;mark.colorAttachments[0].loadAction = .clear
         mark.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0);mark.colorAttachments[0].storeAction = .store
         mark.depthAttachment.texture=ds;mark.depthAttachment.loadAction = .clear;mark.depthAttachment.clearDepth=1;mark.depthAttachment.storeAction = .dontCare
-        mark.stencilAttachment.texture=ds;mark.stencilAttachment.loadAction = .clear;mark.stencilAttachment.clearStencil=0;mark.stencilAttachment.storeAction = .store
+        mark.stencilAttachment.texture=ds;mark.stencilAttachment.loadAction = .clear;mark.stencilAttachment.clearStencil=0;mark.stencilAttachment.storeAction = .dontCare
         guard let e=command.makeRenderCommandEncoder(descriptor:mark) else{throw Failure.metal}
         e.setRenderPipelineState(maskPipeline);e.setDepthStencilState(maskDepth);e.setCullMode(.none)
         var vp=matrices.projection*matrices.view
@@ -174,18 +184,14 @@ final class NP1160MirrorPlanarMetal {
             e.setVertexBuffer(p.buffer,offset:0,index:0)
             e.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:p.vertices.count)
         }
-        e.endEncoding()
-        let reflect=MTLRenderPassDescriptor()
-        reflect.colorAttachments[0].texture=color;reflect.colorAttachments[0].loadAction = .load;reflect.colorAttachments[0].storeAction = .store
-        reflect.depthAttachment.texture=ds;reflect.depthAttachment.loadAction = .clear;reflect.depthAttachment.clearDepth=1;reflect.depthAttachment.storeAction = .dontCare
-        reflect.stencilAttachment.texture=ds;reflect.stencilAttachment.loadAction = .load;reflect.stencilAttachment.storeAction = .dontCare
-        guard let re=command.makeRenderCommandEncoder(descriptor:reflect) else{throw Failure.metal}
-        defer{re.endEncoding()}
+        defer{e.endEncoding()}
+        if !plans.isEmpty{tileDepth.reset(e,width:width,height:height)}
         for plan in plans{
-            re.setStencilReferenceValue(UInt32(plan.id+1));re.setScissorRect(plan.scissor)
-            try draw(re,plan)
+            e.setStencilReferenceValue(UInt32(plan.id+1));e.setScissorRect(plan.scissor)
+            try draw(e,plan)
         }
         return color
     }
 }
 #endif
+

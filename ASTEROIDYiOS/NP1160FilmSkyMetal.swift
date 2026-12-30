@@ -164,7 +164,7 @@ final class NP1160FilmSkyMetal {
             let cd=MTLTextureDescriptor.textureCubeDescriptor(pixelFormat:.bgra8Unorm,size:576,mipmapped:false)
             cd.storageMode = .private;cd.usage=[.shaderRead,.renderTarget]
             let dd=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:576,height:576,mipmapped:false)
-            dd.storageMode = .private;dd.usage=[.renderTarget]
+            dd.storageMode = NP1160TransientTargets.storage;dd.usage=[.renderTarget]
             guard let c=device.makeTexture(descriptor:cd),let d=device.makeTexture(descriptor:dd) else{throw Failure.metal}
             mirrorCube=c;mirrorDepth=d
         }
@@ -194,3 +194,4 @@ final class NP1160FilmSkyMetal {
     }
 }
 #endif
+

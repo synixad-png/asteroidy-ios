@@ -47,6 +47,9 @@ final class NP1160StaticGLBMetal {
         let primitive:Primitive
     }
     private let draws:[Draw]
+    // Static pickup primitives have no animated pose; their authored node
+    // transform plus mesh sphere is a conservative origin-centered bound.
+    let staticOriginBound:Float
     private let source:NP1160NativeAssets.Source
     private let pose:NP1160NativePlanetPose?
     private var tunnelCoinPose:NP1160NativePlanetPose?
@@ -247,6 +250,20 @@ final class NP1160StaticGLBMetal {
         guard !result.isEmpty else {throw Failure.malformed("scene")}
         if source == .burrowSerpent{guard result.count==18,Set(result.map{$0.node}).count==18 else{throw Failure.malformed("burrow rig inventory")}}
         draws=result
+        var bound:Float=0
+        if nativePose==nil && source != .burrowSerpent && !source.isRigidRobot{
+            for d in result{
+                let p=d.primitive,c=p.boundsCenter,m=d.matrix
+                let t=m*SIMD4(c.x,c.y,c.z,1)
+                let a=SIMD3(m.columns.0.x,m.columns.0.y,m.columns.0.z)
+                let b=SIMD3(m.columns.1.x,m.columns.1.y,m.columns.1.z)
+                let z=SIMD3(m.columns.2.x,m.columns.2.y,m.columns.2.z)
+                let r=NP1160ConservativeBounds.radius(p.boundsRadius,a,b,z)
+                if !t.x.isFinite || !t.y.isFinite || !t.z.isFinite || r<=0{bound=0;break}
+                bound=max(bound,simd_length(SIMD3(t.x,t.y,t.z))+r)
+            }
+        }
+        staticOriginBound=bound
     }
     func prepare(seconds:Float)throws{
         if source.isRelay{return}
@@ -446,3 +463,4 @@ final class NP1160StaticGLBMetal {
     }
 }
 #endif
+
