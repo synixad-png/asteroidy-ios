@@ -53,11 +53,13 @@ final class NP1160CampaignOwner:ObservableObject{
     @Published private(set) var physicalPad=false
     private var meter=NP1160PresentationMeter()
     private var renderClock=NP1160RenderClock()
+    private var summaryTouch=NP1160SummaryTouch()
     private var showCounter=true
     private var lastVerifiedKey:NP1160CampaignRoute.Key?
     #if targetEnvironment(simulator)
     private var simulatorNativeTicks=0
     private var simulatorOrbitLogged=false
+    private var simulatorSummaryPilot:NP1160SummaryTestPilot?
     #endif
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
@@ -73,8 +75,10 @@ final class NP1160CampaignOwner:ObservableObject{
             // the old incomplete preview. Device IPA has no screenshot path.
             let captureMission=ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"].flatMap{Int32($0)}
             if let m=captureMission,(1...25).contains(m){
+                let summaryTest=ProcessInfo.processInfo.environment["NP1160_TEST_SUMMARY_TOUCH"]=="1"
+                if summaryTest{simulatorSummaryPilot=NP1160SummaryTestPilot()}
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_BEGIN mission=\(m,privacy:.public)")
-                c=try NP1160NativeSession(seed:1160,mission:m,difficulty:1)
+                c=try NP1160NativeSession(seed:1160,mission:m,difficulty:summaryTest ? 0:1)
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_DIAGNOSTIC_CORE_READY mission=\(m,privacy:.public)")
             }
             else{c=try NP1160NativeSession(campaignSeed:655,ship:1,difficulty:1)}
@@ -195,6 +199,10 @@ final class NP1160CampaignOwner:ObservableObject{
         }else{touch.move_x=v.x;touch.move_y=v.y}
     }
     func hold(_ bit:Int32,_ active:Bool){if active{touch.flags |= bit}else{touch.flags &= ~bit}}
+    func confirmSummary(){
+        let active=page == .campaign && route?.summary==true && !summary.isEmpty
+        summaryTouch.request(active:active,blocked:route?.paused==true || route?.lost==true || route?.busy==true)
+    }
     func command(_ action:NP1160NativeSession.CampaignAction,value:Int32=0){
         guard let c=core else{return}
         do{let accepted=try c.command(action,value:value);if action == .returnMenu && accepted{exitRequested=true};try refresh()}catch{fail(String(describing:error))}
@@ -237,9 +245,12 @@ final class NP1160CampaignOwner:ObservableObject{
 
         if r.summary && !r.paused{
             let v=try c.summaryUIFrame()
-            if v[0]>0{summary=v;summaryLabels=try (0..<19).map{try c.summaryUIText(Int32($0))}}
-            else if !summary.isEmpty{summary=[];summaryLabels=[]}
-        }else if !summary.isEmpty{summary=[];summaryLabels=[]}
+            if v[0]>0{
+                if summary != v{summary=v}
+                let labels=try (0..<19).map{try c.summaryUIText(Int32($0))}
+                if summaryLabels != labels{summaryLabels=labels}
+            }else if !summary.isEmpty{summary=[];summaryLabels=[];summaryTouch.cancel()}
+        }else{summaryTouch.cancel();if !summary.isEmpty{summary=[];summaryLabels=[]}}
         if page == .campaign && r.mode == .menu && !r.busy{home()}
         if try c.takeFinaleNew(){page = .newGame}
     }
@@ -294,6 +305,15 @@ final class NP1160CampaignOwner:ObservableObject{
                 try refresh()
             }
             guard let current=route else{return}
+            #if targetEnvironment(simulator)
+            if let pilot=simulatorSummaryPilot,!pilot.finished,readyKey==current.key && current.key.kind == .combat{
+                try pilot.advance(core:c)
+                d.resetClock()
+                if pilot.finished{release()}
+                try refresh()
+                return
+            }
+            #endif
             // Audio updates are centralized here. The real intro renderer
             // will acknowledge presented frames (not a synthetic clock).
             if page != .settings{try a.core.update(core:c,presented:presented,revision:current.uiRevision);presented=false}
@@ -301,10 +321,22 @@ final class NP1160CampaignOwner:ObservableObject{
             if (current.canAdvance(ready:readyKey,active:active,menuOverlay:overlay) || (exitRequested && current.busy)) && page != .settings {
                 let key=current.key,mode=current.mode
                 let block=overlay || current.busy || current.paused || current.key.kind == .service
+                let tap=summaryTouch.wantsFire(active:current.summary,blocked:block)
+                // Source PC summary confirmation is the normal fire flag
+                // (Stage70CampaignPilot.cs), not NextMission/ContinueShop.
+                if tap{primary=NPFrameInput();primary.flags=1}
                 let advanced=try d.advance(at:now,primary:block ? NPFrameInput():primary,secondary:block ? NPFrameInput():secondary,uiBlocked:block,stopAfterTick:{
                     let next=try c.campaignRoute()
-                    return next.key != key || next.mode != mode
+                    return next.key != key || next.mode != mode || (tap && !next.summary)
                 })
+                if tap{summaryTouch.consume(ticks:advanced)
+                    #if targetEnvironment(simulator)
+                    let after=try c.campaignRoute()
+                    if advanced>0 && !after.summary{
+                        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED")
+                    }
+                    #endif
+                }
                 #if targetEnvironment(simulator)
                 if page == .campaign && key.kind == .combat && !block && simulatorNativeTicks<120{
                     simulatorNativeTicks+=advanced
@@ -333,7 +365,7 @@ final class NP1160CampaignOwner:ObservableObject{
         }catch{fail(String(describing:error))}
     }
     func background(_ isActive:Bool){
-        active=isActive;release();meter.reset();renderClock.reset();displayReading="";driver?.resetClock()
+        active=isActive;release();summaryTouch.cancel();meter.reset();renderClock.reset();displayReading="";driver?.resetClock()
         do{if isActive{try audio?.resume()}else{try audio?.suspend()}}catch{fail(String(describing:error))}
     }
 }
@@ -372,7 +404,7 @@ struct NP1160CampaignHost:View{
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels,radar:owner.hudRadarRows).colorMultiply(owner.paletteTint)}
                                 if route.bossArrival || route.scene == .tunnel || route.trophy{NP1160CinematicHUD(core:core,skip:{owner.command(.skipCinematic)},paused:route.paused,failed:owner.fail).colorMultiply(owner.paletteTint)}
-                                if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels).colorMultiply(owner.paletteTint)}
+                                if !owner.summary.isEmpty{NP1160SummaryOverlay(r:owner.summary,labels:owner.summaryLabels,touchPrompt:owner.physicalPad ? nil:NP1160SummaryTouch.title(language:owner.language),confirm:owner.confirmSummary).colorMultiply(owner.paletteTint)}
                                 if !owner.wheelRows.isEmpty{NP1160WheelOverlay(rows:owner.wheelRows,labels:owner.wheelLabels,failed:owner.fail).colorMultiply(owner.paletteTint)}
 
                                 if !route.paused && !route.lost && owner.loaded && !owner.physicalPad && !route.summary && !route.finale{touchControls(route)}
