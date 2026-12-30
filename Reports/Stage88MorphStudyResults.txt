@@ -1,0 +1,60 @@
+=== RAYS_PER_MESH_POSE=1 ===
+source nodes=33 vertices=98364 keys=9105 init_ms=136.308
+trial=0 rays=2376 refit_ms=12.560 mismatch_total=0
+mode=0 ray_ms=0.319 total_ms=12.879 nodes=21074 triangles=5028 hits=15
+mode=1 ray_ms=2.427 total_ms=2.427 nodes=73538 triangles=174091 hits=15
+mode=2 ray_ms=0.884 total_ms=0.884 nodes=47020 triangles=66247 hits=15
+trial=1 rays=2376 refit_ms=12.260 mismatch_total=0
+mode=0 ray_ms=0.292 total_ms=12.552 nodes=21074 triangles=5028 hits=15
+mode=1 ray_ms=2.310 total_ms=2.310 nodes=73538 triangles=174091 hits=15
+mode=2 ray_ms=0.840 total_ms=0.840 nodes=47020 triangles=66247 hits=15
+trial=2 rays=2376 refit_ms=12.310 mismatch_total=0
+mode=0 ray_ms=0.215 total_ms=12.525 nodes=21074 triangles=5028 hits=15
+mode=1 ray_ms=2.195 total_ms=2.195 nodes=73538 triangles=174091 hits=15
+mode=2 ray_ms=1.217 total_ms=1.217 nodes=47020 triangles=66247 hits=15
+bound_components_checked=63739872 mismatch_total=0
+=== RAYS_PER_MESH_POSE=5 ===
+source nodes=33 vertices=98364 keys=9105 init_ms=142.642
+trial=0 rays=11880 refit_ms=13.040 mismatch_total=0
+mode=0 ray_ms=1.900 total_ms=14.940 nodes=140594 triangles=42789 hits=44
+mode=1 ray_ms=10.196 total_ms=10.196 nodes=309706 triangles=561646 hits=44
+mode=2 ray_ms=3.813 total_ms=3.813 nodes=241460 triangles=288457 hits=44
+trial=1 rays=11880 refit_ms=13.133 mismatch_total=0
+mode=0 ray_ms=1.353 total_ms=14.486 nodes=140594 triangles=42789 hits=44
+mode=1 ray_ms=9.431 total_ms=9.431 nodes=309706 triangles=561646 hits=44
+mode=2 ray_ms=3.782 total_ms=3.782 nodes=241460 triangles=288457 hits=44
+trial=2 rays=11880 refit_ms=13.128 mismatch_total=0
+mode=0 ray_ms=1.329 total_ms=14.458 nodes=140594 triangles=42789 hits=44
+mode=1 ray_ms=7.433 total_ms=7.433 nodes=309706 triangles=561646 hits=44
+mode=2 ray_ms=5.693 total_ms=5.693 nodes=241460 triangles=288457 hits=44
+bound_components_checked=63739872 mismatch_total=0
+=== RAYS_PER_MESH_POSE=15 ===
+source nodes=33 vertices=98364 keys=9105 init_ms=138.974
+trial=0 rays=35640 refit_ms=13.414 mismatch_total=0
+mode=0 ray_ms=5.680 total_ms=19.095 nodes=413904 triangles=124328 hits=183
+mode=1 ray_ms=32.108 total_ms=32.108 nodes=916230 triangles=1654494 hits=183
+mode=2 ray_ms=12.214 total_ms=12.214 nodes=734930 triangles=921531 hits=183
+trial=1 rays=35640 refit_ms=14.114 mismatch_total=0
+mode=0 ray_ms=4.110 total_ms=18.225 nodes=413904 triangles=124328 hits=183
+mode=1 ray_ms=36.588 total_ms=36.588 nodes=916230 triangles=1654494 hits=183
+mode=2 ray_ms=13.165 total_ms=13.165 nodes=734930 triangles=921531 hits=183
+trial=2 rays=35640 refit_ms=15.784 mismatch_total=0
+mode=0 ray_ms=4.256 total_ms=20.040 nodes=413904 triangles=124328 hits=183
+mode=1 ray_ms=26.567 total_ms=26.567 nodes=916230 triangles=1654494 hits=183
+mode=2 ray_ms=21.094 total_ms=21.094 nodes=734930 triangles=921531 hits=183
+bound_components_checked=63739872 mismatch_total=0
+=== RAYS_PER_MESH_POSE=75 ===
+source nodes=33 vertices=98364 keys=9105 init_ms=156.923
+trial=0 rays=178200 refit_ms=14.283 mismatch_total=0
+mode=0 ray_ms=41.707 total_ms=55.990 nodes=2478256 triangles=1037418 hits=1067
+mode=1 ray_ms=169.862 total_ms=169.862 nodes=5146770 triangles=9078121 hits=1067
+mode=2 ray_ms=82.649 total_ms=82.649 nodes=4447782 triangles=6219371 hits=1067
+trial=1 rays=178200 refit_ms=14.205 mismatch_total=0
+mode=0 ray_ms=30.562 total_ms=44.766 nodes=2478256 triangles=1037418 hits=1067
+mode=1 ray_ms=191.972 total_ms=191.972 nodes=5146770 triangles=9078121 hits=1067
+mode=2 ray_ms=85.796 total_ms=85.796 nodes=4447782 triangles=6219371 hits=1067
+trial=2 rays=178200 refit_ms=18.447 mismatch_total=0
+mode=0 ray_ms=48.548 total_ms=66.995 nodes=2478256 triangles=1037418 hits=1067
+mode=1 ray_ms=157.446 total_ms=157.446 nodes=5146770 triangles=9078121 hits=1067
+mode=2 ray_ms=174.172 total_ms=174.172 nodes=4447782 triangles=6219371 hits=1067
+bound_components_checked=63739872 mismatch_total=0
