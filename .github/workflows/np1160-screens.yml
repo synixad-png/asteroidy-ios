@@ -1,4 +1,4 @@
-name: NP1160 Stage71 physical phone geometry and real touch overlay
+name: NP1160 Stage72 frame pacing and profiling
 on:
   push:
     branches: [np1160-ios-test]
@@ -25,6 +25,13 @@ jobs:
           set -euo pipefail
           swiftc ASTEROIDYiOS/NP1160HUDViewport.swift Tools/NP1160HUDLayoutTests.swift -o "$RUNNER_TEMP/np1160-hud-layout"
           "$RUNNER_TEMP/np1160-hud-layout"
+      - name: Verify pacing and exact HUD geometry before / after
+        run: |
+          set -euo pipefail
+          swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160PresentationMeter.swift Tools/NP1160FramePacingTests.swift -o "$RUNNER_TEMP/np1160-pacing"
+          "$RUNNER_TEMP/np1160-pacing"
+          swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160GaugeGeometry.swift Tools/NP1160GaugeGeometryTests.swift -o "$RUNNER_TEMP/np1160-gauge"
+          "$RUNNER_TEMP/np1160-gauge"
       - name: Configure actual x86_64 iOS simulator project
         run: |
           set -euo pipefail
@@ -59,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=73 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=74 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
       - name: Validate real game GPU completion and native physics
         run: |
@@ -108,8 +115,7 @@ jobs:
           echo "$TEST_KIND ORBIT_NAVIGATION_AND_GPU_READY=$OK" | tee -a sim-screens/results.txt
           if [ "$OK" -ne 1 ]; then FAILED=1;else xcrun simctl io "$UDID" screenshot sim-screens/orbit.png;fi
           # Cover the original six planet families on iPad. iPhone tests the cold audio bank.
-          MISSIONS="1"
-          if [ "$TEST_KIND" = iPhone ]; then MISSIONS="1 9"; fi
+          MISSIONS="1 5 9 13 17 21"
           for M in $MISSIONS; do
             xcrun simctl terminate "$UDID" "$BID" || true
             START=$(wc -l < sim-screens/mission-live.log)
@@ -124,6 +130,7 @@ jobs:
               if grep -q 'NP1160_FIRST_GPU_COMPLETE status=4 error=nil' "sim-screens/mission-$M.log" && grep -q "NP1160_RENDERER_READY.*level: $M," "sim-screens/mission-$M.log" && grep -q "NP1160_MISSION_NATIVE_TICKS mission=$M " "sim-screens/mission-$M.log"; then
                 if ! grep -q 'NP1160_TOUCH_STATE attached=false' "sim-screens/mission-$M.log"; then continue; fi
                 if [ "$TEST_KIND" = iPhone ] && ! grep -q NP1160_PHONE_TOUCH_LAYOUT "sim-screens/mission-$M.log"; then continue; fi
+                if [ "$(grep -c "NP1160_PERF mission=$M " "sim-screens/mission-$M.log" || true)" -lt 3 ]; then continue; fi
                 OK=1; break
               fi
               if grep -q 'integration.*NP1160 build\|NP1160_MODEL_FAILED\|NP1160_DRAW_FAILED\|NP1160_FIRST_GPU_COMPLETE status=5' "sim-screens/mission-$M.log"; then break; fi
@@ -159,7 +166,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage71-touch-layout-${{ matrix.kind }}
+          name: NP1160-stage72-frame-pacing-${{ matrix.kind }}
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

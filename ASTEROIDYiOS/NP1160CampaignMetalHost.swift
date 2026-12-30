@@ -8,12 +8,13 @@ import NP1160Core
 struct NP1160CampaignMetalHost:UIViewRepresentable{
     let driver:NP1160FrameDriver
     let route:NP1160CampaignRoute
+    let pulse:(NP1160CampaignRoute.Key,Double)->Void
     let ready:(NP1160CampaignRoute.Key)->Void
     let presented:()->Void
     let displayed:(Double)->Void
     let failed:(String)->Void
     var orbitNavigation:((NP1160OrbitNavigationFrame)->Void)?=nil
-    func makeCoordinator()->Coordinator{Coordinator(driver:driver,ready:ready,presented:presented,displayed:displayed,failed:failed,navigation:orbitNavigation)}
+    func makeCoordinator()->Coordinator{Coordinator(driver:driver,pulse:pulse,ready:ready,presented:presented,displayed:displayed,failed:failed,navigation:orbitNavigation)}
     func makeUIView(context:Context)->MTKView{
         let v=MTKView(frame:.zero,device:MTLCreateSystemDefaultDevice())
         v.colorPixelFormat = .bgra8Unorm;v.depthStencilPixelFormat = .depth32Float
@@ -27,14 +28,14 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
     }
     static func dismantleUIView(_ uiView:MTKView,coordinator:Coordinator){uiView.isPaused=true;uiView.delegate=nil;coordinator.stop()}
     final class Coordinator:NSObject,MTKViewDelegate{
-        private let driver:NP1160FrameDriver, ready:(NP1160CampaignRoute.Key)->Void, presented:()->Void,displayed:(Double)->Void,failed:(String)->Void
+        private let driver:NP1160FrameDriver, pulse:(NP1160CampaignRoute.Key,Double)->Void, ready:(NP1160CampaignRoute.Key)->Void, presented:()->Void,displayed:(Double)->Void,failed:(String)->Void
         var route:NP1160CampaignRoute?
         private var q:MTLCommandQueue?,arena:CarbonisFXStreamingBuffers568?,pass:NP1160CombatPass?
         private let navigation:((NP1160OrbitNavigationFrame)->Void)?
         private var key:NP1160CampaignRoute.Key?,announced=false,stopped=false
         private var arrival:NP1160MissionArrivalMetal?,orbit:NP1160OrbitMetal?
-        init(driver:NP1160FrameDriver,ready:@escaping(NP1160CampaignRoute.Key)->Void,presented:@escaping()->Void,displayed:@escaping(Double)->Void,failed:@escaping(String)->Void,navigation:((NP1160OrbitNavigationFrame)->Void)?){
-            self.driver=driver;self.ready=ready;self.presented=presented;self.displayed=displayed;self.failed=failed;self.navigation=navigation
+        init(driver:NP1160FrameDriver,pulse:@escaping(NP1160CampaignRoute.Key,Double)->Void,ready:@escaping(NP1160CampaignRoute.Key)->Void,presented:@escaping()->Void,displayed:@escaping(Double)->Void,failed:@escaping(String)->Void,navigation:((NP1160OrbitNavigationFrame)->Void)?){
+            self.driver=driver;self.pulse=pulse;self.ready=ready;self.presented=presented;self.displayed=displayed;self.failed=failed;self.navigation=navigation
         }
         func configure(_ view:MTKView,route:NP1160CampaignRoute){
             self.route=route
@@ -49,6 +50,9 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
             // MTKView UIKit display link is main-thread owned; all game access
             // also stays on main. Do not start a parallel simulation on a GPU callback.
             guard Thread.isMainThread,!stopped,let route,let d=view.device,let q,let arena else{return}
+            // Use one display-aligned simulation pulse before sampling the snapshot.
+            // Timer handles menus/loading and takes over only if draws cease.
+            pulse(route.key,ProcessInfo.processInfo.systemUptime)
             do{
                 let resolution=Int(try driver.core.settings(.choice,id:0))
                 let pixels=NP1160DrawableResolution.pixels(width:Double(view.bounds.width),height:Double(view.bounds.height),scale:Double(view.contentScaleFactor),choice:resolution)
@@ -85,3 +89,4 @@ struct NP1160CampaignMetalHost:UIViewRepresentable{
     }
 }
 #endif
+

@@ -52,6 +52,7 @@ final class NP1160CampaignOwner:ObservableObject{
     var paletteTint:Color{let q=NP1160PalettePolicy.color(paletteIndex);return Color(red:Double(q.x)/255,green:Double(q.y)/255,blue:Double(q.z)/255)}
     @Published private(set) var physicalPad=false
     private var meter=NP1160PresentationMeter()
+    private var renderClock=NP1160RenderClock()
     private var showCounter=true
     private var lastVerifiedKey:NP1160CampaignRoute.Key?
     #if targetEnvironment(simulator)
@@ -159,7 +160,7 @@ final class NP1160CampaignOwner:ObservableObject{
         #if targetEnvironment(simulator)
         if readyKey != key{Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_RENDERER_READY \(String(describing:key),privacy:.public)")}
         #endif
-        readyKey=key;loaded=true;driver?.resetClock()
+        readyKey=key;loaded=true;renderClock.reset();driver?.resetClock()
     }
     func rendererPresented(){
         #if targetEnvironment(simulator)
@@ -168,6 +169,19 @@ final class NP1160CampaignOwner:ObservableObject{
         presented=true
     }
     func rendererDisplayed(_ t:Double){guard page == .campaign,showCounter,!photoActive else{return};if let sample=meter.record(t){displayReading=sample}}
+    private var renderClockActive:Bool{
+        guard page == .campaign,loaded,!musicPending,let kind=route?.key.kind else{return false}
+        return kind == .combat || kind == .arrival || kind == .orbit
+    }
+    func renderPulse(_ key:NP1160CampaignRoute.Key,_ now:Double){
+        guard renderClockActive,route?.key==key else{return}
+        renderClock.recordRender(now)
+        pulse(now)
+    }
+    func timerPulse(_ now:Double){
+        if renderClock.shouldUseTimer(at:now,renderActive:renderClockActive){pulse(now)}
+        if !displayReading.isEmpty && displayReading != "— FPS" && meter.isStale(at:now){displayReading="— FPS"}
+    }
     private func refreshDisplay()throws{
         guard let c=core else{return};let next=try c.settings(.raw,id:6)==1,retro=try c.settings(.raw,id:5)==1
         if showCounter != next{showCounter=next;meter.reset();displayReading=""}
@@ -201,7 +215,7 @@ final class NP1160CampaignOwner:ObservableObject{
             if pending != musicPending{musicPending=pending;musicProgress=0;if pending{readyKey=nil;loaded=false;driver?.resetClock()}}
             if pending{let progress=Int(max(0,min(999,try audio.core.state().work)))/10;if progress != musicProgress{musicProgress=progress}}
         }else if musicPending{musicPending=false}
-        if route?.key != r.key{release();readyKey=nil;loaded=false;presented=false;meter.reset();displayReading="";driver?.resetClock()}
+        if route?.key != r.key{release();readyKey=nil;loaded=false;presented=false;meter.reset();renderClock.reset();displayReading="";driver?.resetClock()}
         if route != r{route=r}
         if black != state.scene_black{black=state.scene_black}
         if introTime != state.intro_time{introTime=state.intro_time}
@@ -266,7 +280,7 @@ final class NP1160CampaignOwner:ObservableObject{
                 }
             }
             let secondary=r.coop && controllers.count>1 ? try pad(controllers[1],player:1).0:NPFrameInput()
-            if page == .campaign && !r.busy && !r.lost && !r.paused && r.key.kind != .service{
+            if edge != 0 && page == .campaign && !r.busy && !r.lost && !r.paused && r.key.kind != .service{
                 let state=try c.campaignState()
                 if edge&2 != 0 && state.wheel_open==0{_ = try c.command(r.paused ? .resume:.pause)}
                 else if !r.paused && state.wheel_open==0 && readyKey == r.key{
@@ -313,13 +327,13 @@ final class NP1160CampaignOwner:ObservableObject{
             if page == .campaign && route?.key.kind == .combat{
                 let next=try c.hudUIFrame(seconds:now)
                 let labels=next[0]>0 ? try (0..<33).map{try c.hudUIText(Int32($0))}:[]
-                hudRows=next;hudRadarRows=try c.hudRadar();if hudLabels != labels{hudLabels=labels}
+                if hudRows != next{hudRows=next};let radar=try c.hudRadar();if hudRadarRows != radar{hudRadarRows=radar};if hudLabels != labels{hudLabels=labels}
             }else if !hudRows.isEmpty{hudRows=[];hudLabels=[];hudRadarRows=[]}
 
         }catch{fail(String(describing:error))}
     }
     func background(_ isActive:Bool){
-        active=isActive;release();meter.reset();displayReading="";driver?.resetClock()
+        active=isActive;release();meter.reset();renderClock.reset();displayReading="";driver?.resetClock()
         do{if isActive{try audio?.resume()}else{try audio?.suspend()}}catch{fail(String(describing:error))}
     }
 }
@@ -353,7 +367,7 @@ struct NP1160CampaignHost:View{
                         ZStack{
                             switch route.key.kind{
                             case .combat:
-                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
+                                NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 if !owner.hudRows.isEmpty{NP1160CombatHUDOverlay(rows:owner.hudRows,labels:owner.hudLabels,radar:owner.hudRadarRows).colorMultiply(owner.paletteTint)}
@@ -363,14 +377,14 @@ struct NP1160CampaignHost:View{
 
                                 if !route.paused && !route.lost && owner.loaded && !owner.physicalPad && !route.summary && !route.finale{touchControls(route)}
                             case .orbit:
-                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail,orbitNavigation:owner.orbitNavigated).ignoresSafeArea()
+                                NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail,orbitNavigation:owner.orbitNavigated).ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{
                                     if !owner.physicalPad{touchControls(route)}
                                     NP1160OrbitHUD(rows:owner.orbitRows,language:Int(owner.language),navigation:owner.orbitNavigation,select:{owner.command(.selectOrbit,value:$0)},enter:{owner.command(.confirmOrbit)}).colorMultiply(owner.paletteTint)
                                 }
                             case .arrival:
-                                NP1160CampaignMetalHost(driver:driver,route:route,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
+                                NP1160CampaignMetalHost(driver:driver,route:route,pulse:owner.renderPulse,ready:owner.rendererReady,presented:owner.rendererPresented,displayed:owner.rendererDisplayed,failed:owner.fail)
                                     .ignoresSafeArea()
                                 if !owner.loaded{ProgressView().tint(.white)}
                                 else if !route.paused{NP1160ArrivalHUD(mission:Int(route.level),time:owner.introTime,language:Int(owner.language),skip:{owner.command(.skipCinematic)}).colorMultiply(owner.paletteTint)}
@@ -417,7 +431,7 @@ struct NP1160CampaignHost:View{
                 }.padding(24).frame(maxWidth:720).foregroundStyle(.white).background(.black)
             }
         }.ignoresSafeArea().statusBarHidden(true).environment(\.np1160Insets,touchInsets).background{W3SafeAreaReader568(insets:$touchInsets).frame(width:0,height:0).allowsHitTesting(false)}.onAppear{owner.begin()}
-         .onReceive(tick){_ in owner.pulse(ProcessInfo.processInfo.systemUptime)}
+         .onReceive(tick){_ in owner.timerPulse(ProcessInfo.processInfo.systemUptime)}
          .onChange(of:lifecycle){value in owner.background(value == .active)}
          .alert("NEBULANCE PRIME",isPresented:Binding(get:{owner.notice != nil},set:{if !$0{owner.notice=nil}})){Button("OK"){owner.notice=nil}}message:{Text(owner.notice ?? "")}
     }

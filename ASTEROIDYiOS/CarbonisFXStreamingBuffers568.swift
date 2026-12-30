@@ -26,6 +26,16 @@ final class CarbonisFXStreamingBuffers568 {
 
     func beginFrame() {
         inFlight.wait()
+        acquireSlot()
+    }
+    // A busy GPU must not stall UIKit/input waiting on a shared arena.
+    // The existing blocking API remains for the old renderer routes.
+    func tryBeginFrame()->Bool {
+        guard inFlight.wait(timeout:.now()) == .success else{return false}
+        acquireSlot()
+        return true
+    }
+    private func acquireSlot() {
         slot=(slot+1)%3
         uploadedBytes=0
         allocations=0
@@ -61,6 +71,8 @@ final class CarbonisFXStreamingBuffers568 {
     /// construction fails; iPad never calls this rollback path.
     func abortFrame() {
         guard slot>=0 else {return}
+        // No command owns this reservation; keep FIFO slot ordering.
+        slot=(slot+2)%3
         inFlight.signal()
     }
     func completeFrame(_ command:MTLCommandBuffer) {
@@ -80,3 +92,4 @@ final class CarbonisFXStreamingBuffers568 {
         }
     }
 }
+

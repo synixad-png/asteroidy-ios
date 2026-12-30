@@ -1,8 +1,6 @@
 #if NP1160_NATIVE_CORE
 import Foundation
-#if targetEnvironment(simulator)
 import OSLog
-#endif
 import MetalKit
 import simd
 import NP1160Core
@@ -18,6 +16,7 @@ final class NP1160CombatPass {
         (.shield,.itemShield),(.boost,.itemBoost),
         (.energy,.itemEnergy),(.bomb,.itemBomb),(.coin,.itemCoins)]
     private let modelsToLoad:[(Family,Source)]
+    private let performance=NP1160CombatPerformanceMeter()
     private let mission:Int32
     private let enemyFamily:Family
     private let driver:NP1160FrameDriver
@@ -382,13 +381,16 @@ final class NP1160CombatPass {
         guard !stopped else{return false}
         do{
             guard let models=try readyModels() else{return false}
-            guard view.drawableSize.width>0,view.drawableSize.height>0,
-                  let drawable=view.currentDrawable,
-                  let command=queue.makeCommandBuffer() else{return false}
+            guard view.drawableSize.width>0,view.drawableSize.height>0 else{return false}
+            let begin=ProcessInfo.processInfo.systemUptime
+            guard arena.tryBeginFrame() else{performance.skipped();return false}
+            var submitted=false
+            defer{if !submitted{arena.abortFrame()}}
+            guard let drawable=view.currentDrawable,let command=queue.makeCommandBuffer() else{return false}
             let at=ProcessInfo.processInfo.systemUptime
+            let drawableWait=at-begin
             if !started{if !presentationOnly{driver.resetClock()};started=true}
             let aspect=Float(view.drawableSize.width/view.drawableSize.height)
-            arena.beginFrame()
             do{
                 if !presentationOnly{try driver.advance(at:at,primary:input())}
                 try driver.present{snapshot,actors in
@@ -813,7 +815,7 @@ final class NP1160CombatPass {
                     }
                     trophyWorld?.commitOrbit(matrices,portal:portalRows,approach:approach)
                 }
-            }catch{arena.abortFrame();throw error}
+            }catch{throw error}
             try palette.encode(command,drawable:drawable.texture,core:driver.core)
             if driver.core.photoActive && driver.core.photoCapturePending && !view.framebufferOnly{
                 driver.core.photoCapturePending=false
@@ -831,7 +833,14 @@ final class NP1160CombatPass {
                 }
             }
             #endif
-            command.present(drawable);arena.completeFrame(command);command.commit();return true
+            let cpu=ProcessInfo.processInfo.systemUptime-at
+            let uploaded=arena.uploadedBytes,allocations=arena.allocations
+            let measuredMission=mission
+            command.addCompletedHandler{[performance] completed in
+                performance.record(mission:measuredMission,cpu:cpu,drawableWait:drawableWait,
+                    gpu:completed.gpuEndTime-completed.gpuStartTime,uploaded:uploaded,allocations:allocations)
+            }
+            command.present(drawable);arena.completeFrame(command);submitted=true;command.commit();return true
         }catch{
             stopped=true
             #if targetEnvironment(simulator)
@@ -842,3 +851,4 @@ final class NP1160CombatPass {
     }
 }
 #endif
+

@@ -3,8 +3,7 @@ import SwiftUI
 enum NP1160HudPainter{
     static func col(_ r:Double,_ g:Double,_ b:Double,_ a:Double=255)->Color{Color(red:r/255,green:g/255,blue:b/255).opacity(a/255)}
     static func energyWave(_ x:Float,_ time:Double,_ seed:Float)->Float{
-        let a=Double(x)*17.3-time*2.9+Double(seed),b=Double(x)*41.7+time*4.3+Double(seed)*1.73,d=Double(x)*82.9-time*5.8+Double(seed)*0.57
-        return Float(0.53*sin(a)+0.30*sin(b)+0.17*sin(d))
+        NP1160GaugeGeometry.energyWave(x,time,seed)
     }
     static func tint(_ style:Int,_ layer:Int)->Color{
         let rgba:[[[Double]]]=[[[255,32,23,18],[255,41,24,46],[231,20,11,128],[255,60,31,210],[255,205,150,235]],[[255,93,6,20],[255,124,17,53],[238,103,5,140],[255,178,38,223],[255,237,166,242]],[[37,255,50,18],[55,252,56,49],[16,205,47,129],[104,255,72,212],[228,255,187,236]]]
@@ -36,16 +35,16 @@ enum NP1160HudPainter{
                     line(c,CGFloat(x),CGFloat(y+9.3),CGFloat(x+width-2),CGFloat(y+9.3),col(74,101,111,55),0.7)
                     guard length>=0.05 else{return}
                     let steps=max(4,min(34,Int(ceil(length/5))))
+                    // Samples are identical in all five translucent layers. Evaluate
+                    // the source wave once per x, then use the exact same layer math.
+                    let samples=NP1160GaugeGeometry.samples(length:length,width:width,left:left,time:time,style:style,steps:steps)
+                    let radius:[Float]=[9.1,6.9,4.1,2.35,0.78],jitter:[Float]=[2.6,2.35,1.65,0.88,0.36]
                     for layer in 0..<5{
-                        let radius:[Float]=[9.1,6.9,4.1,2.35,0.78],jitter:[Float]=[2.6,2.35,1.65,0.88,0.36]
-                        var top=[CGPoint](),bottom=[CGPoint]()
-                        for i in 0...steps{
-                            let local=length*Float(i)/Float(steps),coord=local/(width-2),px=left+local
-                            let flow=Float(0.42*sin(Double(coord)*8.1-time*2.1+Double(style)*0.73))
-                            let topNoise=energyWave(coord,time,Float(style)*0.91+1.2),bottomNoise=energyWave(coord,time,Float(style)*0.67+3.8)
-                            let cap=min(1,max(0.16,min((local+3)/6,(length-local+2)/7))),half=radius[layer]*cap
-                            top.append(CGPoint(x:CGFloat(px),y:CGFloat(y+4.5+flow-half+topNoise*jitter[layer]*cap)))
-                            bottom.append(CGPoint(x:CGFloat(px),y:CGFloat(y+4.5+flow+half+bottomNoise*jitter[layer]*cap)))
+                        var top=[CGPoint](),bottom=[CGPoint]();top.reserveCapacity(samples.count);bottom.reserveCapacity(samples.count)
+                        for sample in samples{
+                            let point=sample.edges(y:y,radius:radius[layer],jitter:jitter[layer])
+                            top.append(CGPoint(x:CGFloat(sample.x),y:CGFloat(point.0)))
+                            bottom.append(CGPoint(x:CGFloat(sample.x),y:CGFloat(point.1)))
                         }
                         poly(c,top+Array(bottom.reversed()),tint(style,layer))
                     }
@@ -160,3 +159,4 @@ struct NP1160CombatHUDOverlay:View{
     }
 }
 #endif
+
