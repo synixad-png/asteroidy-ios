@@ -30,6 +30,16 @@ struct NP1160PostShopMenu: View {
     private let tick=Timer.publish(every:1.0/60,on:.main,in:.common).autoconnect()
     private let ink=Color(red:241/255,green:245/255,blue:247/255), muted=Color(red:169/255,green:188/255,blue:203/255), pearl=Color(red:1,green:250/255,blue:242/255)
     private func rect(_ i:Int)->CGRect{CGRect(x:CGFloat(r[i]),y:CGFloat(r[i+1]),width:CGFloat(r[i+2]),height:CGFloat(r[i+3]))}
+    #if targetEnvironment(simulator)
+    private func announceCoordinateTargets(layout:NP1160HUDViewport,size:CGSize){
+        guard NP1160TestTouchSignal.enabled,r[0]==4,!requestPending,!submittedContinue else{return}
+        for (i,event) in [(9,"serviceItem9"),(12,"serviceContinue")] where r[33+6*i]>0{
+            let b=rect(34+6*i),p=layout.point(Double(b.midX),Double(b.midY),.center)
+            NP1160TestTouchSignal.target(event,point:p,size:size)
+        }
+    }
+    #endif
+
     var body:some View {
         GeometryReader { g in
             let layout=NP1160HUDViewport(size:g.size,insets:insets),k=CGFloat(layout.scale), focus=Int(r[4]), ship=Int(r[2])
@@ -78,6 +88,11 @@ struct NP1160PostShopMenu: View {
                     }
                 }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).position(layout.point(640,360,.center))
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
+            #if targetEnvironment(simulator)
+            .onAppear{announceCoordinateTargets(layout:layout,size:g.size)}
+            .onChange(of:r[33+6*12]){_,_ in announceCoordinateTargets(layout:layout,size:g.size)}
+            .onChange(of:r[33+6*9]){_,_ in announceCoordinateTargets(layout:layout,size:g.size)}
+            #endif
         }.ignoresSafeArea().onAppear{step(1)}.onReceive(tick){_ in
             var key:Int32=0
             let now=ProcessInfo.processInfo.systemUptime
@@ -134,6 +149,10 @@ struct NP1160PostShopMenu: View {
             r=try core.postShopFrame(seconds:ProcessInfo.processInfo.systemUptime,action:action,key:key,x:x,y:y,reduced:reduced)
             if action != 0 || t[24].isEmpty{t=try (0..<45).map{try core.postShopText(index:Int32($0))}}
             if r[20]>0{try audio.core.control(.menuCue)}
+            #if targetEnvironment(simulator)
+            if action==4 && r[0]==4 && Int(r[4])==9{NP1160TestTouchSignal.publish("serviceItem9Selected")}
+            #endif
+
             // A deferred PC scene transition can refuse entry if its source
             // isn't prepared. Only the actual native mode change ends input.
             if r[0] != 4{finished=true;changed()}else if action != 0 && r[7]>0{changed()}
@@ -141,4 +160,3 @@ struct NP1160PostShopMenu: View {
     }
 }
 #endif
-

@@ -1,5 +1,29 @@
 #if NP1160_NATIVE_CORE
 import SwiftUI
+#if targetEnvironment(simulator)
+import Darwin
+import OSLog
+
+/// Passive test-only readiness handshake. No game input or state change:
+/// the test runner still sends ordinary screen touches through XCTest.
+enum NP1160TestTouchSignal {
+    static let enabled=ProcessInfo.processInfo.environment["NP1160_TEST_COORD_TOUCH"]=="1"
+    static func publish(_ event:String,state:UInt64=1){
+        guard enabled,state>0 else{return}
+        let name="com.synixad.nebulance.test.coordinate."+event
+        var token:Int32=0
+        guard notify_register_check(name,&token)==0 else{return}
+        defer{notify_cancel(token)}
+        guard notify_set_state(token,state)==0,notify_post(name)==0 else{return}
+        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_COORD_TOUCH_SIGNAL event=\(event,privacy:.public) state=\(state,privacy:.public)")
+    }
+    static func target(_ event:String,point:CGPoint,size:CGSize){
+        let x=Double(point.x/size.width),y=Double(point.y/size.height)
+        guard x.isFinite,y.isFinite,x>0,y>0,x<1,y<1 else{return}
+        publish(event,state:(UInt64((x*1_000_000).rounded())<<32)|UInt64((y*1_000_000).rounded()))
+    }
+}
+#endif
 /// Existing mission and boss-cave summary, over the live world (no backdrop).
 /// The host supplies the state from the same authoritative campaign session.
 struct NP1160SummaryOverlay:View{
@@ -75,10 +99,14 @@ struct NP1160SummaryOverlay:View{
                         .accessibilityLabel(touchPrompt ?? labels.last ?? "Continue")
                         .accessibilityIdentifier("np1160.summary.continue")
                         .disabled(r[3]<=0)
+                        #if targetEnvironment(simulator)
+                        .onAppear{if r[3]>0{NP1160TestTouchSignal.publish("summaryArmed")}}
+                        .onChange(of:r[3]){_,value in if value>0{NP1160TestTouchSignal.publish("summaryArmed")}}
+                        #endif
+
                 }
             }
         }
     }
 }
 #endif
-
