@@ -91,9 +91,6 @@ final class NP1160CombatPass {
     #if targetEnvironment(simulator)
     private var simulatorReportedSubmission=false
     private var simulatorTunnelGeneration:Int32?
-    private let eclipseABEnabled=ProcessInfo.processInfo.environment["NP1160_TEST_ECLIPSE_CLIP_AB"]=="1"
-    private var eclipseABPairs=0,eclipseABLast:Double=0
-
     #endif
 
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,
@@ -704,9 +701,6 @@ final class NP1160CombatPass {
                         environment=filmSky.environment(objects:atlas,modernGalaxy:skySettings.modern)
                     }
                     profile?.mark("mirror")
-                    #if targetEnvironment(simulator)
-                    var eclipseAB: (() throws -> Void)?
-                    #endif
                     let pass=try solarPost.scenePass(width:width,height:height)
                     let msaaEnabled=try msaaTargets.configure(pass,requested:antiAlias)
                     NP1160RenderPassProfiler.attach(pass,"world")
@@ -726,31 +720,9 @@ final class NP1160CombatPass {
                     profile?.mark("world_sky")
                     if let terrain {terrain.encode(encoder,frame:frame,matrices:matrices,lavaPower:lavaStrength,shadow:shadow,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}
                     else if let planet,let index=planetIndex,let buffer=instanceBuffer {
-                        // Cull only undeformed ECLIPSE armor in the main planet
-                        // pass; identical source rig, materials and draw order.
-                        let offset=index*MemoryLayout<simd_float4x4>.stride
-                        let eclipseClip:NP1160EclipseClip?=(13...16).contains(frame.level) && !approach ?
-                            NP1160EclipseClip(projection:matrices.projection,view:matrices.view,model:instances[index]):nil
-                        var n=planet.encode(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
-                            offset:offset,count:1,variant:nil,shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:cut,portalCut:portalCut,eclipseClip:eclipseClip)
-                        // Preserve the original missing-variant failure test,
-                        // even for an entire planet outside the frustum.
-                        if n==0 && eclipseClip != nil{
-                            n=planet.encode(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
-                                offset:offset,count:1,variant:nil,shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)
-                        }
+                        let n=planet.encode(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
+                            offset:index*MemoryLayout<simd_float4x4>.stride,count:1,variant:nil,shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)
                         if n==0{throw Failure.missingVariant(Int(frame.level))}
-                        #if targetEnvironment(simulator)
-                        if eclipseABEnabled,let eclipseClip,eclipseABPairs<6,at-eclipseABLast>=2,weatherFrame.clock>3{
-                            eclipseABPairs+=1;eclipseABLast=at
-                            let pair=eclipseABPairs,env=environment,light=relayLight,wf=weatherFrame
-                            eclipseAB={
-                                try planet.validateEclipseClip(device:self.device,command:command,pair:pair,
-                                    frame:wf,matrices:matrices,instances:buffer,offset:offset,shadow:shadow,environment:env,
-                                    relayLight:light,burrowCut:cut,portalCut:portalCut,clip:eclipseClip,aspect:aspect)
-                            }
-                        }
-                        #endif
                         if morphTrailPercent>0{
                             planet.encodeMorphTrail(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
                                 offset:index*MemoryLayout<simd_float4x4>.stride,shadow:shadow,environment:environment,
@@ -910,10 +882,6 @@ final class NP1160CombatPass {
                         }
                     })
                     profile?.mark("post")
-                    #if targetEnvironment(simulator)
-                    if let eclipseAB{try eclipseAB();profile?.mark("eclipse_validation_extra")}
-                    #endif
-
                     if presentationOnly && !approach && !driver.core.cachedHudRows.isEmpty{
                         if hudStatus==nil{hudStatus=try NP1160HudStatusMetal(device:device)}
                         try hudStatus?.encode(command,drawable:drawable.texture,core:driver.core,arena:arena,frame:frame,icons:models,shadow:shadow,environment:environment,layout:NP1160HUDViewport(view:view))
@@ -962,3 +930,6 @@ final class NP1160CombatPass {
     }
 }
 #endif
+
+
+

@@ -1,35 +1,9 @@
 #if NP1160_NATIVE_CORE
 import Foundation
-import OSLog
 import MetalKit
 import GLTFKit2
 import simd
 import NP1160Core
-
-/// Conservative side-plane rejection of an undeformed local bounding sphere.
-/// The source vertex shader transforms ECLIPSE's authored positions with
-/// projection * view * instance * node; only a whole primitive outside
-/// one of those four clip planes may be skipped. Near/far stay on GPU.
-struct NP1160EclipseClip {
-    let planes:(SIMD4<Float>,SIMD4<Float>,SIMD4<Float>,SIMD4<Float>)
-    init(projection:simd_float4x4,view:simd_float4x4,model:simd_float4x4){
-        let t=simd_transpose(projection*view*model),w=t.columns.3
-        planes=(w+t.columns.0,w-t.columns.0,w+t.columns.1,w-t.columns.1)
-    }
-    func excludes(center:SIMD3<Float>,radius:Float,node:simd_float4x4)->Bool{
-        guard radius.isFinite,radius>0,center.x.isFinite,center.y.isFinite,center.z.isFinite else{return false}
-        let t=simd_transpose(node)
-        func outside(_ plane:SIMD4<Float>)->Bool {
-            let q=t*plane,p=SIMD3(q.x,q.y,q.z)
-            let value=simd_dot(p,center)+q.w,extent=radius*simd_length(p)
-            let magnitude=simd_dot(SIMD3(abs(p.x),abs(p.y),abs(p.z)),SIMD3(abs(center.x),abs(center.y),abs(center.z)))+abs(q.w)+extent
-            // Outward slack for independently rounded CPU/GPU matrix association.
-            let margin=max(0.1,magnitude*0.002)
-            return value.isFinite && extent.isFinite && margin.isFinite && value+extent < -margin
-        }
-        return outside(planes.0) || outside(planes.1) || outside(planes.2) || outside(planes.3)
-    }
-}
 
 /// Indexed, opaque GLB input adapter using the existing GLTFKit2 decoder.
 /// The native source asset IDs are verified before GLTFKit2 import; no
@@ -408,7 +382,7 @@ final class NP1160StaticGLBMetal {
     @discardableResult
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 instances:MTLBuffer?,offset:Int,count:Int,variant:Int?,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
-                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false,hudIcon:Bool=false,ghostMatrix:simd_float4x4?=nil,ghostAlpha:Float=0,eclipseClip:NP1160EclipseClip?=nil) -> Int{
+                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false,hudIcon:Bool=false,ghostMatrix:simd_float4x4?=nil,ghostAlpha:Float=0) -> Int{
         guard count>0 else{return 0}
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder);searchlights.bind(encoder)
         if ghostMatrix != nil{
@@ -433,9 +407,6 @@ final class NP1160StaticGLBMetal {
         for draw in draws where variant==nil || draw.node==variant{
             let p=draw.primitive
             guard var resolved=resolvedDraw(draw,robotPose:robotPose,tunnel:tunnel) else{continue}
-            if source == .eclipse,p.morphCount==0,let eclipseClip,
-               variant==nil,count==1,reflected==nil,skyMatrix==nil,filmMatrix==nil,atlasMatrix==nil,!filmInstances,!tunnel,!hudIcon,ghostMatrix==nil,robotPose==nil,
-               eclipseClip.excludes(center:p.boundsCenter,radius:p.boundsRadius,node:resolved.0){continue}
             if let ghostMatrix{
                 guard abs(simd_determinant(ghostMatrix))>1e-20 else{continue}
                 resolved.0=ghostMatrix;resolved.1=simd_transpose(simd_inverse(ghostMatrix))
@@ -490,58 +461,6 @@ final class NP1160StaticGLBMetal {
         encoder.setCullMode(.none)
         return encoded
     }
-#if targetEnvironment(simulator)
-    /// Test-only actual planet draw using the very same source frame/pose,
-    /// shadow, lighting, texture objects, cuts and shader. Two independent
-    /// small targets with identical clears; no gameplay or camera advances.
-    func validateEclipseClip(device:MTLDevice,command:MTLCommandBuffer,pair:Int,
-                            frame:NPRenderFrame,matrices:NP1160FrameMatrices,instances:MTLBuffer,
-                            offset:Int,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
-                            relayLight:NP1160RelayLight,burrowCut:NP1160BurrowCut,portalCut:NP1160PortalCut,
-                            clip:NP1160EclipseClip,aspect:Float)throws{
-        let width=320,height=max(1,Int(Float(width)/aspect))
-        let colorDesc=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.bgra8Unorm,width:width,height:height,mipmapped:false)
-        colorDesc.storageMode = .shared;colorDesc.usage = [.renderTarget,.shaderRead]
-        let depthDesc=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:width,height:height,mipmapped:false)
-        depthDesc.storageMode = .private;depthDesc.usage = .renderTarget
-        guard let a=device.makeTexture(descriptor:colorDesc),let b=device.makeTexture(descriptor:colorDesc),
-              let da=device.makeTexture(descriptor:depthDesc),let db=device.makeTexture(descriptor:depthDesc) else{throw Failure.metal}
-        func render(_ target:MTLTexture,_ depthTarget:MTLTexture,_ candidate:Bool)throws->(Int,Double){
-            let pass=MTLRenderPassDescriptor()
-            pass.colorAttachments[0].texture=target;pass.colorAttachments[0].loadAction = .clear
-            pass.colorAttachments[0].clearColor=MTLClearColorMake(0,0,0,1);pass.colorAttachments[0].storeAction = .store
-            pass.depthAttachment.texture=depthTarget;pass.depthAttachment.loadAction = .clear
-            pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .dontCare
-            guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
-            let start=ProcessInfo.processInfo.systemUptime
-            let count=encode(e,frame:frame,matrices:matrices,instances:instances,offset:offset,count:1,variant:nil,
-                shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:burrowCut,portalCut:portalCut,
-                eclipseClip:candidate ? clip:nil)
-            let ms=(ProcessInfo.processInfo.systemUptime-start)*1000
-            e.endEncoding()
-            return(count,ms)
-        }
-        let base:(Int,Double),candidate:(Int,Double)
-        if pair%2==0{base=try render(a,da,false);candidate=try render(b,db,true)}
-        else{candidate=try render(b,db,true);base=try render(a,da,false)}
-        let mission=frame.level
-        command.addCompletedHandler{ completed in
-            let rowBytes=width*4,bytes=rowBytes*height
-            var lhs=[UInt8](repeating:0,count:bytes),rhs=lhs
-            if completed.status == .completed {
-                let region=MTLRegionMake2D(0,0,width,height)
-                lhs.withUnsafeMutableBytes{a.getBytes($0.baseAddress!,bytesPerRow:rowBytes,from:region,mipmapLevel:0)}
-                rhs.withUnsafeMutableBytes{b.getBytes($0.baseAddress!,bytesPerRow:rowBytes,from:region,mipmapLevel:0)}
-            }
-            var changed=0,painted=0
-            for i in stride(from:0,to:bytes,by:4){
-                if lhs[i] != rhs[i] || lhs[i+1] != rhs[i+1] || lhs[i+2] != rhs[i+2] || lhs[i+3] != rhs[i+3]{changed+=1}
-                if lhs[i] != 0 || lhs[i+1] != 0 || lhs[i+2] != 0{painted+=1}
-            }
-            Logger(subsystem:"com.synixad.nebulance",category:"performance").notice("NP1160_ECLIPSE_CLIP_AB mission=\(mission,privacy:.public) pair=\(pair,privacy:.public) base_draws=\(base.0,privacy:.public) candidate_draws=\(candidate.0,privacy:.public) base_ms=\(base.1,privacy:.public) candidate_ms=\(candidate.1,privacy:.public) pixels=\(width*height,privacy:.public) painted=\(painted,privacy:.public) differences=\(changed,privacy:.public) status=\(completed.status.rawValue,privacy:.public) error=\(String(describing:completed.error),privacy:.public)")
-        }
-    }
-#endif
-
 }
 #endif
+
