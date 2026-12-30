@@ -1,4 +1,4 @@
-name: NP1160 Stage74 tile GPU and pickup optimization
+name: NP1160 Stage75 per-planet phase profile and pose optimization
 on:
   push:
     branches: [np1160-ios-test]
@@ -36,6 +36,8 @@ jobs:
           "$RUNNER_TEMP/np1160-summary-touch"
           swiftc -O -D NP1160_NATIVE_CORE InteropNP1160/NP1160MirrorMath.swift ASTEROIDYiOS/NP1160ConservativeBounds.swift Tools/NP1160ConservativeBoundsTests.swift -o "$RUNNER_TEMP/np1160-bounds"
           "$RUNNER_TEMP/np1160-bounds"
+          swiftc -O InteropNP1160/NP1160PoseMatrixCache.swift Tools/NP1160PoseMatrixCacheTests.swift -o "$RUNNER_TEMP/np1160-pose-cache"
+          "$RUNNER_TEMP/np1160-pose-cache"
       - name: Configure actual x86_64 iOS simulator project
         run: |
           set -euo pipefail
@@ -70,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=76 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=77 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
       - name: Validate real game GPU completion and native physics
         run: |
@@ -123,7 +125,7 @@ jobs:
           for M in $MISSIONS; do
             xcrun simctl terminate "$UDID" "$BID" || true
             START=$(wc -l < sim-screens/mission-live.log)
-            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_MIRROR_TILE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID" | tee "sim-screens/launch-$M.txt")
+            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_MIRROR_TILE=1 SIMCTL_CHILD_NP1160_TEST_GPU_PROFILE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID" | tee "sim-screens/launch-$M.txt")
             PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
             [[ "$PID" =~ ^[0-9]+$ ]]
             OK=0
@@ -136,6 +138,7 @@ jobs:
                 if [ "$TEST_KIND" = iPhone ] && ! grep -q NP1160_PHONE_TOUCH_LAYOUT "sim-screens/mission-$M.log"; then continue; fi
                 if [ "$(grep -c "NP1160_PERF mission=$M " "sim-screens/mission-$M.log" || true)" -lt 3 ]; then continue; fi
                 if [ "$M" = 9 ] && ! grep -q 'NP1160_MIRROR_TILE_EXACT pixels=12288' "sim-screens/mission-$M.log"; then continue; fi
+                if [ "$(grep -c "NP1160_PHASE mission=$M " "sim-screens/mission-$M.log" || true)" -lt 2 ]; then continue; fi
                 OK=1; break
               fi
               if grep -q 'integration.*NP1160 build\|NP1160_MODEL_FAILED\|NP1160_DRAW_FAILED\|NP1160_FIRST_GPU_COMPLETE status=5' "sim-screens/mission-$M.log"; then break; fi
@@ -177,7 +180,7 @@ jobs:
           xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/summary-touch.log 2>&1 &
           LOGPID=$!
           trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=76 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealMissionSummaryAcceptsTouch -resultBundlePath "$RUNNER_TEMP/np1160-summary.xcresult" test | tee sim-screens/summary-xctest.txt
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=77 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealMissionSummaryAcceptsTouch -resultBundlePath "$RUNNER_TEMP/np1160-summary.xcresult" test | tee sim-screens/summary-xctest.txt
           grep -q NP1160_SUMMARY_REAL_READY sim-screens/summary-touch.log
           grep -q NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED sim-screens/summary-touch.log
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/np1160-summary.xcresult" --output-path sim-screens/summary-attachments || true
@@ -185,7 +188,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage74-mobile-gpu-${{ matrix.kind }}
+          name: NP1160-stage75-phase-profile-${{ matrix.kind }}
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7

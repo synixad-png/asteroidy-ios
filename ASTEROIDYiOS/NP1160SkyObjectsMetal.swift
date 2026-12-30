@@ -70,7 +70,8 @@ final class NP1160SkyObjectsMetal {
             pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].storeAction = .store;pass.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0)
             pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .dontCare
             let rotation=simd_float4x4(simd_quatf(angle:17*Float.pi/180,axis:SIMD3(1,0,0)))*simd_float4x4(simd_quatf(angle:NP1160SkyProjection.rotation(style,time:frame.clock)*Float.pi/180,axis:SIMD3(0,1,0)))
-            guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
+            NP1160RenderPassProfiler.attach(pass,"sky_object")
+        guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal}
             if style==0{
                 aether.sky(e,frame:sf,matrices:matrices,rotation:rotation,shadow:shadow)
             }else if style==1{

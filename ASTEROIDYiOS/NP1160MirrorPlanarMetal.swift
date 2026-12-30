@@ -173,6 +173,7 @@ final class NP1160MirrorPlanarMetal {
         mark.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0);mark.colorAttachments[0].storeAction = .store
         mark.depthAttachment.texture=ds;mark.depthAttachment.loadAction = .clear;mark.depthAttachment.clearDepth=1;mark.depthAttachment.storeAction = .dontCare
         mark.stencilAttachment.texture=ds;mark.stencilAttachment.loadAction = .clear;mark.stencilAttachment.clearStencil=0;mark.stencilAttachment.storeAction = .dontCare
+        NP1160RenderPassProfiler.attach(mark,"mirror")
         guard let e=command.makeRenderCommandEncoder(descriptor:mark) else{throw Failure.metal}
         e.setRenderPipelineState(maskPipeline);e.setDepthStencilState(maskDepth);e.setCullMode(.none)
         var vp=matrices.projection*matrices.view

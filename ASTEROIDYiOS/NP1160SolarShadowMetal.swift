@@ -40,9 +40,11 @@ final class NP1160SolarShadowMetal {
         pass.depthAttachment.loadAction = .clear
         pass.depthAttachment.clearDepth=1
         pass.depthAttachment.storeAction = .store
+        NP1160RenderPassProfiler.attach(pass,"shadow")
         guard let e=command.makeRenderCommandEncoder(descriptor:pass) else{throw Failure.metal}
         e.setDepthStencilState(depth);e.setCullMode(.none)
         return(e,vp)
     }
 }
 #endif
+

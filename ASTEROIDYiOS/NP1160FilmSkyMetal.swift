@@ -183,7 +183,8 @@ final class NP1160FilmSkyMetal {
             pass.colorAttachments[0].clearColor=MTLClearColor(red:0.012,green:0.021,blue:0.04,alpha:1)
             pass.depthAttachment.texture=d;pass.depthAttachment.loadAction = .clear;pass.depthAttachment.clearDepth=1
             pass.depthAttachment.storeAction = .dontCare
-            guard let e=command.makeRenderCommandEncoder(descriptor:pass) else{throw Failure.metal}
+            NP1160RenderPassProfiler.attach(pass,"sky_cube")
+        guard let e=command.makeRenderCommandEncoder(descriptor:pass) else{throw Failure.metal}
             draw(e,view:view,focal:SIMD2(1,-1),time:time,height:576,source:source)
             objects.draw(e)
             finishLegacy(e,view:view,focal:SIMD2(1,-1),height:576,source:source)

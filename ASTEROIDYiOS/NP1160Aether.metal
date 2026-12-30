@@ -54,18 +54,23 @@ fragment float4 np1160AetherFragment(AetherV v [[stage_in]],constant AetherU &u 
     if(kind==2){float brightness=.38f+.36f*pow(max(0.0f,sin(v.data.a*24.0f-time*1.1f)),9.0f);return float4(v.data.rgb*(.43f+brightness*energy),.40f);}
     float edge=min(min(v.bary.x,v.bary.y),v.bary.z);
     float pixel=max(fwidth(edge),.0005f),line=1.0f-smoothstep(0.0f,pixel*1.5f+.006f,edge),aura=1.0f-smoothstep(0.0f,pixel*5.5f+.020f,edge);
-    float3 radial=normalize(v.normal),V=normalize(v.ray),L=normalize(u.sun.xyz);
-    float fres=pow(1.0f-max(0.0f,dot(radial,V)),2.4f);
     float3 cyan=float3(.20f,.95f,.94f),blue=float3(.32f,.50f,1.0f),q=v.direction;
-    float wave=sin(q.x*17.0f+q.y*11.0f+q.z*8.0f-time*1.6f+sin(q.z*13.0f));
-    float current=pow(max(0.0f,wave),12.0f);
-    float lattice=pow(max(0.0f,sin(q.x*27.0f+q.y*15.0f-time*.9f)*sin(q.y*29.0f-q.z*21.0f+time*.4f)),7.0f);
-    float3 wires=mix(blue,cyan,.48f+.38f*sin(q.y*9.0f+time*.37f));
-    float flux=.43f+1.05f*current+.48f*lattice+fres*.80f;
-    if(kind==1){wires=mix(cyan,blue,v.seed);flux=.48f+.26f*v.seed+fres*.50f;}
+    float3 wires=kind==1?mix(cyan,blue,v.seed):mix(blue,cyan,.48f+.38f*sin(q.y*9.0f+time*.37f));
     float visibility=kind==0?npAetherShadow(v.shadow,shadowMap):1.0f;
     float wireVisibility=mix(.34f,1.0f,visibility);
+    // Fringe never consumes normal, Fresnel or flux; crystal solid
+    // never consumes the terrain wave. Preserve every used equation.
     if(pass==1){float glow=(aura*.22f*energy+line*.10f)*wireVisibility;return float4(wires*glow,glow*.56f);}
+    float3 radial=normalize(v.normal),V=normalize(v.ray),L=normalize(u.sun.xyz);
+    float fres=pow(1.0f-max(0.0f,dot(radial,V)),2.4f);
+    float flux;
+    if(kind==1){flux=.48f+.26f*v.seed+fres*.50f;}
+    else{
+        float wave=sin(q.x*17.0f+q.y*11.0f+q.z*8.0f-time*1.6f+sin(q.z*13.0f));
+        float current=pow(max(0.0f,wave),12.0f);
+        float lattice=pow(max(0.0f,sin(q.x*27.0f+q.y*15.0f-time*.9f)*sin(q.y*29.0f-q.z*21.0f+time*.4f)),7.0f);
+        flux=.43f+1.05f*current+.48f*lattice+fres*.80f;
+    }
     float3 bed=kind==0?float3(.005f,.018f,.045f):float3(.013f,.035f,.060f);
     float soft=max(0.0f,dot(radial,L)),fill=max(0.0f,dot(radial,-L))*.36f;
     bed*=.17f+.83f*soft*visibility;
@@ -117,10 +122,10 @@ vertex AetherV np1160CombatCrystalVertex(uint id [[vertex_id]],uint instance [[i
 fragment float4 np1160CombatCrystalFragment(AetherV v [[stage_in]],constant AetherU &u [[buffer(1)]]){
     float edge=min(min(v.bary.x,v.bary.y),v.bary.z),pixel=max(fwidth(edge),.0005f);
     float line=1.0f-smoothstep(0.0f,pixel*1.5f+.006f,edge),aura=1.0f-smoothstep(0.0f,pixel*5.5f+.020f,edge);
-    float fres=pow(1.0f-max(0.0f,dot(normalize(v.normal),normalize(v.ray))),2.4f);
     float3 cyan=float3(.20f,.95f,.94f),blue=float3(.32f,.50f,1.0f);float h=npAetherHash(v.seed*2.31f+17.7f);
     float3 wires=mix(cyan,blue,h);
     if(u.settings.z>.5f){float glow=aura*.22f*u.settings.w+line*.10f;return float4(wires*glow,glow*.56f);}
+    float fres=pow(1.0f-max(0.0f,dot(normalize(v.normal),normalize(v.ray))),2.4f);
     float soft=clamp(.48f+.52f*dot(normalize(v.normal),normalize(float3(-.4f,.7f,1))),.10f,1.0f);
     float3 bed=float3(.013f,.035f,.060f)*(.48f+.52f*soft);
     float flux=.48f+.26f*h+fres*.50f;
@@ -131,3 +136,4 @@ vertex float4 np1160CombatCrystalShadow(uint id [[vertex_id]],uint instance [[in
     const device float *p=v+id*9;return vp*world[instance]*float4(p[0],p[1],p[2],1.0f);
 }
 #endif
+

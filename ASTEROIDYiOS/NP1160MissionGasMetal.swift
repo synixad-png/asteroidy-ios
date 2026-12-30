@@ -52,6 +52,7 @@ final class NP1160MissionGasMetal{
         func encoder(_ texture:MTLTexture,_ load:MTLLoadAction)throws->MTLRenderCommandEncoder{
             let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=texture
             pass.colorAttachments[0].loadAction=load;pass.colorAttachments[0].storeAction = .store
+            NP1160RenderPassProfiler.attach(pass,texture === target ? "gas_volume":"gas_composite")
             guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal};e.setCullMode(.none);return e
         }
         let e=try encoder(target,.dontCare);e.setRenderPipelineState(volume)
@@ -63,3 +64,4 @@ final class NP1160MissionGasMetal{
     }
 }
 #endif
+

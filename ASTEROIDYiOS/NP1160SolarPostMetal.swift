@@ -78,6 +78,7 @@ final class NP1160FilmBloomMetal{
         func target(_ texture:MTLTexture,clear:Bool=false)throws->MTLRenderCommandEncoder{
             let p=MTLRenderPassDescriptor();p.colorAttachments[0].texture=texture;p.colorAttachments[0].loadAction=clear ? .clear:.dontCare;p.colorAttachments[0].storeAction = .store
             if clear{p.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0)}
+            NP1160RenderPassProfiler.attach(p,"bloom")
             guard let e=command.makeRenderCommandEncoder(descriptor:p)else{throw Failure.metal};e.setCullMode(.none);return e
         }
         if !enabled{let e=try target(bright,clear:true);e.endEncoding();return bright}
@@ -177,6 +178,7 @@ final class NP1160SolarPostMetal{
             pass.colorAttachments[0].loadAction=load;pass.colorAttachments[0].storeAction = .store
             if load == .clear{pass.colorAttachments[0].clearColor=MTLClearColor(red:0,green:0,blue:0,alpha:0)}
             if withDepth{pass.depthAttachment.texture=depth;pass.depthAttachment.loadAction = .load;pass.depthAttachment.storeAction = .store}
+            NP1160RenderPassProfiler.attach(pass,texture === mask ? "solar_mask":texture === shaft ? "sun_shafts":texture === scene ? "dust":"composite")
             guard let e=command.makeRenderCommandEncoder(descriptor:pass)else{throw Failure.metal};e.setCullMode(.none);return e
         }
         try smoke?.encode(command,scene:scene,depth:depth,frame:frame,matrices:matrices,core:core)
@@ -214,3 +216,4 @@ final class NP1160SolarPostMetal{
     }
 }
 #endif
+

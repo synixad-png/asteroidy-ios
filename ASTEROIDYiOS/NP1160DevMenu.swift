@@ -10,6 +10,7 @@ struct NP1160DevMenu:View {
     let core:NP1160NativeSession,audio:NP1160NativeAudioEngine
     let completed:(Bool)->Void,failed:(String)->Void
     @State private var perfCopied=false
+    @State private var profileEnabled=NP1160RenderPassProfiler.enabled
     @Environment(\.np1160Insets) private var perfInsets
     @State private var r=[Float](repeating:0,count:144)
     @State private var labels=[String](repeating:"",count:45)
@@ -69,7 +70,12 @@ struct NP1160DevMenu:View {
                         }
                     }.frame(width:1280,height:720).scaleEffect(k).frame(width:1280*k,height:720*k).frame(maxWidth:.infinity,maxHeight:.infinity)
                     .overlay(alignment:.topTrailing){
-                        Button(perfCopied ? "COPIED":"COPY PERF"){
+                        HStack(spacing:5){
+                            Button(profileEnabled ? "PROFILE ON":"PROFILE OFF"){
+                                profileEnabled.toggle();NP1160RenderPassProfiler.enabled=profileEnabled
+                            }.font(NP1160UIFont.size(0)).foregroundStyle(pearl)
+                                .frame(minWidth:110,minHeight:44).background(.black.opacity(0.65),in:Capsule())
+                            Button(perfCopied ? "COPIED":"COPY PERF"){
                             let build=Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
                             let header="NP1160 build "+build+" | "+UIDevice.current.model+" | iOS "+UIDevice.current.systemVersion
                             let rows=NP1160CombatPerformanceMeter.report()
@@ -77,8 +83,8 @@ struct NP1160DevMenu:View {
                             perfCopied=true
                         }.font(NP1160UIFont.size(0)).foregroundStyle(pearl)
                             .frame(minWidth:110,minHeight:44).background(.black.opacity(0.65),in:Capsule())
-                            .padding(.top,max(5,CGFloat(perfInsets.top))).padding(.trailing,max(12,CGFloat(perfInsets.right)+8))
                             .accessibilityIdentifier("np1160.dev.copyPerformance")
+                        }.padding(.top,max(5,CGFloat(perfInsets.top))).padding(.trailing,max(12,CGFloat(perfInsets.right)+8))
                     }
                 }.ignoresSafeArea()
             }

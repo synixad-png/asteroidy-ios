@@ -17,6 +17,7 @@ final class NP1160CombatPass {
         (.energy,.itemEnergy),(.bomb,.itemBomb),(.coin,.itemCoins)]
     private let modelsToLoad:[(Family,Source)]
     private let performance=NP1160CombatPerformanceMeter()
+    private let phaseProfiler=NP1160RenderPassProfiler()
     private let mission:Int32
     private let enemyFamily:Family
     private let driver:NP1160FrameDriver
@@ -410,6 +411,8 @@ final class NP1160CombatPass {
             defer{if !submitted{arena.abortFrame()}}
             guard let drawable=view.currentDrawable,let command=queue.makeCommandBuffer() else{return false}
             let at=ProcessInfo.processInfo.systemUptime
+            let profile=phaseProfiler.begin(device:device,mission:mission,at:at)
+            defer{if profile != nil && !submitted{phaseProfiler.abort()}}
             let drawableWait=at-begin
             if !started{if !presentationOnly{driver.resetClock()};started=true}
             let aspect=Float(view.drawableSize.width/view.drawableSize.height)
@@ -425,6 +428,7 @@ final class NP1160CombatPass {
                     guard frame.level==mission else{throw Failure.unsupportedMission(frame.level)}
                     let materialSettings=try NP1160StaticGLBMetal.SourceMaterialSettings(core:driver.core)
                     for model in models.values{model.sourceMaterial=materialSettings}
+                    profile?.mark("snapshot_settings")
                     let policy=try driver.core.transitionPolicy()
                     if policy.finale{
                         if finale==nil{
@@ -510,6 +514,7 @@ final class NP1160CombatPass {
                     try galleryBoss?.prepare(core:driver.core,arena:arena)
                     try astralBoss?.prepare(core:driver.core,arena:arena)
                     try finalBoss?.prepare(core:driver.core,arena:arena)
+                    profile?.mark("pose")
                     let instanceBuffer=try prepare(frame,actors,models:models,planet:planet,weatherFrame:weatherFrame,matrices:matrices,width:width,height:height,arena:arena,rawPilot:approach ? normal.pilot:nil)
                     try fracture.prepare(core:driver.core,arena:arena)
                     try vortex?.prepare(core:driver.core)
@@ -523,6 +528,7 @@ final class NP1160CombatPass {
                     try exhaust.prepare(frame:frame,matrices:matrices,actors:actors,arena:arena,
                         cargoModel:trafficIndices[.orbitCargo].map{instances[$0]},traffic:traffic,core:driver.core,
                         relayJets:relayJets,plans:planar?.plans ?? [])
+                    profile?.mark("instances_fx")
                     filmSky.disc.advance(clock:weatherFrame.clock,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z))
                     guard let skyBoreas=models[(5...8).contains(frame.level) ? .planetSurface:.skyBoreas]else{throw Failure.metal}
                     var skySettings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core)
@@ -533,6 +539,7 @@ final class NP1160CombatPass {
                     if (9...12).contains(frame.level){try filmSky.captureCube(command,frame:weatherFrame,objects:skyObjects,boreas:skyBoreas,shadow:skyShadow,source:skySettings)}
                     try skyObjects.prepare(command,frame:weatherFrame,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),cube:false,boreas:skyBoreas,shadow:skyShadow,environment:filmSky.environment(modernGalaxy:skySettings.modern))
                     var environment=filmSky.environment(modernGalaxy:skySettings.modern)
+                    profile?.mark("sky")
                     let depthPass=try solarDepth.begin(command,frame:frame)
                     if let buffer=instanceBuffer {
                         for key in batch.keys {
@@ -565,6 +572,7 @@ final class NP1160CombatPass {
                     }
                     depthPass.0.endEncoding()
                     let shadow=NP1160HomeTerrainMetal.Shadow(map:solarDepth.map,viewProjection:depthPass.1)
+                    profile?.mark("shadow")
                     if let planar,let reflectedGLB,let reflectedHull,let buffer=instanceBuffer {
                         // Use the scene's existing material/mesh passes with one
                         // stencil-equal pipeline state. Reflected view never advances Game.
@@ -659,8 +667,10 @@ final class NP1160CombatPass {
                         }
                         environment=filmSky.environment(objects:atlas,modernGalaxy:skySettings.modern)
                     }
+                    profile?.mark("mirror")
                     let pass=try solarPost.scenePass(width:width,height:height)
                     let msaaEnabled=try msaaTargets.configure(pass,requested:antiAlias)
+                    NP1160RenderPassProfiler.attach(pass,"world")
                     guard let encoder=command.makeRenderCommandEncoder(descriptor:pass) else{throw Failure.metal}
                     do {
                     try NP1160MSAA2.enter(encoder,enabled:msaaEnabled,abort:msaaTargets.abort,device:device)
@@ -826,11 +836,13 @@ final class NP1160CombatPass {
                     }
                     }
                     try NP1160MSAA2.check()
+                    profile?.mark("world_encode")
                     try solarPost.encode(command,drawable:drawable.texture,frame:frame,matrices:matrices,shadow:shadow,core:driver.core,arena:arena,allowGas:!approach,portalWarp:{scene,depth in
                         if let portalShaft=self.portalShaft,let trophyWorld=self.trophyWorld{
                             try portalShaft.warp(command,rows:portalRows,matrices:matrices,scene:scene,sceneDepth:depth,trophy:trophyWorld,approach:approach)
                         }
                     })
+                    profile?.mark("post")
                     if presentationOnly && !approach && !driver.core.cachedHudRows.isEmpty{
                         if hudStatus==nil{hudStatus=try NP1160HudStatusMetal(device:device)}
                         try hudStatus?.encode(command,drawable:drawable.texture,core:driver.core,arena:arena,frame:frame,icons:models,shadow:shadow,environment:environment,layout:NP1160HUDViewport(view:view))
@@ -855,6 +867,8 @@ final class NP1160CombatPass {
                 }
             }
             #endif
+            profile?.mark("hud_finish")
+            if let profile{phaseProfiler.committed(profile,command:command)}
             let cpu=ProcessInfo.processInfo.systemUptime-at
             let uploaded=arena.uploadedBytes,allocations=arena.allocations
             let measuredMission=mission
