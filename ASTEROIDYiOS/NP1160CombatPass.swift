@@ -277,7 +277,7 @@ final class NP1160CombatPass {
         }
     }
     private func prepare(_ frame:NPRenderFrame,_ actors:UnsafeBufferPointer<NPRenderActor>,
-                         models:[Family:NP1160StaticGLBMetal],planet:NP1160StaticGLBMetal?,weatherFrame:NPRenderFrame,matrices:NP1160FrameMatrices,width:Int,height:Int,arena:CarbonisFXStreamingBuffers568,rawPilot:simd_float4x4?=nil) throws -> MTLBuffer? {
+                         models:[Family:NP1160StaticGLBMetal],planet:NP1160StaticGLBMetal?,weatherFrame:NPRenderFrame,matrices:NP1160FrameMatrices,width:Int,height:Int,arena:CarbonisFXStreamingBuffers568,rawPilot:simd_float4x4?=nil,profile:NP1160RenderPassProfiler.Sample?=nil) throws -> MTLBuffer? {
         batch.update(frame:frame,actors:actors)
         instances.removeAll(keepingCapacity:true);ranges.removeAll(keepingCapacity:true)
         triangleShapeRanges.removeAll(keepingCapacity:true)
@@ -311,6 +311,7 @@ final class NP1160CombatPass {
                 triangleShapeRanges[shape]=(triangleShapeRanges[shape]?.lowerBound ?? from)..<instances.count
             }
         }
+        profile?.mark("instances_pack")
         // PC ShadowCasters720's exact radial visibility threshold; only
         // actual rocks, ordinary fighters and visible pilot cast shadows.
         casterRanges.removeAll(keepingCapacity:true);pilotIndex=nil;pilotShadowIndex=nil;pilotTwoShadowIndex=nil;planetIndex=nil
@@ -341,6 +342,7 @@ final class NP1160CombatPass {
         }
         try prepareOrbits(weatherFrame)
         try prepareTraffic(frame,models:models)
+        profile?.mark("instances_shadow_orbit")
         relayInstances.removeAll(keepingCapacity:true);relayJets.removeAll(keepingCapacity:true)
         try driver.core.withRelayFrame{rows in
             for i in stride(from:0,to:rows.count,by:23){
@@ -365,10 +367,12 @@ final class NP1160CombatPass {
         try burrow.prepare(core:driver.core,arena:arena)
         burrowIndex=nil
         if !burrow.pose.isEmpty{burrowIndex=instances.count;instances.append(matrix_identity_float4x4)}
+        profile?.mark("instances_native_robot")
         try planar?.prepare(frame:frame,matrices:matrices,width:width,height:height,actors:actors,batch:batch,
                             enemyScale:Float(try driver.core.settings(.raw,id:142))*0.01,pickupRadii:pickupRadii,orbitKeys:orbitKeys,orbitRanges:orbitRanges,instances:&instances)
         let buffer=arena.upload(instances,as:.rockInstances)
         if !instances.isEmpty && buffer==nil{throw Failure.metal}
+        profile?.mark("instances_mirror_upload")
         return buffer
     }
     /// Source route generation is tied to the original mission, never to an
@@ -515,20 +519,24 @@ final class NP1160CombatPass {
                     try astralBoss?.prepare(core:driver.core,arena:arena)
                     try finalBoss?.prepare(core:driver.core,arena:arena)
                     profile?.mark("pose")
-                    let instanceBuffer=try prepare(frame,actors,models:models,planet:planet,weatherFrame:weatherFrame,matrices:matrices,width:width,height:height,arena:arena,rawPilot:approach ? normal.pilot:nil)
+                    let instanceBuffer=try prepare(frame,actors,models:models,planet:planet,weatherFrame:weatherFrame,matrices:matrices,width:width,height:height,arena:arena,rawPilot:approach ? normal.pilot:nil,profile:profile)
                     try fracture.prepare(core:driver.core,arena:arena)
+                    profile?.mark("fx_fracture")
                     try vortex?.prepare(core:driver.core)
                     try searchlight?.prepare(core:driver.core)
                     let searchlights=searchlight?.world.inView(matrices.view) ?? NP1160SearchlightUniforms()
                     enemy.searchlights=searchlights
                     models[.boreasRock]?.searchlights=searchlights
+                    profile?.mark("fx_vortex_search")
                     try relayFX.prepare(core:driver.core,matrices:matrices,plans:planar?.plans ?? [],arena:arena)
+                    profile?.mark("fx_relay")
                     try trophyWorld?.prepareLinked(command,portal:portalRows,matrices:matrices,width:width,height:height,side:flight?.side ?? 0)
                     try special.prepare(core:driver.core)
+                    profile?.mark("fx_linked_special")
                     try exhaust.prepare(frame:frame,matrices:matrices,actors:actors,arena:arena,
                         cargoModel:trafficIndices[.orbitCargo].map{instances[$0]},traffic:traffic,core:driver.core,
                         relayJets:relayJets,plans:planar?.plans ?? [])
-                    profile?.mark("instances_fx")
+                    profile?.mark("fx_exhaust")
                     filmSky.disc.advance(clock:weatherFrame.clock,view:matrices.view,focal:SIMD2(matrices.projection.columns.0.x,matrices.projection.columns.1.y),sun:SIMD3(frame.sun_x,frame.sun_y,frame.sun_z))
                     guard let skyBoreas=models[(5...8).contains(frame.level) ? .planetSurface:.skyBoreas]else{throw Failure.metal}
                     var skySettings=try NP1160FilmSkyMetal.SourceSettings(core:driver.core)
@@ -684,6 +692,7 @@ final class NP1160CombatPass {
                     var relayLight=NP1160RelayLight();try relayLight.update(core:driver.core,view:matrices.view,vortex:vortex?.rows ?? [])
                     let cut=burrow.cut(view:matrices.view)
                     let portalCut=NP1160PortalCut(rows:portalRows,view:matrices.view)
+                    profile?.mark("world_sky")
                     if let terrain {terrain.encode(encoder,frame:frame,matrices:matrices,lavaPower:lavaStrength,shadow:shadow,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}
                     else if let planet,let index=planetIndex,let buffer=instanceBuffer {
                         let n=planet.encode(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
@@ -695,6 +704,7 @@ final class NP1160CombatPass {
                                 relayLight:relayLight,burrowCut:cut,portalCut:portalCut,wall:at,percent:morphTrailPercent)
                         }
                     }else if let legacy,frame.level==25{legacy.planet(encoder,frame:weatherFrame,matrices:matrices,shadow:shadow,environment:environment,burrowCut:cut)}else if let aether{aether.encode(encoder,frame:weatherFrame,matrices:matrices,shadow:shadow,skipSurface:finalBoss?.active == true,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}else{throw Failure.unsupportedMission(frame.level)}
+                    profile?.mark("world_planet")
                     if let buffer=instanceBuffer{
                         for key in orbitKeys{
                             guard let range=orbitRanges[key],!range.isEmpty else{continue}
@@ -729,6 +739,7 @@ final class NP1160CombatPass {
                                 offset:index*MemoryLayout<simd_float4x4>.stride,count:1,variant:nil,shadow:shadow,environment:environment)
                         }
                     }
+                    profile?.mark("world_orbit")
                     if frame.level==25{aether?.amigaOrbit(encoder,frame:weatherFrame,matrices:matrices,shadow:shadow)}
                     burrow.encodeRock(encoder,frame:frame,matrices:matrices)
                     if let worm=models[.burrow],let index=burrowIndex,let buffer=instanceBuffer{
@@ -738,6 +749,7 @@ final class NP1160CombatPass {
                     portalBirth?.encode(encoder,matrices:matrices,height:height)
                     atmosphere?.encode(encoder,frame:frame,matrices:matrices)
                     wreck.drawNative(encoder,frame:frame,matrices:matrices)
+                    profile?.mark("world_burrow_atmosphere")
                     var missing=batch.unbatched.count,drawn=0
                     if let buffer=instanceBuffer {
                         for key in batch.keys{
@@ -784,6 +796,7 @@ final class NP1160CombatPass {
                                 offset:range.lowerBound*MemoryLayout<simd_float4x4>.stride,count:range.count,shape:shape)
                         }
                     }
+                    profile?.mark("world_actors")
                     if let robot=models[.robot],let buffer=instanceBuffer{
                         for (j,entry) in robotBatch.entries.enumerated(){
                             _=robot.encode(encoder,frame:frame,matrices:matrices,instances:buffer,
@@ -816,6 +829,7 @@ final class NP1160CombatPass {
                     }
                     special.encode(encoder,frame:frame,matrices:matrices,shadowMap:shadow.map,shadowMatrix:shadow.viewProjection)
                     special.encode(encoder,frame:frame,matrices:matrices,shadowMap:shadow.map,shadowMatrix:shadow.viewProjection,crabOnly:true)
+                    profile?.mark("world_robots_ships")
                     let nozzles=exhaust.encode(encoder,matrices:matrices)
                     relayFX.encode(encoder,matrices:matrices)
                     try dome.encode(encoder,core:driver.core,matrices:matrices,arena:arena)
@@ -836,7 +850,7 @@ final class NP1160CombatPass {
                     }
                     }
                     try NP1160MSAA2.check()
-                    profile?.mark("world_encode")
+                    profile?.mark("world_fx")
                     try solarPost.encode(command,drawable:drawable.texture,frame:frame,matrices:matrices,shadow:shadow,core:driver.core,arena:arena,allowGas:!approach,portalWarp:{scene,depth in
                         if let portalShaft=self.portalShaft,let trophyWorld=self.trophyWorld{
                             try portalShaft.warp(command,rows:portalRows,matrices:matrices,scene:scene,sceneDepth:depth,trophy:trophyWorld,approach:approach)

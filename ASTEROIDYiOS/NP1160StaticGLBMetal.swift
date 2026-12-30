@@ -1,5 +1,6 @@
 #if NP1160_NATIVE_CORE
 import Foundation
+import OSLog
 import MetalKit
 import GLTFKit2
 import simd
@@ -379,6 +380,16 @@ final class NP1160StaticGLBMetal {
     // The caller has uploaded a single ordered frame arena of instance matrices.
     // Rock variants choose the original H55 Draw.Node index; pickups draw scene.
     var searchlights=NP1160SearchlightUniforms()
+    #if targetEnvironment(simulator)
+    // CI-only control for the paired, real-renderer benchmark. Production always hoists the invariant bindings.
+    private static let repeatEnvironmentBindings:Bool={
+        let legacy=ProcessInfo.processInfo.environment["NP1160_TEST_GLB_BINDINGS_LEGACY"]=="1"
+        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_GLB_BINDING_MODE legacy=\(legacy ? 1:0,privacy:.public)")
+        return legacy
+    }()
+    #else
+    private static let repeatEnvironmentBindings=false
+    #endif
     @discardableResult
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 instances:MTLBuffer?,offset:Int,count:Int,variant:Int?,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
@@ -441,19 +452,24 @@ final class NP1160StaticGLBMetal {
                 material.emission=SIMD4(0.62,0.67,0.73,0);uniforms.walker.w=1
             }
             if isOrbital{material.coatPolish.w=source == .cargo ? 1 : source == .carrier ? 0.44:(film ? 0.64:0.58)}
-            encoder.setCullMode((tunnel || hudIcon || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back);encoder.setFrontFacing(reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise)
+            encoder.setCullMode((tunnel || hudIcon || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back)
             encoder.setVertexBuffer(p.vertices,offset:0,index:0)
             encoder.setVertexBuffer(p.morphDeltas,offset:0,index:4)
             encoder.setVertexBytes(&uniforms,length:MemoryLayout<Frame>.stride,index:1)
             encoder.setFragmentBytes(&uniforms,length:MemoryLayout<Frame>.stride,index:1)
             encoder.setFragmentBytes(&material,length:MemoryLayout<Material>.stride,index:3)
             for i in 0..<5{encoder.setFragmentTexture(p.maps[i],index:i)}
-            encoder.setFragmentTexture(shadow.map,index:5)
-            encoder.setFragmentTexture(environment.panorama,index:6)
-            encoder.setFragmentTexture(environment.cube,index:7)
-            encoder.setFragmentTexture(environment.objects,index:8)
-            encoder.setFragmentTexture(environment.cargoEnvironment,index:9)
-            encoder.setFragmentTexture(environment.cargoBrdf,index:10)
+            // No primitive changes these six textures or the front winding.
+            // Set them at the first successful draw; skipped draws are unchanged.
+            if encoded==0 || Self.repeatEnvironmentBindings{
+                encoder.setFrontFacing(reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise)
+                encoder.setFragmentTexture(shadow.map,index:5)
+                encoder.setFragmentTexture(environment.panorama,index:6)
+                encoder.setFragmentTexture(environment.cube,index:7)
+                encoder.setFragmentTexture(environment.objects,index:8)
+                encoder.setFragmentTexture(environment.cargoEnvironment,index:9)
+                encoder.setFragmentTexture(environment.cargoBrdf,index:10)
+            }
             encoder.drawIndexedPrimitives(type:.triangle,indexCount:p.count,indexType:p.indexType,
                                           indexBuffer:p.indices,indexBufferOffset:0,instanceCount:count)
             encoded+=1
