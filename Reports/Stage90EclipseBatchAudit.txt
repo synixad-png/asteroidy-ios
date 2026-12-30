@@ -1,0 +1,11 @@
+GLB SHA256 807af6b5df0c005e441e5ec7038aeb9c0abd23f9e1c32cae15481fc9bfe1da47
+group 0 texture+state ((1, -1, -1, -1, -1), True) draws 1 vertices 10585 indices 62208 indexBytes 124416
+group 1 texture+state ((0, -1, -1, -1, -1), True) draws 737 vertices 195881 indices 277281 indexBytes 1109124
+group 2 texture+state ((-1, -1, -1, -1, -1), True) draws 1 vertices 754 indices 2088 indexBytes 4176
+group 3 texture+state ((-1, -1, -1, -1, -1), False) draws 1 vertices 92967 indices 92967 indexBytes 371868
+group 4 texture+state ((-1, -1, -1, -1, -1), True) draws 1 vertices 6090 indices 6090 indexBytes 12180
+draws 741 runs 5 unique_nodes 740 vertices 306277 triangle_indices 440634
+base vertex+index bytes 10868066 merged incl. uint16 slot bytes 12035182 increment 1167116
+original ordered vertex stream SHA256 a0871f86116e759cb754843c2682e225438b6581072b383ed5cf524513e4f27c
+merged ordered vertex stream SHA256 a0871f86116e759cb754843c2682e225438b6581072b383ed5cf524513e4f27c
+PASS: identical index-ordered authored vertex/node/material records
