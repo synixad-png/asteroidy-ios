@@ -65,6 +65,8 @@ final class NP1160CampaignOwner:ObservableObject{
     private var simulatorNativeTicks=0
     private var simulatorOrbitLogged=false
     private var simulatorSummaryPilot:NP1160SummaryTestPilot?
+    private var hostProfileAt=0.0,hostProfilePair=0
+    private static let hostProfileRequested=ProcessInfo.processInfo.environment["NP1160_TEST_HOST_PROFILE"]=="1"
     #endif
     private var readyKey:NP1160CampaignRoute.Key?,presented=false,active=true,exitRequested=false
     private var oldPad:UInt32=0
@@ -322,8 +324,21 @@ final class NP1160CampaignOwner:ObservableObject{
     }
     func pulse(_ now:Double){
         guard active,error==nil,page != .startup,let c=core,let d=driver,let a=audio else{return}
+        #if targetEnvironment(simulator)
+        var hostSample:NP1160HostPhaseSample?
+        if Self.hostProfileRequested,page == .campaign,loaded,let route,route.key.kind == .combat,!route.summary,!route.paused,!route.busy,!route.lost,!musicPending,now-hostProfileAt>=2,
+           simulatorSummaryPilot == nil || simulatorSummaryPilot?.stressReady == true{
+            hostProfileAt=now;hostProfilePair+=1
+            hostSample=NP1160HostPhaseSample(mission:route.level,pair:hostProfilePair)
+        }
+        defer{hostSample?.finish()}
+        #endif
         do{
-            try refresh();guard let r=route else{return}
+            try refresh()
+            #if targetEnvironment(simulator)
+            hostSample?.mark("refresh_before")
+            #endif
+            guard let r=route else{return}
             if musicPending{d.resetClock();return}
             let controllers=GCController.controllers()
             #if targetEnvironment(simulator)
@@ -385,9 +400,15 @@ final class NP1160CampaignOwner:ObservableObject{
                 primary=try pilot.stressInput(core:c)
             }
             #endif
+            #if targetEnvironment(simulator)
+            hostSample?.mark("input")
+            #endif
             // Audio updates are centralized here. The real intro renderer
             // will acknowledge presented frames (not a synthetic clock).
             if page != .settings{try a.core.update(core:c,presented:presented,revision:current.uiRevision);presented=false}
+            #if targetEnvironment(simulator)
+            hostSample?.mark("audio")
+            #endif
             let overlay=page != .campaign
             if (current.canAdvance(ready:readyKey,active:active,menuOverlay:overlay) || (exitRequested && current.busy)) && page != .settings {
                 let key=current.key,mode=current.mode
@@ -400,6 +421,9 @@ final class NP1160CampaignOwner:ObservableObject{
                     let next=try c.campaignRoute()
                     return next.key != key || next.mode != mode || (tap && !next.summary)
                 })
+                #if targetEnvironment(simulator)
+                hostSample?.ticks=advanced;hostSample?.mark("native_step")
+                #endif
                 if tap{summaryTouch.consume(ticks:advanced)
                     #if targetEnvironment(simulator)
                     let after=try c.campaignRoute()
@@ -430,10 +454,30 @@ final class NP1160CampaignOwner:ObservableObject{
                 #endif
                 try refresh()
             }else{d.resetClock()}
+            #if targetEnvironment(simulator)
+            hostSample?.mark("refresh_after")
+            #endif
             if page == .campaign && route?.key.kind == .combat{
                 let next=try c.hudUIFrame(seconds:now)
-                let labels=next[0]>0 ? try (0..<33).map{try c.hudUIText(Int32($0))}:[]
-                if hudRows != next{hudRows=next};let radar=try c.hudRadar();if hudRadarRows != radar{hudRadarRows=radar};if hudLabels != labels{hudLabels=labels}
+                #if targetEnvironment(simulator)
+                hostSample?.mark("hud_rows")
+                let labels:[String]
+                if let profile=hostSample,next[0]>0{
+                    labels=try profile.compareLabels(rows:next,read:c.hudUIText)
+                }else{labels=try NP1160HUDLabelPolicy.labels(next,read:c.hudUIText)}
+                hostSample?.mark("hud_labels")
+                #else
+                let labels=try NP1160HUDLabelPolicy.labels(next,read:c.hudUIText)
+                #endif
+                if hudRows != next{hudRows=next}
+                let radar=try c.hudRadar()
+                #if targetEnvironment(simulator)
+                hostSample?.mark("hud_radar")
+                #endif
+                if hudRadarRows != radar{hudRadarRows=radar};if hudLabels != labels{hudLabels=labels}
+                #if targetEnvironment(simulator)
+                hostSample?.mark("publish")
+                #endif
             }else if !hudRows.isEmpty{hudRows=[];hudLabels=[];hudRadarRows=[]}
 
         }catch{fail(String(describing:error))}
@@ -443,6 +487,47 @@ final class NP1160CampaignOwner:ObservableObject{
         do{if isActive{try audio?.resume()}else{try audio?.suspend()}}catch{fail(String(describing:error))}
     }
 }
+
+#if targetEnvironment(simulator)
+/// Opt-in, one active-combat sample every 2s; no device path. Native labels
+/// are both read from exactly the same HUD snapshot on the main thread.
+private final class NP1160HostPhaseSample{
+    let mission:Int32,pair:Int
+    var ticks=0
+    private var stamp=ProcessInfo.processInfo.systemUptime
+    private var phases=[(String,Double)]()
+    private var extraBaseline=0.0
+    init(mission:Int32,pair:Int){self.mission=mission;self.pair=pair}
+    func mark(_ phase:String){
+        let now=ProcessInfo.processInfo.systemUptime
+        phases.append((phase,(now-stamp)*1000));stamp=now
+    }
+    func compareLabels(rows:[Float],read:(Int32)throws->String)throws->[String]{
+        var full=[String](),candidate=[String](),baselineMS=0.0,candidateMS=0.0
+        let mask=NP1160HUDLabelPolicy.mask(rows)
+        func baseline()throws{
+            let t=ProcessInfo.processInfo.systemUptime
+            full=try (0..<33).map{try read(Int32($0))}
+            baselineMS=(ProcessInfo.processInfo.systemUptime-t)*1000
+        }
+        func optimized()throws{
+            let t=ProcessInfo.processInfo.systemUptime
+            candidate=try NP1160HUDLabelPolicy.labels(rows,read:read)
+            candidateMS=(ProcessInfo.processInfo.systemUptime-t)*1000
+        }
+        if pair%2==0{try baseline();try optimized()}else{try optimized();try baseline()}
+        let exact=(0..<33).allSatisfy{mask & (UInt64(1)<<$0)==0 || full[$0]==candidate[$0]}
+        guard exact else{throw NP1160NativeSession.Failure.command(-85)}
+        extraBaseline=baselineMS
+        Logger(subsystem:"com.synixad.nebulance",category:"performance").notice("NP1160_HUD_LABEL_AB mission=\(self.mission,privacy:.public) pair=\(self.pair,privacy:.public) full_reads=33 candidate_reads=\(mask.nonzeroBitCount,privacy:.public) baseline_ms=\(baselineMS,privacy:.public) candidate_ms=\(candidateMS,privacy:.public) exact=1")
+        return candidate
+    }
+    func finish(){
+        let phasesText=phases.map{String(format:"%@=%.3f",$0.0,$0.1)}.joined(separator:",")
+        Logger(subsystem:"com.synixad.nebulance",category:"performance").notice("NP1160_HOST_PHASE mission=\(self.mission,privacy:.public) pair=\(self.pair,privacy:.public) ticks=\(self.ticks,privacy:.public) extra_baseline_ms=\(self.extraBaseline,privacy:.public) cpu_ms{\(phasesText,privacy:.public)}")
+    }
+}
+#endif
 
 struct NP1160CampaignHost:View{
     @Environment(\.scenePhase) private var lifecycle
