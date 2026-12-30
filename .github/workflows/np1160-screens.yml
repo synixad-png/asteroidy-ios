@@ -1,4 +1,4 @@
-name: NP1160 service tunnel lifecycle and combat regression
+name: NP1160 stage83 ECLIPSE invariant binding A-B
 on:
   push:
     branches: [np1160-ios-test]
@@ -163,11 +163,13 @@ jobs:
           # simulation. No writes to health, score, inventory, actors or time.
           # Stage82 deliberately restores the validated exact native core70.
           VARIANT=candidate
-          STRESS_MISSIONS="1 5 9 13 17 18 19 20 21"
+          STRESS_MISSIONS="1 5 9 13 16 17 18 19 20 21"
             for M in $STRESS_MISSIONS; do
             xcrun simctl terminate "$UDID" "$BID" || true
             START=$(wc -l < sim-screens/mission-live.log)
-            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_COMBAT_STRESS=1 SIMCTL_CHILD_NP1160_TEST_GPU_PROFILE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID" | tee "sim-screens/stress-launch-$VARIANT-$M.txt")
+            BINDINGS_AB=0
+            if [ "$M" -eq 13 ] || [ "$M" -eq 16 ]; then BINDINGS_AB=1;fi
+            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_BINDINGS_AB=$BINDINGS_AB SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_COMBAT_STRESS=1 SIMCTL_CHILD_NP1160_TEST_GPU_PROFILE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID" | tee "sim-screens/stress-launch-$VARIANT-$M.txt")
             PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
             [[ "$PID" =~ ^[0-9]+$ ]]
             OK=0
@@ -190,6 +192,9 @@ jobs:
               ' "sim-screens/stress-$VARIANT-$M.log"; then
                 if [ "$M" -ge 17 ] && [ "$M" -le 20 ]; then
                   if [ "$(grep -c 'instances_burrow_packet=' "sim-screens/stress-$VARIANT-$M.log" || true)" -lt 2 ]; then continue;fi
+                fi
+                if [ "$BINDINGS_AB" -eq 1 ]; then
+                  if [ "$(grep -c 'NP1160_BINDINGS_AB.*variant=0' "sim-screens/stress-$VARIANT-$M.log" || true)" -lt 8 ] || [ "$(grep -c 'NP1160_BINDINGS_AB.*variant=1' "sim-screens/stress-$VARIANT-$M.log" || true)" -lt 8 ]; then continue;fi
                 fi
                 OK=1;break
               fi

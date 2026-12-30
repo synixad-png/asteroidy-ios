@@ -4,6 +4,9 @@ import MetalKit
 import GLTFKit2
 import simd
 import NP1160Core
+#if targetEnvironment(simulator)
+import OSLog
+#endif
 
 /// Indexed, opaque GLB input adapter using the existing GLTFKit2 decoder.
 /// The native source asset IDs are verified before GLTFKit2 import; no
@@ -379,6 +382,19 @@ final class NP1160StaticGLBMetal {
     // The caller has uploaded a single ordered frame arena of instance matrices.
     // Rock variants choose the original H55 Draw.Node index; pickups draw scene.
     var searchlights=NP1160SearchlightUniforms()
+    #if targetEnvironment(simulator)
+    private static let bindingsAB=ProcessInfo.processInfo.environment["NP1160_TEST_BINDINGS_AB"]=="1" && ProcessInfo.processInfo.environment["NP1160_TEST_COMBAT_STRESS"]=="1"
+    private var bindingsOrdinal=0
+    private static let bindingsLog=Logger(subsystem:"com.synixad.nebulance",category:"performance")
+    #endif
+    private func bindEnvironment(_ encoder:MTLRenderCommandEncoder,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment){
+        encoder.setFragmentTexture(shadow.map,index:5)
+        encoder.setFragmentTexture(environment.panorama,index:6)
+        encoder.setFragmentTexture(environment.cube,index:7)
+        encoder.setFragmentTexture(environment.objects,index:8)
+        encoder.setFragmentTexture(environment.cargoEnvironment,index:9)
+        encoder.setFragmentTexture(environment.cargoBrdf,index:10)
+    }
     @discardableResult
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 instances:MTLBuffer?,offset:Int,count:Int,variant:Int?,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
@@ -403,6 +419,18 @@ final class NP1160StaticGLBMetal {
                 encoder.setVertexBytes(raw.baseAddress!,length:63*4,index:5)
             }
         }else{var dummy:Float=0;encoder.setVertexBytes(&dummy,length:4,index:5)}
+        // Environment bindings and front winding are invariant across an ECLIPSE
+        // draw sequence. Keep all material textures, uniforms and draw calls.
+        var hoistBindings=source == .eclipse
+        #if targetEnvironment(simulator)
+        let measureBindings=hoistBindings && Self.bindingsAB && reflected==nil && !film && atlasMatrix==nil && skyMatrix==nil && ghostMatrix==nil && !tunnel && !hudIcon && frame.level>=13 && frame.level<=16
+        let ordinal=bindingsOrdinal
+        if measureBindings{bindingsOrdinal+=1;hoistBindings=(ordinal&1)==1}
+        let sampleBindings=measureBindings && ordinal/2%6==0
+        let bindingStart=sampleBindings ? DispatchTime.now().uptimeNanoseconds:0
+        #endif
+        let front:MTLWinding=reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise
+        var lastCull:MTLCullMode?=nil
         var encoded=0
         for draw in draws where variant==nil || draw.node==variant{
             let p=draw.primitive
@@ -441,24 +469,28 @@ final class NP1160StaticGLBMetal {
                 material.emission=SIMD4(0.62,0.67,0.73,0);uniforms.walker.w=1
             }
             if isOrbital{material.coatPolish.w=source == .cargo ? 1 : source == .carrier ? 0.44:(film ? 0.64:0.58)}
-            encoder.setCullMode((tunnel || hudIcon || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back);encoder.setFrontFacing(reflected==nil && !film && atlasMatrix==nil ? .counterClockwise:.clockwise)
+            let cull:MTLCullMode=(tunnel || hudIcon || source.isRelay || source.isRigidRobot || source == .burrowSerpent || p.doubleSided) ? .none:.back
+            if !hoistBindings || cull != lastCull{encoder.setCullMode(cull);lastCull=cull}
+            if !hoistBindings || encoded==0{encoder.setFrontFacing(front)}
             encoder.setVertexBuffer(p.vertices,offset:0,index:0)
             encoder.setVertexBuffer(p.morphDeltas,offset:0,index:4)
             encoder.setVertexBytes(&uniforms,length:MemoryLayout<Frame>.stride,index:1)
             encoder.setFragmentBytes(&uniforms,length:MemoryLayout<Frame>.stride,index:1)
             encoder.setFragmentBytes(&material,length:MemoryLayout<Material>.stride,index:3)
             for i in 0..<5{encoder.setFragmentTexture(p.maps[i],index:i)}
-            encoder.setFragmentTexture(shadow.map,index:5)
-            encoder.setFragmentTexture(environment.panorama,index:6)
-            encoder.setFragmentTexture(environment.cube,index:7)
-            encoder.setFragmentTexture(environment.objects,index:8)
-            encoder.setFragmentTexture(environment.cargoEnvironment,index:9)
-            encoder.setFragmentTexture(environment.cargoBrdf,index:10)
+            if !hoistBindings || encoded==0{bindEnvironment(encoder,shadow:shadow,environment:environment)}
             encoder.drawIndexedPrimitives(type:.triangle,indexCount:p.count,indexType:p.indexType,
                                           indexBuffer:p.indices,indexBufferOffset:0,instanceCount:count)
             encoded+=1
         }
         encoder.setCullMode(.none)
+        #if targetEnvironment(simulator)
+        if sampleBindings{
+            let cpu=Double(DispatchTime.now().uptimeNanoseconds-bindingStart)/1_000_000
+            let candidate=hoistBindings ? 1:0
+            Self.bindingsLog.notice("NP1160_BINDINGS_AB mission=\(frame.level,privacy:.public) pair=\(ordinal/2,privacy:.public) variant=\(candidate,privacy:.public) draws=\(encoded,privacy:.public) env_sets=\(hoistBindings && encoded>0 ? 6:6*encoded,privacy:.public) clock=\(frame.clock,privacy:.public) cpu_ms=\(cpu,privacy:.public)")
+        }
+        #endif
         return encoded
     }
 }
