@@ -75,3 +75,12 @@ identycznych, wszystkie 188 zasobów identycznych z build80, 138 eksportów.
 FPS. Test A/B na tym samym symulatorze (bazowy core70 i core81, ten sam
 renderer, cztery misje MORPH i 6 rodzin). Wydanie IPA dopiero po weryfikacji.
 PC/SteamOS, public main i mechanika bez zmian.
+
+## Stage82 — wycofanie optymalizacji MORPH (30.12.2026 18:30 CET)
+iPad 81: rzeczywisty ekran podsumowania i tunel po bossie PASS, wszystkie rodziny
+planet i testy aktywnego łupu PASS. Pomiar aktywnej fazy burrow na tym samym
+runnerze był niejednoznaczny/negatywny: 17 9,530→10,139 ms, 18 12,387→18,971,
+19 24,950→8,084, 20 13,374→25,102 (median, małe N). Nie wydawać 81.
+82 przywraca dokładny oryginalny core70 w obu workflow, bez stosowania delta81,
+z zachowaniem poprawionej obsługi podsumowania i diagnostyki z 81. Szczegóły
+Reports/STAGE82_ROLLBACK_REPORT.md. Oczekuje na Xcode i oba rzeczywiste symulatory.

@@ -1,4 +1,4 @@
-name: NP1160 stage81 MORPH native and summary touch IPA
+name: NP1160 stage82 summary touch and unchanged native IPA
 on:
   push:
     branches: [np1160-ios-test]
@@ -62,15 +62,11 @@ jobs:
           mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage66.a
           zstd -d --long=28 --patch-from=NativeNP1160/core-stage66.a NativeNP1160/core-stage70-from66.zst -o NativeNP1160/libNP1160Core.a
           echo 'a1263fd50e342c147cd5cc68db792a38ec8e9598eb8d050362bf827186e1d929  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
-          mv NativeNP1160/libNP1160Core.a NativeNP1160/core70.a
-          echo '6ae316020d65d2255793850e18c66db8fcdd222ac4d9c1d1cdf3812863eadb06  NativeNP1160/core-stage81-from70.zst' | shasum -a 256 -c
-          zstd -d --long=28 --patch-from=NativeNP1160/core70.a NativeNP1160/core-stage81-from70.zst -o NativeNP1160/libNP1160Core.a
-          echo 'e7633ac812499486c106bb9105a9b0f5f91c644c0c1ace5e56f85a337c0c3e1b  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |
           set -euo pipefail
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=81 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=82 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
 
       - name: Package actual built iOS and iPadOS application
         run: |
@@ -117,14 +113,14 @@ jobs:
           printf 'NP1160 native campaign; iPhone/iPad arm64; unsigned optimized test build (-O), not production or performance-certified.\n' > README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NEBULANCE-PRIME-NP1160-iOS-stage81-phase-profile-unsigned
+          name: NEBULANCE-PRIME-NP1160-iOS-stage82-summary-touch-unsigned
           path: ipa-output/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: NP1160-stage81-native-symbols
+          name: NP1160-stage82-native-symbols
           path: native-symbols/
           if-no-files-found: error
           retention-days: 7
