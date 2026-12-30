@@ -1,0 +1,94 @@
+--- GravityAscent916.cs
++++ GravityAscent916.cs
+@@ -25,7 +25,15 @@
+  static double Colour(double a){return a<=16?.19+.40*R(a,2,14.5):Curve(a,shapeT,shapeC);}
+  // Band-limited bowed-string harmonic model: changing bow pressure, body resonances,
+  // independent vibrato, slight pitch drift and stereo-separated ensemble members.
+- static void Bow(double[][] bus,double[][] cello,double at,double duration,int note,double gain,double pan,int id,bool solo){
++ // Preserve the original double accumulation in sparse, sub-LOH blocks.
++ // Only cello notes ever write this bus; the final mix uses mono, not stereo.
++ sealed class CelloScoreMobile69 {
++  const int Shift=12, Block=1<<Shift, Mask=Block-1;
++  readonly double[][] l=new double[(Frames+Mask)>>Shift][],r=new double[(Frames+Mask)>>Shift][];
++  internal void Add(int i,double left,double right){int k=i>>Shift;if(l[k]==null){l[k]=new double[Block];r[k]=new double[Block];}int p=i&Mask;l[k][p]+=left;r[k][p]+=right;}
++  internal float[] ConsumeMono(){var m=new float[Frames];for(int k=0;k<l.Length;k++){if(l[k]==null)continue;int start=k<<Shift,n=Math.Min(Block,Frames-start);for(int i=0;i<n;i++)m[start+i]=((float)l[k][i]+(float)r[k][i])*.5f;l[k]=null;r[k]=null;}return m;}
++ }
++ static void Bow(double[][] bus,CelloScoreMobile69 cello,double at,double duration,int note,double gain,double pan,int id,bool solo){
+   bool isCello=(id>=91&&id<=94)||(id>=750&&id<=775)||(id>=1800&&id<1820); int start=(int)(at*Rate),len=Math.Min(Frames-start,(int)(duration*Rate));double f=F(note);
+   for(int voice=0;voice<3;voice++){
+    double vpan=Math.Max(-.95,Math.Min(.95,pan+(voice-1)*.19)),l=Math.Sqrt((1-vpan)*.5),r=Math.Sqrt((1+vpan)*.5);
+@@ -45,13 +53,13 @@
+     double c=Cos(phase),s=Sin(phase),sh=s,ch=c,x=0;
+     for(int h=1;h<=harmonics;h++){x+=sh*(mellow[h]+colour*(bright[h]-mellow[h]));double next=sh*c+ch*s;ch=ch*c-sh*s;sh=next;}
+     low+=.35*(x-low);x=low*env*swell*gain*(.86+.14*Sin(T*.47*a+id*.81))/3;
+-    bus[0][start+i]+=x*l;bus[1][start+i]+=x*r; if(isCello){cello[0][start+i]+=x*l;cello[1][start+i]+=x*r;}
++    bus[0][start+i]+=x*l;bus[1][start+i]+=x*r; if(isCello)cello.Add(start+i,x*l,x*r);
+    }
+   }
+  }
+- static void Chord(double[][] b,double[][] cello,double t,double d,int[] notes,double g,int id){for(int n=0;n<notes.Length;n++)Bow(b,cello,t,d,notes[n],g*(n==0?.88:1),-.66+1.32*n/(notes.Length-1),id+n,false);}
++ static void Chord(double[][] b,CelloScoreMobile69 cello,double t,double d,int[] notes,double g,int id){for(int n=0;n<notes.Length;n++)Bow(b,cello,t,d,notes[n],g*(n==0?.88:1),-.66+1.32*n/(notes.Length-1),id+n,false);}
+ 
+- static void Score(double[][] b,double[][] cello,Action<string> progress){int step=0;
++ static void Score(double[][] b,CelloScoreMobile69 cello,Action<string> progress){int step=0;
+   MusicWork955.Advance(step++,18);Step(progress);  Chord(b,cello,0,4.55,new[]{50,57,65,69,76},.086,10);
+   Chord(b,cello,3.55,5.0,new[]{46,57,65,69,74},.092,20);
+   Chord(b,cello,7.55,4.75,new[]{55,62,65,69,70},.108,30);
+@@ -369,7 +377,9 @@
+  const double Master=.8030301366703984, WetGain=.3236896540046808, LeadGain=.03091229749062761, CelloHallGain=.4059435884340731;
+  const double OldPianoHallGain=.21976112326267774, OldPianoGain=.33248034278992084, NewPianoHallGain=.23833476481649743, NewPianoGain=.33471569659504286;
+  static float[][] Bus(int n){return new[]{new float[n],new float[n]};}
+- static float[][] ConvertBus(double[][] src){int n=src[0].Length;var result=Bus(n);for(int c=0;c<2;c++)for(int i=0;i<n;i++)result[c][i]=(float)src[c][i];return result;}
++ [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
++ static float[] ConvertChannelMobile69(double[] source){var f=new float[source.Length];for(int i=0;i<f.Length;i++)f[i]=(float)source[i];return f;}
++ static float[][] ConvertBus(double[][] src){var result=new float[2][];for(int c=0;c<2;c++){result[c]=ConvertChannelMobile69(src[c]);src[c]=null;System.Runtime.GCSettings.LargeObjectHeapCompactionMode=System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;GC.Collect(2,GCCollectionMode.Forced,true,true);}return result;}
+  static float[] Mono(float[][] src){int n=src[0].Length;var x=new float[n];for(int i=0;i<n;i++)x[i]=(src[0][i]+src[1][i])*.5f;return x;}
+  static float[] Noise(SynthRandom rng,int count){var a=new float[count];for(int i=0;i<count;i++)a[i]=(float)rng.Normal();return a;}
+  static float[] Filter(float[] x,double[] sos,int count){
+@@ -445,20 +455,20 @@
+  }
+  static double BoundResonance(double d,double l,double r){double available=Math.Max(0,d>=0?.965-Math.Max(l,r):.965+Math.Min(l,r)),k=.85*available,m=Math.Abs(d);if(m>k){double w=Math.Max(available-k,1e-8);m=k+w*Math.Tanh((m-k)/w);}return d>=0?m:-m;}
+  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+- static void BuildScoreMobile66(Action<string> progress,out float[][] strings,out float[][] cello){
+-  var b=new[]{new double[Frames],new double[Frames]};var cello64=new[]{new double[Frames],new double[Frames]};MusicWork955.Phase(0,220);Score(b,cello64,progress);
+-  strings=ConvertBus(b);b=null;GC.Collect();cello=ConvertBus(cello64);
++ static void BuildScoreMobile66(Action<string> progress,out float[][] strings,out float[] celloMono){
++  var b=new[]{new double[Frames],new double[Frames]};var cello64=new CelloScoreMobile69();MusicWork955.Phase(0,220);Score(b,cello64,progress);
++  if(progress!=null)progress("Gravity Ascent — konwersja smyczków");strings=ConvertBus(b);b=null;GC.Collect();if(progress!=null)progress("Gravity Ascent — konwersja wiolonczeli");celloMono=cello64.ConsumeMono();
+  }
+  internal static short[] Generate(Action<string> progress){
+-  if(progress!=null)progress("Gravity Ascent — aranżacja 180 s");float[][] strings,cello;BuildScoreMobile66(progress,out strings,out cello);GC.Collect();
++  if(progress!=null)progress("Gravity Ascent — aranżacja 180 s");float[][] strings;float[] celloMono;BuildScoreMobile66(progress,out strings,out celloMono);GC.Collect();
+   var rng=Seed91503();var ir00=StringImpulse(rng,0,0);var ir01=StringImpulse(rng,0,1);var ir10=StringImpulse(rng,1,0);var ir11=StringImpulse(rng,1,1);
+-  var conv=new GravityConvolver916(ir00.Length);MusicWork955.Phase(220,320);var wet=conv.Process(strings,new[]{ir00,ir11},progress,"Pogłos smyczków");GC.Collect();MusicWork955.Phase(320,420);var cross=conv.Process(new[]{strings[1],strings[0]},new[]{ir01,ir10},progress,"Przestrzeń smyczków");Add(wet,cross,1);cross=null;float[] resonance;using(var wetSpool=new MobileAudioStem66(wet)){wet=null;GC.Collect();
+-  var mono=Mono(cello);cello=null;GC.Collect();MusicWork955.Phase(420,455);var delay=Echo(mono,CelloEcho,.375,.48,.49,.23,true,progress);GC.Collect();rng=Seed91504();int irLen=6*Rate;var ir=new[]{HallImpulse(rng,irLen,CelloHall,.055,5.2,.12),HallImpulse(rng,irLen,CelloHall,.055,5.2,.12)};
+-  MusicWork955.Phase(455,545);var celloHall=new GravityConvolver916(irLen).Process(InputHall(mono,delay,.34),ir,progress,"Pogłos wiolonczeli");mono=null;GC.Collect();
+-  MusicWork955.Phase(545,565);var lead=Lead(progress);var bass=new float[Frames];resonance=new float[Frames];MusicWork955.Phase(565,695);Bass(bass,resonance,progress);
++  if(progress!=null)progress("Gravity Ascent — inicjalizacja pogłosu smyczków");var conv=new GravityConvolver916(ir00.Length);MusicWork955.Phase(220,320);var wet=conv.Process(strings,new[]{ir00,ir11},progress,"Pogłos smyczków");GC.Collect();MusicWork955.Phase(320,420);if(progress!=null)progress("Gravity Ascent — inicjalizacja przestrzeni smyczków");var cross=conv.Process(new[]{strings[1],strings[0]},new[]{ir01,ir10},progress,"Przestrzeń smyczków");Add(wet,cross,1);cross=null;float[] resonance;using(var wetSpool=new MobileAudioStem66(wet)){wet=null;GC.Collect();
++  var mono=celloMono;celloMono=null;GC.Collect();MusicWork955.Phase(420,455);var delay=Echo(mono,CelloEcho,.375,.48,.49,.23,true,progress);GC.Collect();rng=Seed91504();int irLen=6*Rate;var ir=new[]{HallImpulse(rng,irLen,CelloHall,.055,5.2,.12),HallImpulse(rng,irLen,CelloHall,.055,5.2,.12)};
++  MusicWork955.Phase(455,545);var celloHall=new GravityConvolver916(irLen).Process(InputHall(mono,delay,.34),ir,progress,"Pogłos wiolonczeli");mono=null;GC.Collect();using(var delaySpool=new MobileAudioStem66(delay)){delay=null;GC.Collect();using(var celloHallSpool=new MobileAudioStem66(celloHall)){celloHall=null;System.Runtime.GCSettings.LargeObjectHeapCompactionMode=System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;GC.Collect(2,GCCollectionMode.Forced,true,true);
++  if(progress!=null)progress("Gravity Ascent — synteza partii solowej i basu");MusicWork955.Phase(545,565);var lead=Lead(progress);var bass=new float[Frames];resonance=new float[Frames];MusicWork955.Phase(565,695);Bass(bass,resonance,progress);
+   // Base score and room signals use the same fitted scalar mix as the approved recording.
+-  for(int c=0;c<2;c++)for(int i=0;i<Frames;i++)strings[c][i]=(float)(Master*(strings[c][i]+.97*bass[i]+WetGain*wetSpool.Read(c,i)+LeadGain*lead[i]+delay[c][i]+CelloHallGain*celloHall[c][i]));
+-  delay=null;celloHall=null;lead=null;bass=null;}GC.Collect();
++  for(int c=0;c<2;c++)for(int i=0;i<Frames;i++)strings[c][i]=(float)(Master*(strings[c][i]+.97*bass[i]+WetGain*wetSpool.Read(c,i)+LeadGain*lead[i]+delaySpool.Read(c,i)+CelloHallGain*celloHallSpool.Read(c,i)));
++  lead=null;bass=null;}}}GC.Collect();
+   rng=Seed91505();var piano=Bus(PianoFrames);MusicWork955.Phase(700,730);for(int i=0;i<18;i++){MusicWork955.Advance(i,18);if(progress!=null&&i%4==0)progress("Gravity Ascent — pianino, fraza I");PianoNote(piano,rng,PianoScore[i]);}
+   var oldPiano=Bus(OldPianoFrames);for(int c=0;c<2;c++)Array.Copy(piano[c],oldPiano[c],OldPianoFrames);MusicWork955.Phase(730,800);oldPiano=PianoFx(oldPiano,rng.Fork916(),true,progress);GC.Collect();
+   MusicWork955.Phase(800,830);for(int i=18;i<PianoScore.Length;i++){MusicWork955.Advance(i-18,PianoScore.Length-18);if(progress!=null&&i%4==0)progress("Gravity Ascent — pianino, fraza II");PianoNote(piano,rng,PianoScore[i]);}
+@@ -480,6 +490,14 @@
+  readonly int N,Hop;readonly double[] cos,sin;readonly int[] rev;
+  public GravityConvolver916(int impulseLength){N=1;while(N<impulseLength*2)N<<=1;Hop=N-impulseLength+1;cos=new double[N/2];sin=new double[N/2];rev=new int[N];for(int i=0;i<N/2;i++){cos[i]=Math.Cos((2*Math.PI)*i/N);sin[i]=Math.Sin((2*Math.PI)*i/N);}for(int i=1,j=0;i<N;i++){int bit=N>>1;while((j&bit)!=0){j^=bit;bit>>=1;}j^=bit;rev[i]=j;}}
+  void Fft(double[] re,double[] im,bool inverse){for(int i=0;i<N;i++){int j=rev[i];if(j>i){double t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}for(int len=2;len<=N;len<<=1){int half=len>>1,step=N/len;for(int at=0;at<N;at+=len)for(int j=0,k=0;j<half;j++,k+=step){double c=cos[k],s=inverse?sin[k]:-sin[k];int a=at+j,b=a+half;double r=re[b]*c-im[b]*s,t=re[b]*s+im[b]*c;re[b]=re[a]-r;im[b]=im[a]-t;re[a]+=r;im[a]+=t;}}if(inverse)for(int i=0;i<N;i++){re[i]/=N;im[i]/=N;}}
+- public float[][] Process(float[][] source,float[][] impulse,Action<string> progress,string label){int n=source[0].Length;double[] hr=new double[N],hi=new double[N];for(int i=0;i<impulse[0].Length;i++){hr[i]=impulse[0][i];hi[i]=impulse[1][i];}Fft(hr,hi,false);double[] lr=new double[N],li=new double[N],rr=new double[N],ri=new double[N];for(int k=0;k<N;k++){int neg=(N-k)%N;lr[k]=(hr[k]+hr[neg])*.5;li[k]=(hi[k]-hi[neg])*.5;rr[k]=(hi[k]+hi[neg])*.5;ri[k]=(hr[neg]-hr[k])*.5;}double[] re=new double[N],im=new double[N];float[][] result={new float[n],new float[n]};for(int at=0;at<n;at+=Hop){MusicWork955.Advance(at,n);if(progress!=null)progress("Gravity Ascent — "+label+" "+(at*100L/n)+"%");Array.Clear(re,0,N);Array.Clear(im,0,N);int count=Math.Min(Hop,n-at);for(int i=0;i<count;i++){re[i]=source[0][at+i];im[i]=source[1][at+i];}Fft(re,im,false);for(int k=0;k<=N/2;k++){int neg=(N-k)%N;double ar=re[k],ai=im[k],br=re[neg],bi=im[neg];Multiply(re,im,k,ar,ai,br,bi,lr,li,rr,ri);if(neg!=k)Multiply(re,im,neg,br,bi,ar,ai,lr,li,rr,ri);}Fft(re,im,true);int length=count+impulse[0].Length-1;for(int i=0,pos=at;i<length;i++){if(pos>=n)break;result[0][pos]+=(float)re[i];result[1][pos]+=(float)im[i];pos++;}}return result;}
++ public float[][] Process(float[][] source,float[][] impulse,Action<string> progress,string label,bool stereoHallInput=false){
++  using(var output=new MobileAudioStem66(source[0].Length)){
++   ProcessMobile69(source,impulse,progress,label,output,stereoHallInput);
++   System.Runtime.GCSettings.LargeObjectHeapCompactionMode=System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
++   GC.Collect(2,GCCollectionMode.Forced,true,true);return output.Load();
++  }
++ }
++ [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
++ void ProcessMobile69(float[][] source,float[][] impulse,Action<string> progress,string label,MobileAudioStem66 output,bool stereoHallInput){int n=source[0].Length;double[] hr=new double[N],hi=new double[N];for(int i=0;i<impulse[0].Length;i++){hr[i]=impulse[0][i];hi[i]=impulse[1][i];}Fft(hr,hi,false);double[] lr=new double[N],li=new double[N],rr=new double[N],ri=new double[N];for(int k=0;k<N;k++){int neg=(N-k)%N;lr[k]=(hr[k]+hr[neg])*.5;li[k]=(hi[k]-hi[neg])*.5;rr[k]=(hi[k]+hi[neg])*.5;ri[k]=(hr[neg]-hr[k])*.5;}double[] re=new double[N],im=new double[N];for(int at=0;at<n;at+=Hop){MusicWork955.Advance(at,n);if(progress!=null)progress("Gravity Ascent — "+label+" "+(at*100L/n)+"%");Array.Clear(re,0,N);Array.Clear(im,0,N);int count=Math.Min(Hop,n-at);if(stereoHallInput){for(int i=0;i<count;i++){float left=source[0][at+i],right=source[1][at+i],m=(left+right)*.5f;float l=.73f*left+.27f*m,r=.73f*right+.27f*m;re[i]=l;im[i]=r;}}else{for(int i=0;i<count;i++){re[i]=source[0][at+i];im[i]=source[1][at+i];}}Fft(re,im,false);for(int k=0;k<=N/2;k++){int neg=(N-k)%N;double ar=re[k],ai=im[k],br=re[neg],bi=im[neg];Multiply(re,im,k,ar,ai,br,bi,lr,li,rr,ri);if(neg!=k)Multiply(re,im,neg,br,bi,ar,ai,lr,li,rr,ri);}Fft(re,im,true);int length=count+impulse[0].Length-1;for(int i=0,pos=at;i<length;i++){if(pos>=n)break;output.Add(pos,(float)re[i],(float)im[i]);pos++;}}}
+  static void Multiply(double[] re,double[] im,int k,double ar,double ai,double br,double bi,double[] lr,double[] li,double[] rr,double[] ri){double lre=(ar+br)*.5,lim=(ai-bi)*.5,rre=(ai+bi)*.5,rim=(br-ar)*.5;double leftR=lre*lr[k]-lim*li[k],leftI=lre*li[k]+lim*lr[k],rightR=rre*rr[k]-rim*ri[k],rightI=rre*ri[k]+rim*rr[k];re[k]=leftR-rightI;im[k]=leftI+rightR;}
+ }}

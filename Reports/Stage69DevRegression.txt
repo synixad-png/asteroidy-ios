@@ -1,0 +1,12 @@
+DEV_SCENE_PASS scene=0 mode=Playing mission=25
+DEV_SCENE_PASS scene=1 mode=Playing mission=24
+DEV_SCENE_PASS scene=2 mode=Tunnel mission=24
+DEV_SCENE_PASS scene=3 mode=Orbit mission=24
+DEV_TUNNEL_PASS mission=4 chunks=69
+DEV_TUNNEL_PASS mission=8 chunks=74
+DEV_TUNNEL_PASS mission=12 chunks=67
+DEV_TUNNEL_PASS mission=16 chunks=74
+DEV_TUNNEL_PASS mission=20 chunks=130
+DEV_TUNNEL_PASS mission=24 chunks=70
+DEV_SAVE_PROTECTION_PASS sha=53ca08311edb2ff935606e6519351459c2f0842789b6b9619dbfca7f2a85bf04
+DEV_SOURCE_UI_PASS checks=391 elapsed=00:00:06.4544099

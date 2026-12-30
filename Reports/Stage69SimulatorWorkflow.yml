@@ -1,0 +1,169 @@
+name: NP1160 Stage69 real Metal, touch DEV and all-music tests
+on:
+  push:
+    branches: [np1160-ios-test]
+    paths: ['.github/workflows/np1160-screens.yml']
+jobs:
+  simulator-screens:
+    runs-on: macos-15-intel
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [iPhone, iPad]
+    env:
+      TEST_KIND: ${{ matrix.kind }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure actual x86_64 iOS simulator project
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          command -v xcodegen || brew install xcodegen
+          command -v zstd || brew install zstd
+          mkdir -p NativeNP1160
+          cat NativeNP1160/core-stage36a/part-* | gzip -dc > NativeNP1160/core-stage36a.a
+          echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/core-stage36a.a' | shasum -a 256 -c
+          echo '840e02057321cc04dd9db97bc2e3d504810b0e873d3dc6963a608623606ed06a  NativeNP1160/sim66.patch.zst' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim66.patch.zst -o NativeNP1160/libNP1160Core.a
+          gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
+          echo '9f7aa9beb711d852b97475e52be439deac2e0e4f66084f05ecb26b04c4a662bb  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo '2e19ff07c783f3965e546a626f2feb2ca4ff017fb9ff155f1f3c2965c146d6ce  NativeNP1160/sim69-from66.zst' | shasum -a 256 -c
+          mv NativeNP1160/libNP1160Core.a NativeNP1160/sim66.a
+          zstd -d --long=28 --patch-from=NativeNP1160/sim66.a NativeNP1160/sim69-from66.zst -o NativeNP1160/libNP1160Core.a
+          echo 'a800d529ff86ceffe83d8d4d2a768ff96bae99cd2f9ee7078dd9724902d06a4b  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
+          echo '5795b74ef3564e46961ce81f72ad9a1009d9c23b90c716a0567ddf23d5980ccf  NativeNP1160/sim-vxsort-disabled.a' | shasum -a 256 -c
+          xcrun libtool -static -o NativeNP1160/libNP1160Support-fixed.a NativeNP1160/libNP1160Support.a NativeNP1160/sim-vxsort-disabled.a
+          mv NativeNP1160/libNP1160Support-fixed.a NativeNP1160/libNP1160Support.a
+          xcrun nm -gU NativeNP1160/libNP1160Support.a | grep -q '__Z14do_vxsort_avx2'
+          mkdir -p sim-screens
+          xcrun simctl list runtimes -j | tee sim-screens/runtimes.json
+          xcrun simctl list devices available -j | tee sim-screens/devices.json
+          python3 -c 'from pathlib import Path; p=Path("project.np1160.yml"); s=p.read_text(); assert "SUPPORTED_PLATFORMS: iphoneos" in s and "ARCHS: arm64" in s; p.write_text(s.replace("SUPPORTED_PLATFORMS: iphoneos","SUPPORTED_PLATFORMS: iphonesimulator").replace("ARCHS: arm64","ARCHS: x86_64"))'
+          xcodegen generate --spec project.np1160.yml
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -showdestinations | tee sim-screens/destinations.txt
+      - name: Build and link the actual iOS simulator app
+        run: |
+          set -euo pipefail
+          UDID=$(python3 -c 'import json; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith("iPhone") and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a,"No available iPhone simulator"; a.sort(key=lambda x:("Pro" not in x["name"], x["name"])); print(a[0]["udid"])')
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=71 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
+
+      - name: Validate real game GPU completion and native physics
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/np1160-sim/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
+          test -d "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/mission-live.log 2>&1 &
+          LOGPID=$!
+          sleep 3
+          FAILED=0
+          # Actual app views: initial menu / new game, not generated mockups.
+          for MODE in MENU NEW_GAME; do
+            xcrun simctl terminate "$UDID" "$BID" || true
+            START=$(wc -l < sim-screens/mission-live.log)
+            LAUNCH=$(env SIMCTL_CHILD_NP1160_SCREENSHOT_${MODE}=1 xcrun simctl launch "$UDID" "$BID")
+            PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+            OK=0
+            if [ "$MODE" = MENU ]; then MARKER=NP1160_HOME_TEXT_READY; else MARKER=NP1160_NEW_GAME_TEXT_READY; fi
+            for I in $(seq 1 36); do
+              sleep 5
+              tail -n +$((START+1)) sim-screens/mission-live.log > "sim-screens/menu-$MODE.log"
+              if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> "sim-screens/process-$MODE.txt"; then break; fi
+              if grep -q "$MARKER" "sim-screens/menu-$MODE.log"; then OK=1;break;fi
+              if grep -q 'integration.*NP1160 build' "sim-screens/menu-$MODE.log"; then break;fi
+            done
+            echo "$TEST_KIND $MODE TEXT_READY=$OK" | tee -a sim-screens/results.txt
+            if [ "$OK" -eq 1 ]; then sleep 12;xcrun simctl io "$UDID" screenshot "sim-screens/$MODE.png";else FAILED=1;fi
+          done
+          xcrun simctl terminate "$UDID" "$BID" || true
+          START=$(wc -l < sim-screens/mission-live.log)
+          LAUNCH=$(SIMCTL_CHILD_NP1160_SCREENSHOT_ORBIT=1 xcrun simctl launch "$UDID" "$BID" | tee sim-screens/launch-orbit.txt)
+          PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+          OK=0
+          for I in $(seq 1 60); do
+            sleep 5
+            if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> sim-screens/process-orbit.txt; then break; fi
+            tail -n +$((START+1)) sim-screens/mission-live.log > sim-screens/orbit.log
+            if grep -q 'NP1160_ORBIT_NAVIGATION target=1' sim-screens/orbit.log && grep -q 'NP1160_RENDERER_READY.*orbit' sim-screens/orbit.log; then OK=1; break; fi
+            if grep -q 'integration.*NP1160 build' sim-screens/orbit.log; then break; fi
+          done
+          echo "$TEST_KIND ORBIT_NAVIGATION_AND_GPU_READY=$OK" | tee -a sim-screens/results.txt
+          if [ "$OK" -ne 1 ]; then FAILED=1;else xcrun simctl io "$UDID" screenshot sim-screens/orbit.png;fi
+          # Cover the original six planet families on iPad. iPhone tests the cold audio bank.
+          MISSIONS="1"
+          if [ "$TEST_KIND" = iPad ]; then MISSIONS="1 5 9 13 17 21"; fi
+          for M in $MISSIONS; do
+            xcrun simctl terminate "$UDID" "$BID" || true
+            START=$(wc -l < sim-screens/mission-live.log)
+            LAUNCH=$(SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION="$M" xcrun simctl launch "$UDID" "$BID" | tee "sim-screens/launch-$M.txt")
+            PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+            [[ "$PID" =~ ^[0-9]+$ ]]
+            OK=0
+            for I in $(seq 1 84); do
+              sleep 5
+              tail -n +$((START+1)) sim-screens/mission-live.log > "sim-screens/mission-$M.log"
+              if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> "sim-screens/process-$M.txt"; then echo "$TEST_KIND mission $M PROCESS_EXITED" | tee -a sim-screens/results.txt; break; fi
+              if grep -q 'NP1160_FIRST_GPU_COMPLETE status=4 error=nil' "sim-screens/mission-$M.log" && grep -q "NP1160_RENDERER_READY.*level: $M," "sim-screens/mission-$M.log" && grep -q "NP1160_MISSION_NATIVE_TICKS mission=$M " "sim-screens/mission-$M.log"; then OK=1; break; fi
+              if grep -q 'integration.*NP1160 build\|NP1160_MODEL_FAILED\|NP1160_DRAW_FAILED\|NP1160_FIRST_GPU_COMPLETE status=5' "sim-screens/mission-$M.log"; then break; fi
+            done
+            echo "$TEST_KIND mission $M GPU_COMPLETED_AND_NATIVE_TICKS=$OK" | tee -a sim-screens/results.txt
+            if [ "$OK" -eq 1 ]; then xcrun simctl io "$UDID" screenshot "sim-screens/mission-$M.png";fi
+            if [ "$OK" -ne 1 ]; then
+              FAILED=1
+              sample "$PID" 3 1 -file "sim-screens/process-sample-$M.txt" || true
+              xcrun simctl spawn "$UDID" log show --last 5m --style compact --predicate 'process == "ASTEROIDY iOS" AND (subsystem == "com.synixad.nebulance" OR eventMessage CONTAINS[c] "Metal" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "exception")' > "sim-screens/mission-system-$M.log" 2>&1 || true
+            fi
+          done
+          # Actual touch DEV entry and the existing Metal arrival preview.
+          xcrun simctl terminate "$UDID" "$BID" || true
+          START=$(wc -l < sim-screens/mission-live.log)
+          LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_DEV_TOUCH=1 xcrun simctl launch "$UDID" "$BID")
+          PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+          OK=0
+          for I in $(seq 1 36); do
+            sleep 5
+            tail -n +$((START+1)) sim-screens/mission-live.log > sim-screens/dev-touch.log
+            if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> sim-screens/process-dev-touch.txt; then break;fi
+            if grep -q 'NP1160_DEV_TOUCH_MENU_READY' sim-screens/dev-touch.log && grep -q 'NP1160_DEV_TOUCH_PREVIEW_GPU_READY' sim-screens/dev-touch.log; then OK=1;break;fi
+            if grep -q 'integration.*NP1160 build' sim-screens/dev-touch.log; then break;fi
+          done
+          echo "$TEST_KIND DEV_TOUCH_MENU_AND_PREVIEW_GPU=$OK" | tee -a sim-screens/results.txt
+          xcrun simctl io "$UDID" screenshot sim-screens/dev-touch-final.png || true
+          if [ "$OK" -ne 1 ]; then FAILED=1;fi
+          if [ "$TEST_KIND" = iPhone ]; then
+            xcrun simctl terminate "$UDID" "$BID" || true
+            START=$(wc -l < sim-screens/mission-live.log)
+            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_ALL_MUSIC=1 xcrun simctl launch "$UDID" "$BID")
+            PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+            OK=0
+            for I in $(seq 1 540); do
+              sleep 5
+              tail -n +$((START+1)) sim-screens/mission-live.log > sim-screens/night-trace.log
+              if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> sim-screens/process-night-trace.txt; then break;fi
+              if grep -q 'NP1160_ALL_MUSIC_NATIVE_PREVIEW_READY' sim-screens/night-trace.log; then OK=1;break;fi
+              if grep -q 'integration.*NP1160 build' sim-screens/night-trace.log; then break;fi
+            done
+            echo "iPhone ALL_19_NATIVE_PREVIEWS_PLAYING=$OK" | tee -a sim-screens/results.txt
+            xcrun simctl io "$UDID" screenshot sim-screens/all-music-final.png || true
+            if [ "$OK" -ne 1 ]; then FAILED=1;fi
+          fi
+          kill "$LOGPID" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl shutdown "$UDID" || true
+          exit "$FAILED"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NP1160-stage69-real-mission-check-${{ matrix.kind }}
+          path: sim-screens/
+          if-no-files-found: warn
+          retention-days: 7
+
