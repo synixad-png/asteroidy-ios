@@ -1,0 +1,18 @@
+MODE=Menu mission=1 lives=3 tokens=0 score=0 tick=0
+MODE=Orbit mission=1 lives=4 tokens=0 score=0 tick=67
+MODE=Intro mission=1 lives=4 tokens=0 score=0 tick=245
+MODE=Playing mission=1 lives=4 tokens=0 score=0 tick=463
+CAMPAIGN_MARK mission=1 mask=000001 added=000001 lives=4 tokens=35 score=4060 tick=6453
+MODE=Shop mission=1 lives=4 tokens=35 score=4060 tick=8281
+MODE=Orbit mission=1 lives=4 tokens=35 score=4060 tick=8348
+MODE=Menu mission=1 lives=4 tokens=35 score=0 tick=8512
+STORE_TALENT_OPEN open=1 trade=1 earned=1
+TALENT_BUY mission=1 id=0 rank=1 remaining=0
+MODE=Orbit mission=1 lives=4 tokens=35 score=4060 tick=8610
+MODE=Intro mission=2 lives=4 tokens=35 score=4060 tick=8814
+MODE=Playing mission=2 lives=4 tokens=35 score=4060 tick=9032
+LIFE_LOST mission=2 mode=Playing lives=3 hull=75/75 armor=25/25 weapon=Pulse ammo=300 notice=ZNISZCZYL CIE: POCISK WROGA · OCHRONA PO ODRODZENIU
+LIFE_LOST mission=2 mode=Playing lives=2 hull=75/75 armor=25/25 weapon=Pulse ammo=300 notice=ZNISZCZYL CIE: POCISK WROGA · OCHRONA PO ODRODZENIU
+LIFE_LOST mission=2 mode=Playing lives=1 hull=75/75 armor=25/25 weapon=Pulse ammo=300 notice=ZNISZCZYL CIE: POCISK WROGA · OCHRONA PO ODRODZENIU
+LIFE_LOST mission=2 mode=Playing lives=0 hull=75/75 armor=25/25 weapon=Pulse ammo=300 notice=KADLUB: POCISK WROGA -10
+NORMAL_CAMPAIGN outcome=DEFEAT difficulty=2 ship=2 seed=71002 completed=1/24 tunnels=0 actualShopBuys=0 talentBuys=1 resumeChecks=1 rocketShots=0 ticks=24215 checks=404 lives=0 score=5490 elapsed=00:00:02.1480285

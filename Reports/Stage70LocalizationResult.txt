@@ -1,0 +1,9 @@
+ACTUAL_HUD_PASS mission=5 lang=0 50 s · BACKGROUND SHIP
+ACTUAL_HUD_PASS mission=21 lang=0 40 s · BACKGROUND TRANSPORT
+ACTUAL_HUD_PASS mission=5 lang=1 50 s · STATEK W TLE
+ACTUAL_HUD_PASS mission=21 lang=1 40 s · TRANSPORT W TLE
+ACTUAL_HUD_PASS mission=5 lang=2 50 s · SCHIFF IM HINTERGRUND
+ACTUAL_HUD_PASS mission=21 lang=2 40 s · TRANSPORTER IM HINTERGRUND
+ACTUAL_HUD_PASS mission=5 lang=3 50 s · КОРАБЛЬ НА ФОНЕ
+ACTUAL_HUD_PASS mission=21 lang=3 40 s · ТРАНСПОРТ НА ФОНЕ
+LOCALIZATION_PASS checks=81 languages=4 actual mission HUDs=8

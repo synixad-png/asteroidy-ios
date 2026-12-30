@@ -1,0 +1,222 @@
+MODE=Menu mission=1 lives=3 tokens=0 score=0 tick=0
+MODE=Orbit mission=1 lives=3 tokens=0 score=0 tick=67
+MODE=Intro mission=1 lives=3 tokens=0 score=0 tick=242
+MODE=Playing mission=1 lives=3 tokens=0 score=0 tick=460
+CAMPAIGN_MARK mission=1 mask=000001 added=000001 lives=3 tokens=32 score=3140 tick=6299
+MODE=Shop mission=1 lives=3 tokens=33 score=3140 tick=8161
+MODE=Orbit mission=1 lives=3 tokens=33 score=3140 tick=8228
+MODE=Menu mission=1 lives=3 tokens=33 score=0 tick=8392
+STORE_TALENT_OPEN open=1 trade=1 earned=1
+TALENT_BUY mission=1 id=0 rank=1 remaining=0
+MODE=Orbit mission=1 lives=3 tokens=33 score=3140 tick=8490
+MODE=Intro mission=2 lives=3 tokens=33 score=3140 tick=8666
+MODE=Playing mission=2 lives=3 tokens=33 score=3140 tick=8884
+CAMPAIGN_MARK mission=2 mask=000003 added=000002 lives=3 tokens=69 score=6250 tick=14769
+MODE=Shop mission=2 lives=3 tokens=70 score=6350 tick=16681
+SHOP_BUY mission=2 item=5 tokens=0
+MODE=Orbit mission=2 lives=4 tokens=0 score=6350 tick=16748
+MODE=Menu mission=2 lives=4 tokens=0 score=0 tick=16912
+STORE_TALENT_OPEN open=1 trade=1 earned=1
+TALENT_BUY mission=2 id=1 rank=1 remaining=0
+MODE=Orbit mission=2 lives=4 tokens=0 score=6350 tick=17010
+MODE=Intro mission=3 lives=4 tokens=0 score=6350 tick=17255
+MODE=Playing mission=3 lives=4 tokens=0 score=6350 tick=17473
+CAMPAIGN_MARK mission=3 mask=000007 added=000004 lives=4 tokens=44 score=8960 tick=24799
+MODE=Shop mission=3 lives=4 tokens=44 score=8960 tick=26641
+SHOP_BUY mission=3 item=4 tokens=32
+MODE=Orbit mission=3 lives=4 tokens=32 score=8960 tick=26708
+MODE=Menu mission=3 lives=4 tokens=32 score=0 tick=26872
+STORE_TALENT_OPEN open=1 trade=1 earned=1
+TALENT_BUY mission=3 id=2 rank=1 remaining=0
+MODE=Orbit mission=3 lives=4 tokens=32 score=8960 tick=26970
+MODE=Intro mission=4 lives=4 tokens=32 score=8960 tick=27214
+REAL_SOURCE_TUNNEL_BOUND mission=4 chunks=69
+MODE=Playing mission=4 lives=4 tokens=32 score=8960 tick=27432
+CAMPAIGN_MARK mission=4 mask=00000F added=000008 lives=4 tokens=153 score=20610 tick=41335
+MODE=Shop mission=4 lives=4 tokens=153 score=20610 tick=43201
+SHOP_BUY mission=4 item=2 tokens=68
+SHOP_BUY mission=4 item=0 tokens=13
+SHOP_BUY mission=4 item=4 tokens=1
+MODE=Tunnel mission=4 lives=4 tokens=1 score=20610 tick=43268
+LIFE_LOST mission=4 mode=Tunnel lives=3 hull=75/75 armor=40/40 weapon=Twin ammo=300 notice=ASTEROIDA -8 HP
+MODE=Shop mission=4 lives=3 tokens=5 score=20730 tick=50632
+MODE=Orbit mission=4 lives=3 tokens=5 score=20730 tick=50796
+MODE=Intro mission=5 lives=3 tokens=5 score=20730 tick=51138
+MODE=Playing mission=5 lives=3 tokens=5 score=20730 tick=51356
+CAMPAIGN_MARK mission=5 mask=00001F added=000010 lives=3 tokens=70 score=28590 tick=59552
+MODE=Shop mission=5 lives=3 tokens=72 score=28590 tick=61441
+MODE=Orbit mission=5 lives=3 tokens=72 score=28590 tick=61508
+MODE=Intro mission=6 lives=3 tokens=72 score=28590 tick=61849
+MODE=Playing mission=6 lives=3 tokens=72 score=28590 tick=62067
+LIFE_LOST mission=6 mode=Playing lives=2 hull=75/75 armor=40/40 weapon=Twin ammo=300 notice=ZNISZCZYL CIE: POCISK WROGA · OCHRONA PO ODRODZENIU
+CAMPAIGN_MARK mission=6 mask=00003F added=000020 lives=2 tokens=144 score=36020 tick=71430
+MODE=Shop mission=6 lives=2 tokens=145 score=36020 tick=73321
+SHOP_BUY mission=6 item=5 tokens=50
+SHOP_BUY mission=6 item=4 tokens=38
+MODE=Orbit mission=6 lives=3 tokens=38 score=36020 tick=73388
+MODE=Menu mission=6 lives=3 tokens=38 score=0 tick=73552
+STORE_TALENT_OPEN open=1 trade=1 earned=4
+TALENT_BUY mission=6 id=0 rank=2 remaining=2
+MODE=Orbit mission=6 lives=3 tokens=38 score=36020 tick=73650
+MODE=Intro mission=7 lives=3 tokens=38 score=36020 tick=73895
+MODE=Playing mission=7 lives=3 tokens=38 score=36020 tick=74113
+CAMPAIGN_MARK mission=7 mask=00007F added=000040 lives=3 tokens=110 score=41890 tick=81019
+MODE=Shop mission=7 lives=3 tokens=111 score=42090 tick=82921
+SHOP_BUY mission=7 item=1 tokens=11
+MODE=Orbit mission=7 lives=3 tokens=11 score=42090 tick=82988
+MODE=Intro mission=8 lives=3 tokens=11 score=42090 tick=83329
+REAL_SOURCE_TUNNEL_BOUND mission=8 chunks=74
+MODE=Playing mission=8 lives=3 tokens=11 score=42090 tick=83547
+CAMPAIGN_MARK mission=8 mask=0000FF added=000080 lives=3 tokens=198 score=57680 tick=94829
+MODE=Shop mission=8 lives=3 tokens=198 score=57680 tick=95521
+SHOP_BUY mission=8 item=5 tokens=78
+SHOP_BUY mission=8 item=4 tokens=66
+MODE=Tunnel mission=8 lives=4 tokens=66 score=57680 tick=95588
+MODE=Shop mission=8 lives=4 tokens=76 score=57960 tick=102952
+MODE=Orbit mission=8 lives=4 tokens=76 score=57960 tick=103116
+MODE=Intro mission=9 lives=4 tokens=76 score=57960 tick=103487
+MODE=Playing mission=9 lives=4 tokens=76 score=57960 tick=103705
+CAMPAIGN_MARK mission=9 mask=0001FF added=000100 lives=4 tokens=161 score=64230 tick=111550
+MODE=Shop mission=9 lives=4 tokens=162 score=64230 tick=113401
+SHOP_BUY mission=9 item=3 tokens=62
+SHOP_BUY mission=9 item=4 tokens=50
+MODE=Orbit mission=9 lives=4 tokens=50 score=64230 tick=113468
+MODE=Menu mission=9 lives=4 tokens=50 score=0 tick=113632
+STORE_TALENT_OPEN open=1 trade=1 earned=6
+TALENT_BUY mission=9 id=1 rank=2 remaining=4
+MODE=Orbit mission=9 lives=4 tokens=50 score=64230 tick=113730
+MODE=Intro mission=10 lives=4 tokens=50 score=64230 tick=113937
+MODE=Playing mission=10 lives=4 tokens=50 score=64230 tick=114155
+CAMPAIGN_MARK mission=10 mask=0003FF added=000200 lives=4 tokens=151 score=73240 tick=120460
+MODE=Shop mission=10 lives=4 tokens=156 score=73340 tick=122401
+MODE=Orbit mission=10 lives=4 tokens=156 score=73340 tick=122468
+MODE=Intro mission=11 lives=4 tokens=156 score=73340 tick=122769
+MODE=Playing mission=11 lives=4 tokens=156 score=73340 tick=122987
+CAMPAIGN_MARK mission=11 mask=0007FF added=000400 lives=4 tokens=243 score=81010 tick=130058
+MODE=Shop mission=11 lives=4 tokens=245 score=81010 tick=132001
+SHOP_BUY mission=11 item=7 tokens=170
+MODE=Orbit mission=11 lives=4 tokens=170 score=81010 tick=132068
+MODE=Intro mission=12 lives=4 tokens=170 score=81010 tick=132366
+REAL_SOURCE_TUNNEL_BOUND mission=12 chunks=67
+MODE=Playing mission=12 lives=4 tokens=170 score=81010 tick=132584
+CAMPAIGN_MARK mission=12 mask=000FFF added=000800 lives=4 tokens=395 score=100190 tick=146696
+MODE=Shop mission=12 lives=4 tokens=395 score=100190 tick=147361
+SHOP_BUY mission=12 item=8 tokens=125
+SHOP_BUY mission=12 item=4 tokens=113
+MODE=Tunnel mission=12 lives=4 tokens=113 score=100190 tick=147428
+MODE=Shop mission=12 lives=4 tokens=117 score=100550 tick=154792
+MODE=Orbit mission=12 lives=4 tokens=117 score=100550 tick=154956
+MODE=Menu mission=12 lives=4 tokens=117 score=0 tick=155120
+STORE_TALENT_OPEN open=1 trade=1 earned=8
+TALENT_BUY mission=12 id=2 rank=2 remaining=6
+MODE=Orbit mission=12 lives=4 tokens=117 score=100550 tick=155218
+MODE=Intro mission=13 lives=4 tokens=117 score=100550 tick=155419
+MODE=Playing mission=13 lives=4 tokens=117 score=100550 tick=155637
+CAMPAIGN_MARK mission=13 mask=001FFF added=001000 lives=4 tokens=302 score=109920 tick=162752
+MODE=Shop mission=13 lives=4 tokens=305 score=110010 tick=164641
+SHOP_BUY mission=13 item=2 tokens=45
+MODE=Orbit mission=13 lives=4 tokens=45 score=110010 tick=164708
+MODE=Menu mission=13 lives=4 tokens=45 score=0 tick=164872
+STORE_TALENT_OPEN open=1 trade=1 earned=7
+TALENT_BUY mission=13 id=0 rank=3 remaining=4
+MODE=Orbit mission=13 lives=4 tokens=45 score=110010 tick=164970
+MODE=Intro mission=14 lives=4 tokens=45 score=110010 tick=165170
+MODE=Playing mission=14 lives=4 tokens=45 score=110010 tick=165388
+CAMPAIGN_MARK mission=14 mask=003FFF added=002000 lives=4 tokens=247 score=126460 tick=172040
+MODE=Shop mission=14 lives=4 tokens=255 score=126460 tick=173881
+MODE=Orbit mission=14 lives=4 tokens=255 score=126460 tick=173948
+MODE=Intro mission=15 lives=4 tokens=255 score=126460 tick=174246
+MODE=Playing mission=15 lives=4 tokens=255 score=126460 tick=174464
+LIFE_LOST mission=15 mode=Playing lives=3 hull=105/105 armor=55/55 weapon=Scatter ammo=300 notice=ZNISZCZYL CIE: WIR ISKIER · OCHRONA PO ODRODZENIU
+CAMPAIGN_MARK mission=15 mask=007FFF added=004000 lives=3 tokens=475 score=144450 tick=181465
+MODE=Shop mission=15 lives=3 tokens=486 score=144700 tick=183361
+SHOP_BUY mission=15 item=5 tokens=341
+MODE=Orbit mission=15 lives=4 tokens=341 score=144700 tick=183428
+MODE=Menu mission=15 lives=4 tokens=341 score=0 tick=183592
+STORE_TALENT_OPEN open=1 trade=1 earned=6
+TALENT_BUY mission=15 id=1 rank=3 remaining=3
+MODE=Orbit mission=15 lives=4 tokens=341 score=144700 tick=183690
+MODE=Intro mission=16 lives=4 tokens=341 score=144700 tick=183890
+REAL_SOURCE_TUNNEL_BOUND mission=16 chunks=74
+MODE=Playing mission=16 lives=4 tokens=341 score=144700 tick=184108
+CAMPAIGN_MARK mission=16 mask=00FFFF added=008000 lives=4 tokens=667 score=172650 tick=195644
+MODE=Shop mission=16 lives=4 tokens=673 score=172650 tick=197521
+SHOP_BUY mission=16 item=10 tokens=323
+SHOP_BUY mission=16 item=1 tokens=23
+SHOP_BUY mission=16 item=4 tokens=11
+MODE=Tunnel mission=16 lives=4 tokens=11 score=172650 tick=197588
+MODE=Shop mission=16 lives=4 tokens=25 score=172690 tick=204952
+MODE=Orbit mission=16 lives=4 tokens=25 score=172690 tick=205116
+MODE=Intro mission=17 lives=4 tokens=25 score=172690 tick=205601
+MODE=Playing mission=17 lives=4 tokens=25 score=172690 tick=205819
+CAMPAIGN_MARK mission=17 mask=01FFFF added=010000 lives=4 tokens=257 score=186770 tick=212456
+MODE=Shop mission=17 lives=4 tokens=257 score=186940 tick=214321
+SHOP_BUY mission=17 item=7 tokens=107
+MODE=Orbit mission=17 lives=4 tokens=107 score=186940 tick=214388
+MODE=Intro mission=18 lives=4 tokens=107 score=186940 tick=214687
+MODE=Playing mission=18 lives=4 tokens=107 score=186940 tick=214905
+CAMPAIGN_MARK mission=18 mask=03FFFF added=020000 lives=4 tokens=320 score=197310 tick=221189
+MODE=Shop mission=18 lives=4 tokens=322 score=197480 tick=223081
+SHOP_BUY mission=18 item=14 tokens=22
+MODE=Orbit mission=18 lives=4 tokens=22 score=197480 tick=223148
+MODE=Menu mission=18 lives=4 tokens=22 score=0 tick=223312
+STORE_TALENT_OPEN open=1 trade=1 earned=7
+TALENT_BUY mission=18 id=2 rank=3 remaining=4
+MODE=Orbit mission=18 lives=4 tokens=22 score=197480 tick=223410
+MODE=Intro mission=19 lives=4 tokens=22 score=197480 tick=223615
+MODE=Playing mission=19 lives=4 tokens=22 score=197480 tick=223833
+CAMPAIGN_MARK mission=19 mask=07FFFF added=040000 lives=4 tokens=267 score=213370 tick=230875
+MODE=Shop mission=19 lives=4 tokens=270 score=213370 tick=232801
+SHOP_BUY mission=19 item=3 tokens=25
+MODE=Orbit mission=19 lives=4 tokens=25 score=213370 tick=232868
+MODE=Menu mission=19 lives=4 tokens=25 score=0 tick=233032
+STORE_TALENT_OPEN open=1 trade=1 earned=5
+TALENT_BUY mission=19 id=0 rank=4 remaining=1
+MODE=Orbit mission=19 lives=4 tokens=25 score=213370 tick=233130
+MODE=Intro mission=20 lives=4 tokens=25 score=213370 tick=233332
+REAL_SOURCE_TUNNEL_BOUND mission=20 chunks=130
+MODE=Playing mission=20 lives=4 tokens=25 score=213370 tick=233550
+CAMPAIGN_MARK mission=20 mask=0FFFFF added=080000 lives=4 tokens=369 score=242790 tick=241638
+MODE=Shop mission=20 lives=4 tokens=398 score=242890 tick=243481
+SHOP_BUY mission=20 item=3 tokens=298
+SHOP_BUY mission=20 item=0 tokens=38
+MODE=Tunnel mission=20 lives=4 tokens=38 score=242890 tick=243566
+MODE=Shop mission=20 lives=4 tokens=52 score=243170 tick=250930
+MODE=Orbit mission=20 lives=4 tokens=52 score=243170 tick=251094
+MODE=Intro mission=21 lives=4 tokens=52 score=243170 tick=251392
+MODE=Playing mission=21 lives=4 tokens=52 score=243170 tick=251610
+LIFE_LOST mission=21 mode=Playing lives=3 hull=120/120 armor=70/70 weapon=Swarm ammo=300 notice=ZNISZCZYL CIE: ROBOTYCZNY WAZ · OCHRONA PO ODRODZENIU
+CAMPAIGN_MARK mission=21 mask=1FFFFF added=100000 lives=3 tokens=327 score=260770 tick=259146
+MODE=Shop mission=21 lives=3 tokens=333 score=260770 tick=261001
+SHOP_BUY mission=21 item=5 tokens=163
+MODE=Orbit mission=21 lives=4 tokens=163 score=260770 tick=261068
+MODE=Menu mission=21 lives=4 tokens=163 score=0 tick=261232
+STORE_TALENT_OPEN open=1 trade=1 earned=4
+TALENT_BUY mission=21 id=1 rank=4 remaining=0
+MODE=Orbit mission=21 lives=4 tokens=163 score=260770 tick=261330
+MODE=Intro mission=22 lives=4 tokens=163 score=260770 tick=261530
+MODE=Playing mission=22 lives=4 tokens=163 score=260770 tick=261748
+CAMPAIGN_MARK mission=22 mask=3FFFFF added=200000 lives=4 tokens=448 score=280940 tick=268505
+MODE=Shop mission=22 lives=4 tokens=453 score=280940 tick=270361
+SHOP_BUY mission=22 item=6 tokens=353
+SHOP_BUY mission=22 item=6 tokens=158
+MODE=Orbit mission=22 lives=4 tokens=158 score=280940 tick=270428
+MODE=Intro mission=23 lives=4 tokens=158 score=280940 tick=270716
+MODE=Playing mission=23 lives=4 tokens=158 score=280940 tick=270934
+CAMPAIGN_MARK mission=23 mask=7FFFFF added=400000 lives=4 tokens=467 score=303910 tick=277581
+MODE=Shop mission=23 lives=4 tokens=471 score=304210 tick=279481
+SHOP_BUY mission=23 item=9 tokens=381
+SHOP_BUY mission=23 item=9 tokens=221
+MODE=Orbit mission=23 lives=4 tokens=221 score=304210 tick=279548
+MODE=Intro mission=24 lives=4 tokens=221 score=304210 tick=279829
+REAL_SOURCE_TUNNEL_BOUND mission=24 chunks=70
+MODE=Playing mission=24 lives=4 tokens=221 score=304210 tick=280047
+CAMPAIGN_MARK mission=24 mask=FFFFFF added=800000 lives=4 tokens=701 score=340810 tick=305107
+MODE=Shop mission=24 lives=4 tokens=701 score=340810 tick=305761
+SHOP_BUY mission=24 item=11 tokens=579
+SHOP_BUY mission=24 item=3 tokens=471
+SHOP_BUY mission=24 item=4 tokens=459
+MODE=Tunnel mission=24 lives=4 tokens=459 score=340810 tick=305834
+LIFE_LOST mission=24 mode=Tunnel lives=3 hull=120/120 armor=85/85 weapon=Swarm ammo=100 notice=LASER -18 HP
+MODE=Victory mission=24 lives=3 tokens=475 score=341050 tick=313383
+NORMAL_CAMPAIGN outcome=VICTORY difficulty=1 seed=71002 completed=24/24 tunnels=6 actualShopBuys=33 talentBuys=11 resumeChecks=11 rocketShots=1726 ticks=313383 checks=5224 lives=3 score=341050 elapsed=00:00:45.7991260

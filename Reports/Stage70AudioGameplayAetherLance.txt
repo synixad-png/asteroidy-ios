@@ -1,0 +1,3 @@
+Synth Gravity Ascent: 2.17 s
+AUDIO_GAME mission=21 realSeconds=35.00 physicsTicks=4199 pulls=3015 underruns=0 minQueue=11776 transientEventChecks=4199 actualPauseResume=2 shots=241 rocketSpent=241 startAmmo=300 activeRMS=5130.04 pauseRMS=1650.78 DEV=True
+Audio queue: reserve=12288 frames; detected empty=0; sampled minimum=11264; largest refill=3 ms; stopped=True

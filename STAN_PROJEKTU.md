@@ -21,3 +21,6 @@ Kandydat lokalny: DEV dostępny przez przycisk w menu głównym i pauzie, z oryg
 
 ## Stage69 / build71 — 30.12.2026 01:38 CET
 Build70 Xcode PASS i dostarczony zweryfikowany IPA dla iPhone/iPad. Build71 kandydat wyłącznie w izolowanym porcie: synteza 19/19 przy limicie sterty 448 MiB (77 kontroli, wszystkie SHA PCM bit-identyczne; RSS 529833984 B, sterta 451848688 B, 4:18.09, zero niedopełnień). W skrajnym teście 384 MiB 18/19, Event Horizon nadal nie przechodzi; NIGHT TRACE przechodzi. 391 kontroli DEV oraz 24/24 realnych misji DEV z wejściami i 3198 kontrolami; normalny zapis DEV niezmieniony. AOT obu architektur 138 eksportów i delty zweryfikowane. Nie deklarujemy fizycznych testów Apple. Szczegóły Reports/STAGE69_MEMORY_REPORT.md.
+
+## Stage70 / build72 – 30.12.2026 01:59 CET
+Kandydat: sześć brakujących fraz HUD w istniejącym słowniku iOS, 81 kontroli i 4 języki PASS. Build70 iPad simulator 6/6 planet Metal, menu/orbit i dotyk DEV PASS, autentyczne klatki. Build71 rdzeń Linux: Easy i Normal 24/24 zwycięstwo bez DEV, wszystkie 6 tuneli, kupowanie i 11 wznowień; Hard nieukończony przez pilota. Trzy próby audio z ruchem/strzałem/pauzą 35s każda, 0 niedopełnień. Build72 391 DEV i 24/24 DEV, 19/19 PCM z cache, oba AOT 138 eksportów. Brak zmian PC/main. Raport Reports/STAGE70_LOCALIZATION_REPORT.md.

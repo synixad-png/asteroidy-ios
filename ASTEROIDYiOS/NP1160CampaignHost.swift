@@ -291,6 +291,13 @@ final class NP1160CampaignOwner:ObservableObject{
                     simulatorNativeTicks+=advanced
                     if simulatorNativeTicks>=120{
                         Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MISSION_NATIVE_TICKS mission=\(current.level,privacy:.public) ticks=\(self.simulatorNativeTicks,privacy:.public)")
+                        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_TOUCH_STATE attached=\(self.physicalPad,privacy:.public) loaded=\(self.loaded,privacy:.public) paused=\(current.paused,privacy:.public) summary=\(current.summary,privacy:.public)")
+                        if ProcessInfo.processInfo.environment["NP1160_SCREENSHOT_MISSION"] != nil && (current.level==5 || current.level==21) {
+                            let hud=try c.hudUIText(25)
+                            let expected=current.level==5 ? "BACKGROUND SHIP":"BACKGROUND TRANSPORT"
+                            guard hud.contains(expected) else {fail("Localised HUD mismatch: "+hud);return}
+                            Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_LOCALIZED_HUD_READY mission=\(current.level,privacy:.public) \(hud,privacy:.public)")
+                        }
                     }
                 }
                 #else

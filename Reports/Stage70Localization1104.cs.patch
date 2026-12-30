@@ -1,0 +1,15 @@
+--- Localization1104.cs
++++ Localization1104.cs
+@@ -364,6 +364,12 @@
+    Add("RUCHOME TŁO PLANETY","Animated planet background","Animierter Planetenhintergrund","Анимированный фон планеты");
+    Add("CZĄSTKI I WYBUCHY","Particles and explosions","Partikel und Explosionen","Частицы и взрывы");
+    Add("STATKI W TLE","Background ships","Schiffe im Hintergrund","Корабли на фоне");
++   Add("STATEK W TLE","Background ship","Schiff im Hintergrund","Корабль на фоне");
++   Add("TRANSPORT W TLE","Background transport","Transporter im Hintergrund","Транспорт на фоне");
++   Add("WIR","Vortex","Wirbel","Вихрь");
++   Add("BRYLY","Parts","Teile","Части");
++   Add("HP GRUP","Group HP","Gruppen-HP","ОЗ групп");
++   Add("KOOP","Co-op","Koop","Кооп");
+    Add("EFEKTY KOSMOSU","Space effects","Weltraumeffekte","Космические эффекты");
+    Add("MGŁAWICE","Nebulae","Nebel","Туманности");
+    Add("PROMIENIE SŁONECZNE","Sun rays","Sonnenstrahlen","Солнечные лучи");

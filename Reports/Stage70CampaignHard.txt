@@ -1,0 +1,39 @@
+MODE=Menu mission=1 lives=3 tokens=0 score=0 tick=0
+MODE=Orbit mission=1 lives=3 tokens=0 score=0 tick=67
+MODE=Intro mission=1 lives=3 tokens=0 score=0 tick=242
+MODE=Playing mission=1 lives=3 tokens=0 score=0 tick=460
+CAMPAIGN_MARK mission=1 mask=000001 added=000001 lives=3 tokens=30 score=1570 tick=6972
+MODE=Shop mission=1 lives=3 tokens=30 score=1570 tick=8881
+MODE=Orbit mission=1 lives=3 tokens=30 score=1570 tick=8948
+MODE=Menu mission=1 lives=3 tokens=30 score=0 tick=9112
+STORE_TALENT_OPEN open=1 trade=1 earned=1
+TALENT_BUY mission=1 id=0 rank=1 remaining=0
+MODE=Orbit mission=1 lives=3 tokens=30 score=1570 tick=9210
+MODE=Intro mission=2 lives=3 tokens=30 score=1570 tick=9386
+MODE=Playing mission=2 lives=3 tokens=30 score=1570 tick=9604
+LIFE_LOST mission=2 mode=Playing lives=2 hull=75/75 armor=25/25 weapon=Pulse ammo=240 notice=ZNISZCZYL CIE: POCISK WROGA · OCHRONA PO ODRODZENIU
+CAMPAIGN_MARK mission=2 mask=000003 added=000002 lives=2 tokens=76 score=4440 tick=18523
+MODE=Shop mission=2 lives=2 tokens=76 score=4540 tick=20401
+SHOP_BUY mission=2 item=5 tokens=6
+MODE=Orbit mission=2 lives=3 tokens=6 score=4540 tick=20468
+MODE=Menu mission=2 lives=3 tokens=6 score=0 tick=20632
+STORE_TALENT_OPEN open=1 trade=1 earned=1
+TALENT_BUY mission=2 id=1 rank=1 remaining=0
+MODE=Orbit mission=2 lives=3 tokens=6 score=4540 tick=20730
+MODE=Intro mission=3 lives=3 tokens=6 score=4540 tick=20975
+MODE=Playing mission=3 lives=3 tokens=6 score=4540 tick=21193
+LIFE_LOST mission=3 mode=Playing lives=2 hull=75/75 armor=40/40 weapon=Pulse ammo=300 notice=ZNISZCZYL CIE: ASTEROIDA · OCHRONA PO ODRODZENIU
+CAMPAIGN_MARK mission=3 mask=000007 added=000004 lives=2 tokens=40 score=5730 tick=28704
+MODE=Shop mission=3 lives=2 tokens=43 score=5730 tick=30601
+SHOP_BUY mission=3 item=4 tokens=31
+MODE=Orbit mission=3 lives=2 tokens=31 score=5730 tick=30668
+MODE=Menu mission=3 lives=2 tokens=31 score=0 tick=30832
+STORE_TALENT_OPEN open=1 trade=1 earned=1
+TALENT_BUY mission=3 id=2 rank=1 remaining=0
+MODE=Orbit mission=3 lives=2 tokens=31 score=5730 tick=30930
+MODE=Intro mission=4 lives=2 tokens=31 score=5730 tick=31174
+REAL_SOURCE_TUNNEL_BOUND mission=4 chunks=69
+MODE=Playing mission=4 lives=2 tokens=31 score=5730 tick=31392
+LIFE_LOST mission=4 mode=Playing lives=1 hull=75/75 armor=40/40 weapon=Pulse ammo=300 notice=ZNISZCZYL CIE: ROBOTYCZNY WAZ · OCHRONA PO ODRODZENIU
+LIFE_LOST mission=4 mode=Playing lives=0 hull=75/75 armor=40/40 weapon=Pulse ammo=300 notice=KADLUB: POCISK BOSSA -19
+NORMAL_CAMPAIGN outcome=DEFEAT difficulty=2 seed=71002 completed=3/24 tunnels=0 actualShopBuys=2 talentBuys=3 resumeChecks=3 rocketShots=0 ticks=41542 checks=694 lives=0 score=9280 elapsed=00:00:05.6425424
