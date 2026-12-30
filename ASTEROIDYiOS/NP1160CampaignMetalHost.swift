@@ -8,7 +8,8 @@ import NP1160Core
 struct NP1160CampaignMetalHost:UIViewRepresentable{
     let driver:NP1160FrameDriver
     let route:NP1160CampaignRoute
-    let pulse:(NP1160CampaignRoute.Key,Double)->Void
+    // DEV/cutscene preview keeps its own existing native clock.
+    var pulse:(NP1160CampaignRoute.Key,Double)->Void = {_,_ in}
     let ready:(NP1160CampaignRoute.Key)->Void
     let presented:()->Void
     let displayed:(Double)->Void

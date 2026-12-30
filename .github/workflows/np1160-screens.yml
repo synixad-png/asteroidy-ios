@@ -1,4 +1,4 @@
-name: NP1160 Stage73 summary touch regression
+name: NP1160 Stage73 summary touch regression and all planet performance
 on:
   push:
     branches: [np1160-ios-test]
@@ -117,7 +117,7 @@ jobs:
           echo "$TEST_KIND ORBIT_NAVIGATION_AND_GPU_READY=$OK" | tee -a sim-screens/results.txt
           if [ "$OK" -ne 1 ]; then FAILED=1;else xcrun simctl io "$UDID" screenshot sim-screens/orbit.png;fi
           # Cover the original six planet families on iPad. iPhone tests the cold audio bank.
-          MISSIONS="1 9"
+          MISSIONS="1 5 9 13 17 21"
           for M in $MISSIONS; do
             xcrun simctl terminate "$UDID" "$BID" || true
             START=$(wc -l < sim-screens/mission-live.log)

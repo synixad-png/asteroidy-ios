@@ -1,4 +1,4 @@
-name: NP1160 stage73 summary touch and frame pacing IPA
+name: NP1160 stage73 summary touch and frame pacing IPA (preview clock preserved)
 on:
   push:
     branches: [np1160-ios-test]
