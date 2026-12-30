@@ -52,5 +52,50 @@ final class NP1160SummaryTouchUITests:XCTestCase{
         XCTAssertEqual(app.state,.runningForeground)
         let tunnel=XCTAttachment(screenshot:XCUIScreen.main.screenshot());tunnel.name="Source tunnel after touch";tunnel.lifetime = .keepAlways;add(tunnel)
     }
-}
 
+    // The iPad host log showed a 546s display stall beginning with the
+    // first accessibility hierarchy request despite successful Metal setup.
+    // Keep AX out of active combat, and don't make screenshot capture a
+    // prerequisite for the two real taps. The workflow independently
+    // requires actual native readiness, press, route and Metal completion.
+    private func tapDeferredSummary(_ app:XCUIApplication,delay:UInt32){
+        sleep(delay)
+        let button=app.buttons["np1160.summary.continue"]
+        XCTAssertTrue(button.waitForExistence(timeout:120))
+        let enabled=expectation(for:NSPredicate(format:"enabled == true"),evaluatedWith:button)
+        wait(for:[enabled],timeout:180)
+        button.tap()
+    }
+    func testRealMissionSummaryAcceptsTouchiPadDeferred() throws{
+        continueAfterFailure=false
+        let app=XCUIApplication()
+        app.launchEnvironment["NP1160_TEST_SUMMARY_TOUCH"]="1"
+        app.launchEnvironment["NP1160_TEST_TOUCH_LAYOUT"]="1"
+        app.launchEnvironment["NP1160_SCREENSHOT_MISSION"]="1"
+        app.launch()
+        tapDeferredSummary(app,delay:120)
+        sleep(12)
+        XCTAssertEqual(app.state,.runningForeground)
+    }
+    func testRealBossServiceEntersTunneliPadDeferred() throws{
+        continueAfterFailure=false
+        let app=XCUIApplication()
+        app.launchEnvironment["NP1160_TEST_SUMMARY_TOUCH"]="1"
+        app.launchEnvironment["NP1160_TEST_TOUCH_LAYOUT"]="1"
+        app.launchEnvironment["NP1160_SCREENSHOT_MISSION"]="4"
+        app.launchEnvironment["NP1160_TEST_CAMPAIGN_DEV_SERVICE"]="1"
+        app.launch()
+        tapDeferredSummary(app,delay:240)
+        sleep(45)
+        let button=app.buttons["np1160.service.continue"]
+        XCTAssertTrue(button.waitForExistence(timeout:240))
+        let enabled=expectation(for:NSPredicate(format:"enabled == true"),evaluatedWith:button)
+        wait(for:[enabled],timeout:180)
+        let item=app.buttons["np1160.service.item.9"]
+        XCTAssertTrue(item.waitForExistence(timeout:30))
+        item.tap()
+        button.coordinate(withNormalizedOffset:CGVector(dx:0.23,dy:0.5)).tap()
+        sleep(45)
+        XCTAssertEqual(app.state,.runningForeground)
+    }
+}
