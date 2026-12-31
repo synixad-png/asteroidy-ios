@@ -132,14 +132,14 @@ s=once(s,"                            aspect:Float)throws{\n        try prepareE
 s=once(s,"pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .dontCare","pass.depthAttachment.clearDepth=1;pass.depthAttachment.storeAction = .store")
 # Add actual exact depth32Float raw bytes using padded row stride. Metal
 # validation failure will fail the candidate; not silently accepted.
-s=once(s,"        let mission=frame.level\n        command.addCompletedHandler","""        let stride=((width*4+255)/256)*256,depthBytes=stride*height
+s=once(s,"        let mission=frame.level\n        command.addCompletedHandler","""        let depthRowBytes=((width*4+255)/256)*256,depthBytes=depthRowBytes*height
         guard let d0=device.makeBuffer(length:depthBytes,options:.storageModeShared),
               let d1=device.makeBuffer(length:depthBytes,options:.storageModeShared),
               let blit=command.makeBlitCommandEncoder()else{throw Failure.metal}
         for (src,dst) in [(da,d0),(db,d1)]{
             blit.copy(from:src,sourceSlice:0,sourceLevel:0,sourceOrigin:MTLOrigin(x:0,y:0,z:0),
                 sourceSize:MTLSize(width:width,height:height,depth:1),to:dst,destinationOffset:0,
-                destinationBytesPerRow:stride,destinationBytesPerImage:depthBytes,options:[])
+                destinationBytesPerRow:depthRowBytes,destinationBytesPerImage:depthBytes,options:[])
         }
         blit.endEncoding()
         let mission=frame.level
@@ -147,7 +147,7 @@ s=once(s,"        let mission=frame.level\n        command.addCompletedHandler",
 s=once(s,"            Logger(subsystem:\"com.synixad.nebulance\",category:\"performance\").notice(\"NP1160_ECLIPSE_BATCH_AB","""            let z0=d0.contents().assumingMemoryBound(to:UInt32.self),z1=d1.contents().assumingMemoryBound(to:UInt32.self)
             var depthChanged=0
             if completed.status == .completed{
-                for y in 0..<height{for x in 0..<width{let i=y*stride/4+x;if z0[i] != z1[i]{depthChanged+=1}}}
+                for y in 0..<height{for x in 0..<width{let i=y*depthRowBytes/4+x;if z0[i] != z1[i]{depthChanged+=1}}}
             }else{depthChanged = -1}
             Logger(subsystem:"com.synixad.nebulance",category:"performance").notice("NP1160_ECLIPSE_SHARED_AB""")
 s=once(s," pixels=\\(width*height,privacy:.public) painted="," palette_ms=\\(paletteMS,privacy:.public) width=\\(width,privacy:.public) height=\\(height,privacy:.public) full=\\(full ? 1:0,privacy:.public) depth_differences=\\(depthChanged,privacy:.public) pixels=\\(width*height,privacy:.public) painted=")

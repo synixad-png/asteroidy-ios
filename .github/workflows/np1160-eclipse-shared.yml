@@ -1,4 +1,4 @@
-name: NP1160 stage93 ECLIPSE shared storage full depth/color — actual Metal A/B
+name: NP1160 stage93b ECLIPSE shared storage full depth/color — actual Metal A/B
 on:
   push:
     branches: [np1160-ios-test]
