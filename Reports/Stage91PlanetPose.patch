@@ -1,0 +1,28 @@
+--- generate_planet_pose1160.py.before
++++ generate_planet_pose1160.py.after
+@@ -156,7 +156,7 @@
+  internal float AstralIdleTime783,AstralAttackTime783;internal float[] AstralVertices;internal ushort[] AstralIndices;
+  View[] views;Accessor[] accessors;byte[] bin;Prim[][] meshes;Node[] nodes;Clip[] clips;
+  readonly List<Draw> opaque=new List<Draw>();
+- sealed class RayDraw1160{internal Draw Draw;internal PortalRayMesh897 Mesh;internal float[] Posed,Inverse=new float[16],Low,High;internal bool Valid,PortalOnly;}
++ sealed class RayDraw1160{internal Draw Draw;internal PortalRayMesh897 Mesh;internal float[] Posed,Inverse=new float[16],Low,High;internal bool Valid,PortalOnly,MorphAtBase1160=true;}
+  readonly List<RayDraw1160> rayDraws=new List<RayDraw1160>();
+  float rayTime1160=float.NaN;
+  readonly float[] quatA385=new float[4],quatB385=new float[4];
+@@ -276,6 +276,16 @@
+   foreach(var entry in rayDraws){
+    var node=nodes[entry.Draw.Node];var p=entry.Draw.Prim;
+    entry.Valid=(!planetMorph760||planetBossVisible760||!planetBossOnlyNodes760[entry.Draw.Node])&&InverseAffine462(node.World,entry.Inverse);if(!entry.Valid||p.MorphCount439==0)continue;
++   // MORPH v768 disables authored weight tracks in gameplay. Reuse the
++   // exact local bind-pose BVH when all effective weights are zero.
++   // Always update the animated inverse node matrix above; custom/nonzero
++   // poses retain the original copy, deformation and refit path.
++   if(assetProfile==AssetProfile.MorphPlanet){
++    bool atBase=true;
++    for(int k=0;k<p.MorphCount439;k++)if(!(Math.Abs(node.Weights439[k])<.000001f)){atBase=false;break;}
++    if(atBase&&entry.MorphAtBase1160)continue;
++    entry.MorphAtBase1160=atBase;
++   }
+    Array.Copy(p.RawVertices,entry.Posed,p.RawVertices.Length);
+    int count=p.RawVertices.Length/8;
+    for(int target=0;target<p.MorphCount439;target++){
