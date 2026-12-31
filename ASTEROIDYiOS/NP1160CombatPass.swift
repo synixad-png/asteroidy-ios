@@ -183,6 +183,10 @@ final class NP1160CombatPass {
         astralBoss=state.level==20 ? try NP1160AstralMetal(device:device,core:driver.core):nil
         astralSerpent=(17...20).contains(state.level) ? try NP1160AstralSerpentMetal(device:device):nil
         finalBoss=state.level==24 ? try NP1160FinalSdfMetal(device:device):nil
+        // Load the original robot rig before the first active robot packet.
+        if (1...24).contains(state.level) {
+            try driver.core.withRobotFrame { _ in () }
+        }
         let glb=try NP1160StaticGLBMetal.makePipeline(device:device,format:format)
         sendStatus("Loading verified NP1160 GLBs")
         loadModel(at:0,pipeline:glb.0,depth:glb.1)
