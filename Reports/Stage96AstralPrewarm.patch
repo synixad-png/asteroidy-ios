@@ -1,0 +1,15 @@
+--- NP1160CoreSession.before.cs
++++ NP1160CoreSession.after.cs
+@@ -93,7 +93,11 @@
+   Asteroidy.PlanetPose1160 astral1160;
+   readonly Asteroidy.FinalSdfFrame1160 finalSdf1160=new Asteroidy.FinalSdfFrame1160();
+   readonly float[] astralRows1160=new float[16+25*44];
+-  void EnsureAstral1160(){if(astral1160==null){int bytes;astral1160=new Asteroidy.PlanetPose1160(55,(byte[])CoreAssets.Open(AssetId.AstralBoss,out bytes));}}
++  void EnsureAstral1160(){if(astral1160==null){
++   // Same pre-spawn validated metadata as the original PC renderer.
++   // iOS builds the Astral mesh during mission loading; move the original
++   // Lazy gate there, not to the first live boss tick. SpawnBoss still checks.
++   AstralBounds784.RequireBundle();int bytes;astral1160=new Asteroidy.PlanetPose1160(55,(byte[])CoreAssets.Open(AssetId.AstralBoss,out bytes));}}
+ 
+   int galleryType1160=-1;
+   bool EnsureGalleryBoss1160(){

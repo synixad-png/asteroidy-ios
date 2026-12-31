@@ -1,0 +1,329 @@
+NATIVE_TICK_PROFILE mission=1 ticks=4957 mean_ms=0.157579 p50_ms=0.111959 p95_ms=0.354625 p99_ms=0.610502 max_ms=25.693533 tick_alloc=864160 gc=0/0/0 max_rocks=124 max_bullets=16 max_pickups=19 max_enemyshots=1
+NATIVE_TICK_SCOPE mission=1 name=sim_solids calls=4957 total_ms=116.139428 per_tick_ms=0.023429
+NATIVE_TICK_SCOPE mission=1 name=sim_rock_contacts calls=4957 total_ms=109.429797 per_tick_ms=0.022076
+NATIVE_TICK_SCOPE mission=1 name=sim_robot_contacts calls=4957 total_ms=0.278317 per_tick_ms=0.000056
+NATIVE_TICK_SCOPE mission=1 name=sim_projectiles calls=4957 total_ms=87.307787 per_tick_ms=0.017613
+NATIVE_TICK_SCOPE mission=1 name=sim_split calls=197 total_ms=3.805710 per_tick_ms=0.000768
+NATIVE_TICK_SCOPE mission=1 name=sim_enemy_ai calls=4957 total_ms=5.934452 per_tick_ms=0.001197
+NATIVE_TICK_SCOPE mission=1 name=sim_robot_hits calls=12389 total_ms=0.789911 per_tick_ms=0.000159
+NATIVE_TICK_SCOPE mission=1 name=sim_boss calls=4957 total_ms=1.096912 per_tick_ms=0.000221
+NATIVE_TICK_SCOPE mission=1 name=sim_pickups calls=4957 total_ms=59.019599 per_tick_ms=0.011906
+NATIVE_TICK_SCOPE mission=1 name=sim_encounter calls=4957 total_ms=3.843687 per_tick_ms=0.000775
+MISSION_NATIVE_PLAYTHROUGH mission=1 outcome=COMPLETED ticks=4957 time=41.31 shots=291 hits=84 score=3620 lives=5 tokens=10040 wall=00:00:00.8678236
+NATIVE_TICK_PROFILE mission=2 ticks=6001 mean_ms=0.106038 p50_ms=0.103847 p95_ms=0.204238 p99_ms=0.282006 max_ms=10.037264 tick_alloc=1305160 gc=1/0/0 max_rocks=118 max_bullets=18 max_pickups=37 max_enemyshots=0
+NATIVE_TICK_SCOPE mission=2 name=sim_solids calls=6001 total_ms=95.992307 per_tick_ms=0.015996
+NATIVE_TICK_SCOPE mission=2 name=sim_rock_contacts calls=6001 total_ms=91.479347 per_tick_ms=0.015244
+NATIVE_TICK_SCOPE mission=2 name=sim_robot_contacts calls=6001 total_ms=0.234889 per_tick_ms=0.000039
+NATIVE_TICK_SCOPE mission=2 name=sim_projectiles calls=6001 total_ms=121.630541 per_tick_ms=0.020268
+NATIVE_TICK_SCOPE mission=2 name=sim_split calls=214 total_ms=2.664058 per_tick_ms=0.000444
+NATIVE_TICK_SCOPE mission=2 name=sim_enemy_ai calls=6001 total_ms=0.653292 per_tick_ms=0.000109
+NATIVE_TICK_SCOPE mission=2 name=sim_robot_hits calls=49488 total_ms=1.426543 per_tick_ms=0.000238
+NATIVE_TICK_SCOPE mission=2 name=sim_boss calls=6001 total_ms=0.250480 per_tick_ms=0.000042
+NATIVE_TICK_SCOPE mission=2 name=sim_pickups calls=6001 total_ms=117.570320 per_tick_ms=0.019592
+NATIVE_TICK_SCOPE mission=2 name=sim_encounter calls=6001 total_ms=0.690758 per_tick_ms=0.000115
+MISSION_NATIVE_PLAYTHROUGH mission=2 outcome=COMPLETED ticks=6001 time=50.01 shots=320 hits=142 score=7720 lives=5 tokens=10050 wall=00:00:00.6907568
+NATIVE_TICK_PROFILE mission=3 ticks=4672 mean_ms=0.108546 p50_ms=0.098239 p95_ms=0.240683 p99_ms=0.613256 max_ms=2.807298 tick_alloc=915472 gc=0/0/0 max_rocks=129 max_bullets=16 max_pickups=25 max_enemyshots=1
+NATIVE_TICK_SCOPE mission=3 name=sim_solids calls=4672 total_ms=31.896812 per_tick_ms=0.006827
+NATIVE_TICK_SCOPE mission=3 name=sim_rock_contacts calls=4672 total_ms=30.482347 per_tick_ms=0.006524
+NATIVE_TICK_SCOPE mission=3 name=sim_robot_contacts calls=4672 total_ms=0.121099 per_tick_ms=0.000026
+NATIVE_TICK_SCOPE mission=3 name=sim_projectiles calls=4672 total_ms=30.178707 per_tick_ms=0.006459
+NATIVE_TICK_SCOPE mission=3 name=sim_split calls=372 total_ms=0.993174 per_tick_ms=0.000213
+NATIVE_TICK_SCOPE mission=3 name=sim_enemy_ai calls=4672 total_ms=3.287389 per_tick_ms=0.000704
+NATIVE_TICK_SCOPE mission=3 name=sim_robot_hits calls=12858 total_ms=0.357818 per_tick_ms=0.000077
+NATIVE_TICK_SCOPE mission=3 name=sim_boss calls=4672 total_ms=0.121991 per_tick_ms=0.000026
+NATIVE_TICK_SCOPE mission=3 name=sim_pickups calls=4672 total_ms=52.418305 per_tick_ms=0.011220
+NATIVE_TICK_SCOPE mission=3 name=sim_encounter calls=4672 total_ms=0.285175 per_tick_ms=0.000061
+MISSION_NATIVE_PLAYTHROUGH mission=3 outcome=COMPLETED ticks=4672 time=38.93 shots=265 hits=103 score=5270 lives=5 tokens=10060 wall=00:00:00.5165907
+NATIVE_TICK_PROFILE mission=4 ticks=5869 mean_ms=0.083930 p50_ms=0.073270 p95_ms=0.174413 p99_ms=0.238140 max_ms=38.020494 tick_alloc=12992224 gc=2/2/1 max_rocks=116 max_bullets=16 max_pickups=28 max_enemyshots=26
+NATIVE_TICK_SCOPE mission=4 name=sim_solids calls=5341 total_ms=41.327899 per_tick_ms=0.007042
+NATIVE_TICK_SCOPE mission=4 name=sim_rock_contacts calls=5341 total_ms=34.898143 per_tick_ms=0.005946
+NATIVE_TICK_SCOPE mission=4 name=sim_robot_contacts calls=5341 total_ms=0.139263 per_tick_ms=0.000024
+NATIVE_TICK_SCOPE mission=4 name=sim_projectiles calls=5341 total_ms=50.038136 per_tick_ms=0.008526
+NATIVE_TICK_SCOPE mission=4 name=sim_split calls=107 total_ms=0.700771 per_tick_ms=0.000119
+NATIVE_TICK_SCOPE mission=4 name=sim_enemy_ai calls=5341 total_ms=0.768673 per_tick_ms=0.000131
+NATIVE_TICK_SCOPE mission=4 name=sim_robot_hits calls=23534 total_ms=0.678990 per_tick_ms=0.000116
+NATIVE_TICK_SCOPE mission=4 name=sim_boss calls=5341 total_ms=120.215942 per_tick_ms=0.020483
+NATIVE_TICK_SCOPE mission=4 name=sim_pickups calls=5341 total_ms=64.820011 per_tick_ms=0.011044
+NATIVE_TICK_SCOPE mission=4 name=sim_encounter calls=5341 total_ms=1.214090 per_tick_ms=0.000207
+MISSION_NATIVE_PLAYTHROUGH mission=4 outcome=COMPLETED ticks=5869 time=48.91 shots=276 hits=100 score=6310 lives=5 tokens=10086 wall=00:00:00.5036100
+NATIVE_TICK_PROFILE mission=5 ticks=6000 mean_ms=0.118554 p50_ms=0.114463 p95_ms=0.204128 p99_ms=0.299492 max_ms=1.846367 tick_alloc=1559608 gc=1/0/0 max_rocks=149 max_bullets=18 max_pickups=33 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=5 name=sim_solids calls=6000 total_ms=99.976066 per_tick_ms=0.016663
+NATIVE_TICK_SCOPE mission=5 name=sim_rock_contacts calls=6000 total_ms=85.419589 per_tick_ms=0.014237
+NATIVE_TICK_SCOPE mission=5 name=sim_robot_contacts calls=6000 total_ms=7.143822 per_tick_ms=0.001191
+NATIVE_TICK_SCOPE mission=5 name=sim_robot_ai calls=432 total_ms=6.343991 per_tick_ms=0.001057
+NATIVE_TICK_SCOPE mission=5 name=sim_robot_chain calls=1296 total_ms=13.381440 per_tick_ms=0.002230
+NATIVE_TICK_SCOPE mission=5 name=sim_projectiles calls=6000 total_ms=120.663081 per_tick_ms=0.020111
+NATIVE_TICK_SCOPE mission=5 name=sim_split calls=282 total_ms=2.468896 per_tick_ms=0.000411
+NATIVE_TICK_SCOPE mission=5 name=sim_enemy_ai calls=6000 total_ms=7.876233 per_tick_ms=0.001313
+NATIVE_TICK_SCOPE mission=5 name=sim_robot_hits calls=50521 total_ms=3.696886 per_tick_ms=0.000616
+NATIVE_TICK_SCOPE mission=5 name=sim_boss calls=6000 total_ms=0.164304 per_tick_ms=0.000027
+NATIVE_TICK_SCOPE mission=5 name=sim_pickups calls=6000 total_ms=99.160194 per_tick_ms=0.016527
+NATIVE_TICK_SCOPE mission=5 name=sim_encounter calls=6000 total_ms=0.783498 per_tick_ms=0.000131
+MISSION_NATIVE_PLAYTHROUGH mission=5 outcome=COMPLETED ticks=6000 time=50.00 shots=370 hits=221 score=11750 lives=5 tokens=10080 wall=00:00:00.7266484
+NATIVE_TICK_PROFILE mission=6 ticks=4540 mean_ms=0.109092 p50_ms=0.102425 p95_ms=0.219872 p99_ms=0.329037 max_ms=1.689631 tick_alloc=1167960 gc=1/1/0 max_rocks=149 max_bullets=18 max_pickups=41 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=6 name=sim_solids calls=4540 total_ms=70.732325 per_tick_ms=0.015580
+NATIVE_TICK_SCOPE mission=6 name=sim_rock_contacts calls=4540 total_ms=47.298179 per_tick_ms=0.010418
+NATIVE_TICK_SCOPE mission=6 name=sim_robot_contacts calls=4540 total_ms=11.423858 per_tick_ms=0.002516
+NATIVE_TICK_SCOPE mission=6 name=sim_robot_ai calls=831 total_ms=10.900845 per_tick_ms=0.002401
+NATIVE_TICK_SCOPE mission=6 name=sim_robot_chain calls=2493 total_ms=28.888651 per_tick_ms=0.006363
+NATIVE_TICK_SCOPE mission=6 name=sim_projectiles calls=4540 total_ms=72.841061 per_tick_ms=0.016044
+NATIVE_TICK_SCOPE mission=6 name=sim_split calls=122 total_ms=0.942084 per_tick_ms=0.000208
+NATIVE_TICK_SCOPE mission=6 name=sim_enemy_ai calls=4540 total_ms=13.174144 per_tick_ms=0.002902
+NATIVE_TICK_SCOPE mission=6 name=sim_robot_hits calls=33310 total_ms=2.671907 per_tick_ms=0.000589
+NATIVE_TICK_SCOPE mission=6 name=sim_boss calls=4540 total_ms=0.154050 per_tick_ms=0.000034
+NATIVE_TICK_SCOPE mission=6 name=sim_pickups calls=4540 total_ms=95.293846 per_tick_ms=0.020990
+NATIVE_TICK_SCOPE mission=6 name=sim_encounter calls=4540 total_ms=1.806812 per_tick_ms=0.000398
+MISSION_NATIVE_PLAYTHROUGH mission=6 outcome=COMPLETED ticks=4540 time=37.83 shots=223 hits=189 score=6980 lives=5 tokens=10070 wall=00:00:00.5059517
+NATIVE_TICK_PROFILE mission=7 ticks=4586 mean_ms=0.101710 p50_ms=0.085779 p95_ms=0.225540 p99_ms=0.316328 max_ms=0.861771 tick_alloc=1090384 gc=0/0/0 max_rocks=124 max_bullets=17 max_pickups=35 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=7 name=sim_solids calls=4586 total_ms=65.276750 per_tick_ms=0.014234
+NATIVE_TICK_SCOPE mission=7 name=sim_rock_contacts calls=4586 total_ms=46.067929 per_tick_ms=0.010045
+NATIVE_TICK_SCOPE mission=7 name=sim_robot_contacts calls=4586 total_ms=9.789685 per_tick_ms=0.002135
+NATIVE_TICK_SCOPE mission=7 name=sim_robot_ai calls=484 total_ms=8.963516 per_tick_ms=0.001955
+NATIVE_TICK_SCOPE mission=7 name=sim_robot_chain calls=1452 total_ms=22.812793 per_tick_ms=0.004974
+NATIVE_TICK_SCOPE mission=7 name=sim_projectiles calls=4586 total_ms=82.814962 per_tick_ms=0.018058
+NATIVE_TICK_SCOPE mission=7 name=sim_split calls=123 total_ms=1.032893 per_tick_ms=0.000225
+NATIVE_TICK_SCOPE mission=7 name=sim_enemy_ai calls=4586 total_ms=10.163118 per_tick_ms=0.002216
+NATIVE_TICK_SCOPE mission=7 name=sim_robot_hits calls=35056 total_ms=2.990723 per_tick_ms=0.000652
+NATIVE_TICK_SCOPE mission=7 name=sim_boss calls=4586 total_ms=0.127908 per_tick_ms=0.000028
+NATIVE_TICK_SCOPE mission=7 name=sim_pickups calls=4586 total_ms=77.128610 per_tick_ms=0.016818
+NATIVE_TICK_SCOPE mission=7 name=sim_encounter calls=4586 total_ms=0.319418 per_tick_ms=0.000070
+MISSION_NATIVE_PLAYTHROUGH mission=7 outcome=COMPLETED ticks=4586 time=38.22 shots=226 hits=163 score=6850 lives=5 tokens=10076 wall=00:00:00.4765267
+NATIVE_TICK_PROFILE mission=8 ticks=8204 mean_ms=0.121680 p50_ms=0.097467 p95_ms=0.301716 p99_ms=0.435067 max_ms=27.985294 tick_alloc=12484480 gc=1/1/0 max_rocks=127 max_bullets=17 max_pickups=26 max_enemyshots=50
+NATIVE_TICK_SCOPE mission=8 name=sim_solids calls=7676 total_ms=95.504058 per_tick_ms=0.011641
+NATIVE_TICK_SCOPE mission=8 name=sim_rock_contacts calls=7676 total_ms=58.504558 per_tick_ms=0.007131
+NATIVE_TICK_SCOPE mission=8 name=sim_robot_contacts calls=7676 total_ms=13.331427 per_tick_ms=0.001625
+NATIVE_TICK_SCOPE mission=8 name=sim_robot_ai calls=811 total_ms=11.921775 per_tick_ms=0.001453
+NATIVE_TICK_SCOPE mission=8 name=sim_robot_chain calls=2433 total_ms=31.399607 per_tick_ms=0.003827
+NATIVE_TICK_SCOPE mission=8 name=sim_projectiles calls=7676 total_ms=106.153054 per_tick_ms=0.012939
+NATIVE_TICK_SCOPE mission=8 name=sim_split calls=163 total_ms=1.023379 per_tick_ms=0.000125
+NATIVE_TICK_SCOPE mission=8 name=sim_enemy_ai calls=7676 total_ms=15.300997 per_tick_ms=0.001865
+NATIVE_TICK_SCOPE mission=8 name=sim_robot_hits calls=35659 total_ms=3.785320 per_tick_ms=0.000461
+NATIVE_TICK_SCOPE mission=8 name=sim_boss calls=7676 total_ms=314.292957 per_tick_ms=0.038310
+NATIVE_TICK_SCOPE mission=8 name=sim_pickups calls=7676 total_ms=96.017346 per_tick_ms=0.011704
+NATIVE_TICK_SCOPE mission=8 name=sim_encounter calls=7676 total_ms=0.448231 per_tick_ms=0.000055
+MISSION_NATIVE_PLAYTHROUGH mission=8 outcome=COMPLETED ticks=8204 time=68.37 shots=432 hits=169 score=9230 lives=5 tokens=10160 wall=00:00:01.0154891
+NATIVE_TICK_PROFILE mission=9 ticks=5760 mean_ms=0.143081 p50_ms=0.146260 p95_ms=0.220402 p99_ms=0.288605 max_ms=1.852206 tick_alloc=1764552 gc=1/1/0 max_rocks=150 max_bullets=17 max_pickups=44 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=9 name=sim_solids calls=5760 total_ms=138.384188 per_tick_ms=0.024025
+NATIVE_TICK_SCOPE mission=9 name=sim_rock_contacts calls=5760 total_ms=92.686850 per_tick_ms=0.016091
+NATIVE_TICK_SCOPE mission=9 name=sim_robot_contacts calls=5760 total_ms=23.199335 per_tick_ms=0.004028
+NATIVE_TICK_SCOPE mission=9 name=sim_robot_ai calls=1110 total_ms=21.095577 per_tick_ms=0.003662
+NATIVE_TICK_SCOPE mission=9 name=sim_robot_chain calls=3330 total_ms=57.188097 per_tick_ms=0.009928
+NATIVE_TICK_SCOPE mission=9 name=sim_projectiles calls=5760 total_ms=139.574745 per_tick_ms=0.024232
+NATIVE_TICK_SCOPE mission=9 name=sim_split calls=276 total_ms=2.162650 per_tick_ms=0.000375
+NATIVE_TICK_SCOPE mission=9 name=sim_enemy_ai calls=5760 total_ms=25.488357 per_tick_ms=0.004425
+NATIVE_TICK_SCOPE mission=9 name=sim_robot_hits calls=53964 total_ms=5.534718 per_tick_ms=0.000961
+NATIVE_TICK_SCOPE mission=9 name=sim_boss calls=5760 total_ms=0.159423 per_tick_ms=0.000028
+NATIVE_TICK_SCOPE mission=9 name=sim_pickups calls=5760 total_ms=129.528256 per_tick_ms=0.022488
+NATIVE_TICK_SCOPE mission=9 name=sim_encounter calls=5760 total_ms=0.435948 per_tick_ms=0.000076
+MISSION_NATIVE_PLAYTHROUGH mission=9 outcome=COMPLETED ticks=5760 time=48.00 shots=376 hits=254 score=12870 lives=5 tokens=10098 wall=00:00:00.8367390
+NATIVE_TICK_PROFILE mission=10 ticks=4849 mean_ms=0.115834 p50_ms=0.116917 p95_ms=0.222666 p99_ms=0.269667 max_ms=2.077877 tick_alloc=1430800 gc=0/0/0 max_rocks=163 max_bullets=17 max_pickups=44 max_enemyshots=11
+NATIVE_TICK_SCOPE mission=10 name=sim_solids calls=4849 total_ms=83.192406 per_tick_ms=0.017157
+NATIVE_TICK_SCOPE mission=10 name=sim_rock_contacts calls=4849 total_ms=54.677945 per_tick_ms=0.011276
+NATIVE_TICK_SCOPE mission=10 name=sim_robot_contacts calls=4849 total_ms=13.882860 per_tick_ms=0.002863
+NATIVE_TICK_SCOPE mission=10 name=sim_robot_ai calls=695 total_ms=12.583689 per_tick_ms=0.002595
+NATIVE_TICK_SCOPE mission=10 name=sim_robot_chain calls=2085 total_ms=33.610689 per_tick_ms=0.006931
+NATIVE_TICK_SCOPE mission=10 name=sim_projectiles calls=4849 total_ms=78.960839 per_tick_ms=0.016284
+NATIVE_TICK_SCOPE mission=10 name=sim_split calls=140 total_ms=1.099853 per_tick_ms=0.000227
+NATIVE_TICK_SCOPE mission=10 name=sim_enemy_ai calls=4849 total_ms=19.065231 per_tick_ms=0.003932
+NATIVE_TICK_SCOPE mission=10 name=sim_robot_hits calls=31302 total_ms=2.057804 per_tick_ms=0.000424
+NATIVE_TICK_SCOPE mission=10 name=sim_boss calls=4849 total_ms=0.134970 per_tick_ms=0.000028
+NATIVE_TICK_SCOPE mission=10 name=sim_pickups calls=4849 total_ms=95.998754 per_tick_ms=0.019798
+NATIVE_TICK_SCOPE mission=10 name=sim_encounter calls=4849 total_ms=0.485087 per_tick_ms=0.000100
+MISSION_NATIVE_PLAYTHROUGH mission=10 outcome=COMPLETED ticks=4849 time=40.41 shots=244 hits=231 score=9540 lives=5 tokens=10107 wall=00:00:00.5720803
+NATIVE_TICK_PROFILE mission=11 ticks=6001 mean_ms=0.153687 p50_ms=0.111078 p95_ms=0.340414 p99_ms=1.086550 max_ms=2.612394 tick_alloc=1649048 gc=1/1/0 max_rocks=162 max_bullets=18 max_pickups=40 max_enemyshots=8
+NATIVE_TICK_SCOPE mission=11 name=sim_solids calls=6001 total_ms=107.123059 per_tick_ms=0.017851
+NATIVE_TICK_SCOPE mission=11 name=sim_rock_contacts calls=6001 total_ms=52.662075 per_tick_ms=0.008776
+NATIVE_TICK_SCOPE mission=11 name=sim_robot_contacts calls=6001 total_ms=27.302155 per_tick_ms=0.004550
+NATIVE_TICK_SCOPE mission=11 name=sim_robot_ai calls=1152 total_ms=25.728836 per_tick_ms=0.004287
+NATIVE_TICK_SCOPE mission=11 name=sim_robot_chain calls=3456 total_ms=70.878206 per_tick_ms=0.011811
+NATIVE_TICK_SCOPE mission=11 name=sim_projectiles calls=6001 total_ms=51.008700 per_tick_ms=0.008500
+NATIVE_TICK_SCOPE mission=11 name=sim_split calls=544 total_ms=2.051368 per_tick_ms=0.000342
+NATIVE_TICK_SCOPE mission=11 name=sim_enemy_ai calls=6001 total_ms=31.507864 per_tick_ms=0.005250
+NATIVE_TICK_SCOPE mission=11 name=sim_robot_hits calls=23894 total_ms=0.722400 per_tick_ms=0.000120
+NATIVE_TICK_SCOPE mission=11 name=sim_boss calls=6001 total_ms=0.162899 per_tick_ms=0.000027
+NATIVE_TICK_SCOPE mission=11 name=sim_pickups calls=6001 total_ms=99.483810 per_tick_ms=0.016578
+NATIVE_TICK_SCOPE mission=11 name=sim_encounter calls=6001 total_ms=0.462035 per_tick_ms=0.000077
+MISSION_NATIVE_PLAYTHROUGH mission=11 outcome=COMPLETED ticks=6001 time=50.01 shots=361 hits=187 score=10860 lives=5 tokens=10116 wall=00:00:00.9335687
+NATIVE_TICK_PROFILE mission=12 ticks=10255 mean_ms=0.133821 p50_ms=0.116205 p95_ms=0.293313 p99_ms=0.539174 max_ms=29.354441 tick_alloc=20443160 gc=4/4/2 max_rocks=156 max_bullets=17 max_pickups=48 max_enemyshots=47
+NATIVE_TICK_SCOPE mission=12 name=sim_solids calls=9727 total_ms=142.269831 per_tick_ms=0.013873
+NATIVE_TICK_SCOPE mission=12 name=sim_rock_contacts calls=9727 total_ms=82.296128 per_tick_ms=0.008025
+NATIVE_TICK_SCOPE mission=12 name=sim_robot_contacts calls=9727 total_ms=28.241951 per_tick_ms=0.002754
+NATIVE_TICK_SCOPE mission=12 name=sim_robot_ai calls=1064 total_ms=25.709937 per_tick_ms=0.002507
+NATIVE_TICK_SCOPE mission=12 name=sim_robot_chain calls=3192 total_ms=70.746425 per_tick_ms=0.006899
+NATIVE_TICK_SCOPE mission=12 name=sim_projectiles calls=9727 total_ms=129.122771 per_tick_ms=0.012591
+NATIVE_TICK_SCOPE mission=12 name=sim_split calls=192 total_ms=3.558345 per_tick_ms=0.000347
+NATIVE_TICK_SCOPE mission=12 name=sim_enemy_ai calls=9727 total_ms=29.362505 per_tick_ms=0.002863
+NATIVE_TICK_SCOPE mission=12 name=sim_robot_hits calls=52086 total_ms=4.489561 per_tick_ms=0.000438
+NATIVE_TICK_SCOPE mission=12 name=sim_boss calls=9727 total_ms=404.140982 per_tick_ms=0.039409
+NATIVE_TICK_SCOPE mission=12 name=sim_pickups calls=9727 total_ms=202.120391 per_tick_ms=0.019709
+NATIVE_TICK_SCOPE mission=12 name=sim_encounter calls=9727 total_ms=0.528095 per_tick_ms=0.000051
+MISSION_NATIVE_PLAYTHROUGH mission=12 outcome=COMPLETED ticks=10255 time=85.46 shots=569 hits=235 score=12920 lives=5 tokens=10187 wall=00:00:01.3930433
+NATIVE_TICK_PROFILE mission=13 ticks=5596 mean_ms=0.102938 p50_ms=0.099921 p95_ms=0.200522 p99_ms=0.240203 max_ms=1.020912 tick_alloc=1295464 gc=0/0/0 max_rocks=104 max_bullets=6 max_pickups=34 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=13 name=sim_solids calls=5596 total_ms=85.095793 per_tick_ms=0.015207
+NATIVE_TICK_SCOPE mission=13 name=sim_rock_contacts calls=5596 total_ms=45.735146 per_tick_ms=0.008173
+NATIVE_TICK_SCOPE mission=13 name=sim_robot_contacts calls=5596 total_ms=19.951289 per_tick_ms=0.003565
+NATIVE_TICK_SCOPE mission=13 name=sim_robot_ai calls=904 total_ms=20.240902 per_tick_ms=0.003617
+NATIVE_TICK_SCOPE mission=13 name=sim_robot_chain calls=2712 total_ms=50.910672 per_tick_ms=0.009098
+NATIVE_TICK_SCOPE mission=13 name=sim_projectiles calls=5596 total_ms=33.999602 per_tick_ms=0.006076
+NATIVE_TICK_SCOPE mission=13 name=sim_split calls=200 total_ms=1.036404 per_tick_ms=0.000185
+NATIVE_TICK_SCOPE mission=13 name=sim_enemy_ai calls=5596 total_ms=23.960767 per_tick_ms=0.004282
+NATIVE_TICK_SCOPE mission=13 name=sim_robot_hits calls=11259 total_ms=1.135546 per_tick_ms=0.000203
+NATIVE_TICK_SCOPE mission=13 name=sim_boss calls=5596 total_ms=0.153422 per_tick_ms=0.000027
+NATIVE_TICK_SCOPE mission=13 name=sim_pickups calls=5596 total_ms=96.729971 per_tick_ms=0.017286
+NATIVE_TICK_SCOPE mission=13 name=sim_encounter calls=5596 total_ms=0.323215 per_tick_ms=0.000058
+MISSION_NATIVE_PLAYTHROUGH mission=13 outcome=COMPLETED ticks=5596 time=46.64 shots=170 hits=149 score=14920 lives=5 tokens=10203 wall=00:00:00.5869663
+NATIVE_TICK_PROFILE mission=14 ticks=7201 mean_ms=0.092667 p50_ms=0.084027 p95_ms=0.202266 p99_ms=0.242666 max_ms=0.448868 tick_alloc=1459912 gc=0/0/0 max_rocks=147 max_bullets=7 max_pickups=51 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=14 name=sim_solids calls=7201 total_ms=75.112976 per_tick_ms=0.010431
+NATIVE_TICK_SCOPE mission=14 name=sim_rock_contacts calls=7201 total_ms=68.131131 per_tick_ms=0.009461
+NATIVE_TICK_SCOPE mission=14 name=sim_robot_contacts calls=7201 total_ms=2.318063 per_tick_ms=0.000322
+NATIVE_TICK_SCOPE mission=14 name=sim_robot_ai calls=133 total_ms=2.075206 per_tick_ms=0.000288
+NATIVE_TICK_SCOPE mission=14 name=sim_robot_chain calls=399 total_ms=5.060667 per_tick_ms=0.000703
+NATIVE_TICK_SCOPE mission=14 name=sim_projectiles calls=7201 total_ms=70.871455 per_tick_ms=0.009842
+NATIVE_TICK_SCOPE mission=14 name=sim_split calls=303 total_ms=1.750069 per_tick_ms=0.000243
+NATIVE_TICK_SCOPE mission=14 name=sim_enemy_ai calls=7201 total_ms=6.446717 per_tick_ms=0.000895
+NATIVE_TICK_SCOPE mission=14 name=sim_robot_hits calls=17991 total_ms=0.688755 per_tick_ms=0.000096
+NATIVE_TICK_SCOPE mission=14 name=sim_boss calls=7201 total_ms=0.211797 per_tick_ms=0.000029
+NATIVE_TICK_SCOPE mission=14 name=sim_pickups calls=7201 total_ms=146.858507 per_tick_ms=0.020394
+NATIVE_TICK_SCOPE mission=14 name=sim_encounter calls=7201 total_ms=0.372188 per_tick_ms=0.000052
+MISSION_NATIVE_PLAYTHROUGH mission=14 outcome=COMPLETED ticks=7201 time=60.01 shots=231 hits=181 score=19200 lives=5 tokens=10210 wall=00:00:00.6819066
+NATIVE_TICK_PROFILE mission=15 ticks=5695 mean_ms=0.121464 p50_ms=0.119851 p95_ms=0.225410 p99_ms=0.569199 max_ms=1.458131 tick_alloc=1205104 gc=0/0/0 max_rocks=122 max_bullets=6 max_pickups=35 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=15 name=sim_solids calls=5695 total_ms=61.363392 per_tick_ms=0.010775
+NATIVE_TICK_SCOPE mission=15 name=sim_rock_contacts calls=5695 total_ms=42.268390 per_tick_ms=0.007422
+NATIVE_TICK_SCOPE mission=15 name=sim_robot_contacts calls=5695 total_ms=8.992138 per_tick_ms=0.001579
+NATIVE_TICK_SCOPE mission=15 name=sim_robot_ai calls=391 total_ms=8.574450 per_tick_ms=0.001506
+NATIVE_TICK_SCOPE mission=15 name=sim_robot_chain calls=1173 total_ms=21.551017 per_tick_ms=0.003784
+NATIVE_TICK_SCOPE mission=15 name=sim_projectiles calls=5695 total_ms=40.428848 per_tick_ms=0.007099
+NATIVE_TICK_SCOPE mission=15 name=sim_split calls=326 total_ms=1.059431 per_tick_ms=0.000186
+NATIVE_TICK_SCOPE mission=15 name=sim_enemy_ai calls=5695 total_ms=15.367193 per_tick_ms=0.002698
+NATIVE_TICK_SCOPE mission=15 name=sim_robot_hits calls=9514 total_ms=0.601296 per_tick_ms=0.000106
+NATIVE_TICK_SCOPE mission=15 name=sim_boss calls=5695 total_ms=0.155223 per_tick_ms=0.000027
+NATIVE_TICK_SCOPE mission=15 name=sim_pickups calls=5695 total_ms=94.188660 per_tick_ms=0.016539
+NATIVE_TICK_SCOPE mission=15 name=sim_encounter calls=5695 total_ms=0.559729 per_tick_ms=0.000098
+MISSION_NATIVE_PLAYTHROUGH mission=15 outcome=COMPLETED ticks=5695 time=47.46 shots=230 hits=130 score=14070 lives=5 tokens=10225 wall=00:00:00.7033506
+NATIVE_TICK_PROFILE mission=16 ticks=11732 mean_ms=0.114807 p50_ms=0.093472 p95_ms=0.228224 p99_ms=0.697413 max_ms=4.730432 tick_alloc=12309008 gc=1/0/0 max_rocks=107 max_bullets=6 max_pickups=45 max_enemyshots=44
+NATIVE_TICK_SCOPE mission=16 name=sim_solids calls=11204 total_ms=88.432575 per_tick_ms=0.007538
+NATIVE_TICK_SCOPE mission=16 name=sim_rock_contacts calls=11204 total_ms=72.739151 per_tick_ms=0.006200
+NATIVE_TICK_SCOPE mission=16 name=sim_robot_contacts calls=11204 total_ms=4.033771 per_tick_ms=0.000344
+NATIVE_TICK_SCOPE mission=16 name=sim_robot_ai calls=217 total_ms=3.533303 per_tick_ms=0.000301
+NATIVE_TICK_SCOPE mission=16 name=sim_robot_chain calls=651 total_ms=8.479841 per_tick_ms=0.000723
+NATIVE_TICK_SCOPE mission=16 name=sim_projectiles calls=11204 total_ms=45.994000 per_tick_ms=0.003920
+NATIVE_TICK_SCOPE mission=16 name=sim_split calls=429 total_ms=1.485969 per_tick_ms=0.000127
+NATIVE_TICK_SCOPE mission=16 name=sim_enemy_ai calls=11204 total_ms=11.158986 per_tick_ms=0.000951
+NATIVE_TICK_SCOPE mission=16 name=sim_robot_hits calls=13231 total_ms=0.590515 per_tick_ms=0.000050
+NATIVE_TICK_SCOPE mission=16 name=sim_boss calls=11204 total_ms=187.983802 per_tick_ms=0.016023
+NATIVE_TICK_SCOPE mission=16 name=sim_pickups calls=11204 total_ms=168.549042 per_tick_ms=0.014367
+NATIVE_TICK_SCOPE mission=16 name=sim_encounter calls=11204 total_ms=0.784081 per_tick_ms=0.000067
+MISSION_NATIVE_PLAYTHROUGH mission=16 outcome=COMPLETED ticks=11732 time=97.76 shots=493 hits=147 score=19280 lives=5 tokens=10309 wall=00:00:01.3723648
+NATIVE_TICK_PROFILE mission=17 ticks=6961 mean_ms=0.122569 p50_ms=0.117798 p95_ms=0.271460 p99_ms=0.347645 max_ms=1.673317 tick_alloc=1962336 gc=1/0/0 max_rocks=125 max_bullets=6 max_pickups=43 max_enemyshots=8
+NATIVE_TICK_SCOPE mission=17 name=sim_solids calls=6961 total_ms=161.393759 per_tick_ms=0.023185
+NATIVE_TICK_SCOPE mission=17 name=sim_rock_contacts calls=6961 total_ms=55.615898 per_tick_ms=0.007990
+NATIVE_TICK_SCOPE mission=17 name=sim_robot_contacts calls=6961 total_ms=56.662371 per_tick_ms=0.008140
+NATIVE_TICK_SCOPE mission=17 name=sim_robot_ai calls=2196 total_ms=54.458084 per_tick_ms=0.007823
+NATIVE_TICK_SCOPE mission=17 name=sim_robot_chain calls=6588 total_ms=136.867883 per_tick_ms=0.019662
+NATIVE_TICK_SCOPE mission=17 name=sim_projectiles calls=6961 total_ms=58.848725 per_tick_ms=0.008454
+NATIVE_TICK_SCOPE mission=17 name=sim_split calls=200 total_ms=1.076144 per_tick_ms=0.000155
+NATIVE_TICK_SCOPE mission=17 name=sim_enemy_ai calls=6961 total_ms=61.695641 per_tick_ms=0.008863
+NATIVE_TICK_SCOPE mission=17 name=sim_robot_hits calls=16795 total_ms=2.963694 per_tick_ms=0.000426
+NATIVE_TICK_SCOPE mission=17 name=sim_boss calls=6961 total_ms=0.214069 per_tick_ms=0.000031
+NATIVE_TICK_SCOPE mission=17 name=sim_pickups calls=6961 total_ms=137.473920 per_tick_ms=0.019749
+NATIVE_TICK_SCOPE mission=17 name=sim_encounter calls=6961 total_ms=0.493204 per_tick_ms=0.000071
+MISSION_NATIVE_PLAYTHROUGH mission=17 outcome=COMPLETED ticks=6961 time=58.01 shots=222 hits=157 score=14820 lives=5 tokens=10234 wall=00:00:00.8685962
+NATIVE_TICK_PROFILE mission=18 ticks=5814 mean_ms=0.132512 p50_ms=0.118569 p95_ms=0.288936 p99_ms=0.337840 max_ms=0.535058 tick_alloc=1695232 gc=0/0/0 max_rocks=108 max_bullets=6 max_pickups=44 max_enemyshots=12
+NATIVE_TICK_SCOPE mission=18 name=sim_solids calls=5814 total_ms=145.942902 per_tick_ms=0.025102
+NATIVE_TICK_SCOPE mission=18 name=sim_rock_contacts calls=5814 total_ms=50.144395 per_tick_ms=0.008625
+NATIVE_TICK_SCOPE mission=18 name=sim_robot_contacts calls=5814 total_ms=50.878838 per_tick_ms=0.008751
+NATIVE_TICK_SCOPE mission=18 name=sim_robot_ai calls=1778 total_ms=48.200323 per_tick_ms=0.008290
+NATIVE_TICK_SCOPE mission=18 name=sim_robot_chain calls=5334 total_ms=122.467281 per_tick_ms=0.021064
+NATIVE_TICK_SCOPE mission=18 name=sim_projectiles calls=5814 total_ms=52.436952 per_tick_ms=0.009019
+NATIVE_TICK_SCOPE mission=18 name=sim_split calls=192 total_ms=0.926355 per_tick_ms=0.000159
+NATIVE_TICK_SCOPE mission=18 name=sim_enemy_ai calls=5814 total_ms=56.256801 per_tick_ms=0.009676
+NATIVE_TICK_SCOPE mission=18 name=sim_robot_hits calls=12619 total_ms=2.382657 per_tick_ms=0.000410
+NATIVE_TICK_SCOPE mission=18 name=sim_boss calls=5814 total_ms=0.183531 per_tick_ms=0.000032
+NATIVE_TICK_SCOPE mission=18 name=sim_pickups calls=5814 total_ms=103.585549 per_tick_ms=0.017817
+NATIVE_TICK_SCOPE mission=18 name=sim_encounter calls=5814 total_ms=0.640401 per_tick_ms=0.000110
+MISSION_NATIVE_PLAYTHROUGH mission=18 outcome=COMPLETED ticks=5814 time=48.45 shots=178 hits=154 score=14760 lives=5 tokens=10223 wall=00:00:00.7839544
+NATIVE_TICK_PROFILE mission=19 ticks=6312 mean_ms=0.146769 p50_ms=0.130627 p95_ms=0.296348 p99_ms=0.375697 max_ms=2.538072 tick_alloc=1817280 gc=1/1/0 max_rocks=119 max_bullets=6 max_pickups=57 max_enemyshots=6
+NATIVE_TICK_SCOPE mission=19 name=sim_solids calls=6312 total_ms=159.423825 per_tick_ms=0.025257
+NATIVE_TICK_SCOPE mission=19 name=sim_rock_contacts calls=6312 total_ms=65.018979 per_tick_ms=0.010301
+NATIVE_TICK_SCOPE mission=19 name=sim_robot_contacts calls=6312 total_ms=48.424577 per_tick_ms=0.007672
+NATIVE_TICK_SCOPE mission=19 name=sim_robot_ai calls=1598 total_ms=44.802240 per_tick_ms=0.007098
+NATIVE_TICK_SCOPE mission=19 name=sim_robot_chain calls=4794 total_ms=116.200355 per_tick_ms=0.018409
+NATIVE_TICK_SCOPE mission=19 name=sim_projectiles calls=6312 total_ms=55.611102 per_tick_ms=0.008810
+NATIVE_TICK_SCOPE mission=19 name=sim_split calls=289 total_ms=1.458822 per_tick_ms=0.000231
+NATIVE_TICK_SCOPE mission=19 name=sim_enemy_ai calls=6312 total_ms=50.246256 per_tick_ms=0.007960
+NATIVE_TICK_SCOPE mission=19 name=sim_robot_hits calls=13797 total_ms=2.181615 per_tick_ms=0.000346
+NATIVE_TICK_SCOPE mission=19 name=sim_boss calls=6312 total_ms=0.183576 per_tick_ms=0.000029
+NATIVE_TICK_SCOPE mission=19 name=sim_pickups calls=6312 total_ms=195.848114 per_tick_ms=0.031028
+NATIVE_TICK_SCOPE mission=19 name=sim_encounter calls=6312 total_ms=0.696955 per_tick_ms=0.000110
+MISSION_NATIVE_PLAYTHROUGH mission=19 outcome=COMPLETED ticks=6312 time=52.60 shots=197 hits=192 score=18000 lives=5 tokens=10228 wall=00:00:00.9424462
+NATIVE_TICK_PROFILE mission=20 ticks=13151 mean_ms=0.187947 p50_ms=0.097928 p95_ms=0.503861 p99_ms=0.787800 max_ms=402.569643 tick_alloc=11833176 gc=2/1/1 max_rocks=130 max_bullets=7 max_pickups=34 max_enemyshots=132
+NATIVE_TICK_SCOPE mission=20 name=sim_solids calls=12623 total_ms=235.478354 per_tick_ms=0.017906
+NATIVE_TICK_SCOPE mission=20 name=sim_rock_contacts calls=12623 total_ms=97.770742 per_tick_ms=0.007434
+NATIVE_TICK_SCOPE mission=20 name=sim_robot_contacts calls=12623 total_ms=68.758370 per_tick_ms=0.005228
+NATIVE_TICK_SCOPE mission=20 name=sim_robot_ai calls=2624 total_ms=65.519014 per_tick_ms=0.004982
+NATIVE_TICK_SCOPE mission=20 name=sim_robot_chain calls=7872 total_ms=166.495575 per_tick_ms=0.012660
+NATIVE_TICK_SCOPE mission=20 name=sim_projectiles calls=12623 total_ms=97.246070 per_tick_ms=0.007395
+NATIVE_TICK_SCOPE mission=20 name=sim_split calls=322 total_ms=1.541421 per_tick_ms=0.000117
+NATIVE_TICK_SCOPE mission=20 name=sim_enemy_ai calls=12623 total_ms=71.118716 per_tick_ms=0.005408
+NATIVE_TICK_SCOPE mission=20 name=sim_robot_hits calls=21926 total_ms=3.103821 per_tick_ms=0.000236
+NATIVE_TICK_SCOPE mission=20 name=sim_boss calls=12623 total_ms=807.351447 per_tick_ms=0.061391
+NATIVE_TICK_SCOPE mission=20 name=sim_pickups calls=12623 total_ms=194.473154 per_tick_ms=0.014788
+NATIVE_TICK_SCOPE mission=20 name=sim_encounter calls=12623 total_ms=403.000349 per_tick_ms=0.030644
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:02.5048563
+NATIVE_TICK_PROFILE mission=21 ticks=6773 mean_ms=0.151910 p50_ms=0.143617 p95_ms=0.283418 p99_ms=0.358561 max_ms=3.618934 tick_alloc=2221536 gc=1/0/0 max_rocks=148 max_bullets=6 max_pickups=41 max_enemyshots=6
+NATIVE_TICK_SCOPE mission=21 name=sim_solids calls=6773 total_ms=209.722095 per_tick_ms=0.030964
+NATIVE_TICK_SCOPE mission=21 name=sim_rock_contacts calls=6773 total_ms=72.306192 per_tick_ms=0.010676
+NATIVE_TICK_SCOPE mission=21 name=sim_robot_contacts calls=6773 total_ms=73.561411 per_tick_ms=0.010861
+NATIVE_TICK_SCOPE mission=21 name=sim_robot_ai calls=2233 total_ms=67.392786 per_tick_ms=0.009950
+NATIVE_TICK_SCOPE mission=21 name=sim_robot_chain calls=6699 total_ms=172.963093 per_tick_ms=0.025537
+NATIVE_TICK_SCOPE mission=21 name=sim_projectiles calls=6773 total_ms=80.970559 per_tick_ms=0.011955
+NATIVE_TICK_SCOPE mission=21 name=sim_split calls=286 total_ms=2.013180 per_tick_ms=0.000297
+NATIVE_TICK_SCOPE mission=21 name=sim_enemy_ai calls=6773 total_ms=76.077406 per_tick_ms=0.011232
+NATIVE_TICK_SCOPE mission=21 name=sim_robot_hits calls=16808 total_ms=4.021409 per_tick_ms=0.000594
+NATIVE_TICK_SCOPE mission=21 name=sim_boss calls=6773 total_ms=0.191811 per_tick_ms=0.000028
+NATIVE_TICK_SCOPE mission=21 name=sim_pickups calls=6773 total_ms=138.410677 per_tick_ms=0.020436
+NATIVE_TICK_SCOPE mission=21 name=sim_encounter calls=6773 total_ms=0.850792 per_tick_ms=0.000126
+MISSION_NATIVE_PLAYTHROUGH mission=21 outcome=COMPLETED ticks=6773 time=56.45 shots=215 hits=191 score=19560 lives=5 tokens=10268 wall=00:00:01.0479898
+NATIVE_TICK_PROFILE mission=22 ticks=6845 mean_ms=0.136878 p50_ms=0.120542 p95_ms=0.277619 p99_ms=0.322707 max_ms=12.219480 tick_alloc=1660056 gc=1/0/0 max_rocks=157 max_bullets=6 max_pickups=58 max_enemyshots=4
+NATIVE_TICK_SCOPE mission=22 name=sim_solids calls=6845 total_ms=119.771609 per_tick_ms=0.017498
+NATIVE_TICK_SCOPE mission=22 name=sim_rock_contacts calls=6845 total_ms=72.952611 per_tick_ms=0.010658
+NATIVE_TICK_SCOPE mission=22 name=sim_robot_contacts calls=6845 total_ms=24.424015 per_tick_ms=0.003568
+NATIVE_TICK_SCOPE mission=22 name=sim_robot_ai calls=807 total_ms=20.955607 per_tick_ms=0.003061
+NATIVE_TICK_SCOPE mission=22 name=sim_robot_chain calls=2421 total_ms=53.735476 per_tick_ms=0.007850
+NATIVE_TICK_SCOPE mission=22 name=sim_projectiles calls=6845 total_ms=72.065981 per_tick_ms=0.010528
+NATIVE_TICK_SCOPE mission=22 name=sim_split calls=278 total_ms=1.405445 per_tick_ms=0.000205
+NATIVE_TICK_SCOPE mission=22 name=sim_enemy_ai calls=6845 total_ms=29.805985 per_tick_ms=0.004354
+NATIVE_TICK_SCOPE mission=22 name=sim_robot_hits calls=15861 total_ms=1.252985 per_tick_ms=0.000183
+NATIVE_TICK_SCOPE mission=22 name=sim_boss calls=6845 total_ms=0.226967 per_tick_ms=0.000033
+NATIVE_TICK_SCOPE mission=22 name=sim_pickups calls=6845 total_ms=178.559749 per_tick_ms=0.026086
+NATIVE_TICK_SCOPE mission=22 name=sim_encounter calls=6845 total_ms=0.688255 per_tick_ms=0.000101
+MISSION_NATIVE_PLAYTHROUGH mission=22 outcome=COMPLETED ticks=6845 time=57.05 shots=218 hits=204 score=19450 lives=5 tokens=10250 wall=00:00:00.9542033
+NATIVE_TICK_PROFILE mission=23 ticks=7201 mean_ms=0.183023 p50_ms=0.163296 p95_ms=0.341165 p99_ms=1.123396 max_ms=2.351371 tick_alloc=1964600 gc=1/1/0 max_rocks=125 max_bullets=5 max_pickups=42 max_enemyshots=9
+NATIVE_TICK_SCOPE mission=23 name=sim_solids calls=7201 total_ms=152.979085 per_tick_ms=0.021244
+NATIVE_TICK_SCOPE mission=23 name=sim_rock_contacts calls=7201 total_ms=71.118305 per_tick_ms=0.009876
+NATIVE_TICK_SCOPE mission=23 name=sim_robot_contacts calls=7201 total_ms=42.192870 per_tick_ms=0.005859
+NATIVE_TICK_SCOPE mission=23 name=sim_robot_ai calls=1346 total_ms=39.955912 per_tick_ms=0.005549
+NATIVE_TICK_SCOPE mission=23 name=sim_robot_chain calls=4038 total_ms=102.302465 per_tick_ms=0.014207
+NATIVE_TICK_SCOPE mission=23 name=sim_projectiles calls=7201 total_ms=47.253218 per_tick_ms=0.006562
+NATIVE_TICK_SCOPE mission=23 name=sim_split calls=481 total_ms=1.570508 per_tick_ms=0.000218
+NATIVE_TICK_SCOPE mission=23 name=sim_enemy_ai calls=7201 total_ms=51.190179 per_tick_ms=0.007109
+NATIVE_TICK_SCOPE mission=23 name=sim_robot_hits calls=10104 total_ms=0.669228 per_tick_ms=0.000093
+NATIVE_TICK_SCOPE mission=23 name=sim_boss calls=7201 total_ms=0.217293 per_tick_ms=0.000030
+NATIVE_TICK_SCOPE mission=23 name=sim_pickups calls=7201 total_ms=154.381173 per_tick_ms=0.021439
+NATIVE_TICK_SCOPE mission=23 name=sim_encounter calls=7201 total_ms=0.538894 per_tick_ms=0.000075
+MISSION_NATIVE_PLAYTHROUGH mission=23 outcome=COMPLETED ticks=7201 time=60.01 shots=339 hits=170 score=21140 lives=5 tokens=10285 wall=00:00:01.3360342
+NATIVE_TICK_PROFILE mission=24 ticks=36894 mean_ms=0.079808 p50_ms=0.050366 p95_ms=0.234484 p99_ms=0.328265 max_ms=1.874540 tick_alloc=6462728 gc=3/2/0 max_rocks=131 max_bullets=6 max_pickups=49 max_enemyshots=47
+NATIVE_TICK_SCOPE mission=24 name=sim_solids calls=35813 total_ms=232.446750 per_tick_ms=0.006300
+NATIVE_TICK_SCOPE mission=24 name=sim_rock_contacts calls=35813 total_ms=141.471667 per_tick_ms=0.003835
+NATIVE_TICK_SCOPE mission=24 name=sim_robot_contacts calls=35813 total_ms=35.156958 per_tick_ms=0.000953
+NATIVE_TICK_SCOPE mission=24 name=sim_robot_ai calls=996 total_ms=30.099775 per_tick_ms=0.000816
+NATIVE_TICK_SCOPE mission=24 name=sim_robot_chain calls=2988 total_ms=76.304395 per_tick_ms=0.002068
+NATIVE_TICK_SCOPE mission=24 name=sim_projectiles calls=35813 total_ms=208.029141 per_tick_ms=0.005639
+NATIVE_TICK_SCOPE mission=24 name=sim_split calls=580 total_ms=2.757602 per_tick_ms=0.000075
+NATIVE_TICK_SCOPE mission=24 name=sim_enemy_ai calls=35813 total_ms=39.452575 per_tick_ms=0.001069
+NATIVE_TICK_SCOPE mission=24 name=sim_robot_hits calls=97658 total_ms=3.927399 per_tick_ms=0.000106
+NATIVE_TICK_SCOPE mission=24 name=sim_boss calls=35813 total_ms=1112.692894 per_tick_ms=0.030159
+NATIVE_TICK_SCOPE mission=24 name=sim_pickups calls=35813 total_ms=392.035262 per_tick_ms=0.010626
+NATIVE_TICK_SCOPE mission=24 name=sim_encounter calls=35813 total_ms=2.043586 per_tick_ms=0.000055
+MISSION_NATIVE_PLAYTHROUGH mission=24 outcome=COMPLETED ticks=36894 time=307.40 shots=1378 hits=240 score=29660 lives=5 tokens=10462 wall=00:00:03.0141591
+NATIVE_MISSION_RESULT complete=24/24 controls=3224 elapsed=00:00:24.2106104 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs

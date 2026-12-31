@@ -1,0 +1,134 @@
+===study96/base-pair-1.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=482.036340
+ASTRAL_TICK tick=5516 time=45.9692 ms=393.616636 alloc=8576600 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.005478
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.004136
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000461
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.001923
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001252
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.071138
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002003
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.021451
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000030
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.013510
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=393.357665
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:03.3461041
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:03.9440132 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+===study96/base-pair-2.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=506.385298
+ASTRAL_TICK tick=5516 time=45.9692 ms=414.851942 alloc=8576600 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.005508
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.004126
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000460
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.002514
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001291
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.033730
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002794
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.019972
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000050
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.014252
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=414.633903
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:03.3319641
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:03.9612832 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+===study96/base-pair-3.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=481.959358
+ASTRAL_TICK tick=5516 time=45.9692 ms=393.944804 alloc=8576600 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.005678
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.004336
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000470
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.002063
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001241
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.037807
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002153
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.021862
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000040
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.013711
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=393.708576
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:03.2933282
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:03.8947332 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+===study96/cand-pair-1.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=1002.148821
+ASTRAL_TICK tick=5516 time=45.9692 ms=1.241204 alloc=2512 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.005478
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.004126
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000491
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.002033
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001273
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.035624
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002123
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.021413
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000030
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.013290
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=1.043345
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:02.9053207
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:04.0273156 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+===study96/cand-pair-2.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=926.980262
+ASTRAL_TICK tick=5516 time=45.9692 ms=1.462107 alloc=2512 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.014752
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.012128
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000520
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.002093
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001372
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.038879
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002224
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.025067
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000030
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.013410
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=1.250077
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:02.9224446
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:03.9662759 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+===study96/cand-pair-3.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=1238.574083
+ASTRAL_TICK tick=5516 time=45.9692 ms=1.553566 alloc=2512 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.013630
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.011738
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000521
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.002043
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001322
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.040040
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002133
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.026119
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000020
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.013290
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=1.301465
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:03.1537806
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:04.5160020 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+===study96/base-448MiB.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=643.920540
+ASTRAL_TICK tick=5516 time=45.9692 ms=421.190240 alloc=8582792 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.008763
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.006820
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000751
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.002414
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001542
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.181194
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002554
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.026902
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000030
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.016245
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=420.804658
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:03.2953103
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:04.0636559 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+===study96/cand-448MiB.log
+ASTRAL_MISSION_LOAD mesh=1929849 indices=144810 ms=1030.787211
+ASTRAL_TICK tick=5516 time=45.9692 ms=1.217789 alloc=2512 pre_boss=0 post_boss=1 hp=864 rocks=35 bullets=0 items=21
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_solids ms=0.005688
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_rock_contacts ms=0.004326
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_contacts ms=0.000450
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_ai ms=0.002023
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_chain ms=0.001271
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_projectiles ms=0.047411
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_enemy_ai ms=0.002113
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_robot_hits ms=0.031667
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_boss ms=0.000040
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_pickups ms=0.013461
+ASTRAL_SPIKE_SCOPE tick=5516 name=sim_encounter ms=0.963075
+MISSION_NATIVE_PLAYTHROUGH mission=20 outcome=COMPLETED ticks=13151 time=109.59 shots=440 hits=197 score=21690 lives=5 tokens=10338 wall=00:00:02.9241464
+NATIVE_MISSION_RESULT complete=1/1 controls=220 elapsed=00:00:04.0810257 actual touch DEV entry with existing DEV invulnerability, max equipment, real player inputs
+mesh=7719396 6b12acfc4a24cbb87ecafe3bae07874a5001a0f0a7a64667c6f22a1210ddb0be
+indices=289620 8ad1a2abc57807caca2f7a9880b11313e106abc7531b1ecdaccae03111169845
+mesh=7719396 6b12acfc4a24cbb87ecafe3bae07874a5001a0f0a7a64667c6f22a1210ddb0be
+indices=289620 8ad1a2abc57807caca2f7a9880b11313e106abc7531b1ecdaccae03111169845
+maxrss_kib=144424
+maxrss_kib=137324
