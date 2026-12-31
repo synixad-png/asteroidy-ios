@@ -1,0 +1,144 @@
+name: NP1160 stage96 ASTRAL first-boss stall real native A/B
+on:
+  push:
+    branches: [np1160-ios-test]
+    paths: ['.github/workflows/np1160-astral-prewarm-ab.yml']
+jobs:
+  simulator-screens:
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [iPhone, iPad]
+    env:
+      TEST_KIND: ${{ matrix.kind }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact baseline85 and observe native boss spawn
+        run: |
+          set -euo pipefail
+          python3 Reports/Stage96AstralSimProbe.py
+          git diff --stat
+      - name: Verify genuine audio playback marker
+        run: |
+          set -euo pipefail
+          xcrun swiftc -D NP1160_PREVIEW_CLOCK_TEST ASTEROIDYiOS/NP1160PreviewClock.swift Tools/NP1160PreviewClockTest.swift -o "$RUNNER_TEMP/preview-clock-test"
+          "$RUNNER_TEMP/preview-clock-test"
+      - name: Verify safe-area geometry and physical controls
+        run: |
+          set -euo pipefail
+          swiftc ASTEROIDYiOS/NP1160HUDViewport.swift Tools/NP1160HUDLayoutTests.swift -o "$RUNNER_TEMP/np1160-hud-layout"
+          "$RUNNER_TEMP/np1160-hud-layout"
+      - name: Verify pacing and exact HUD geometry before / after
+        run: |
+          set -euo pipefail
+          swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160PresentationMeter.swift Tools/NP1160FramePacingTests.swift -o "$RUNNER_TEMP/np1160-pacing"
+          "$RUNNER_TEMP/np1160-pacing"
+          swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160GaugeGeometry.swift Tools/NP1160GaugeGeometryTests.swift -o "$RUNNER_TEMP/np1160-gauge"
+          "$RUNNER_TEMP/np1160-gauge"
+          swiftc -O -D NP1160_HUD_LABEL_POLICY_TEST ASTEROIDYiOS/NP1160HUDLabelPolicy.swift Tools/NP1160HUDLabelPolicyTests.swift -o "$RUNNER_TEMP/np1160-hud-label-policy"
+          "$RUNNER_TEMP/np1160-hud-label-policy" | tee /tmp/np1160-hud-label-policy.txt
+          swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160SummaryTouch.swift Tools/NP1160SummaryTouchTests.swift -o "$RUNNER_TEMP/np1160-summary-touch"
+          "$RUNNER_TEMP/np1160-summary-touch"
+          swiftc -O -D NP1160_NATIVE_CORE InteropNP1160/NP1160MirrorMath.swift ASTEROIDYiOS/NP1160ConservativeBounds.swift Tools/NP1160ConservativeBoundsTests.swift -o "$RUNNER_TEMP/np1160-bounds"
+          "$RUNNER_TEMP/np1160-bounds"
+      - name: Configure actual x86_64 iOS simulator project
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          command -v xcodegen || brew install xcodegen
+          command -v zstd || brew install zstd
+          mkdir -p NativeNP1160
+          cat NativeNP1160/core-stage36a/part-* | gzip -dc > NativeNP1160/core-stage36a.a
+          echo '3f3bde923bb7f23d9cbb642ae2c335b77dc1332a25912f25a6b40d268731bc59  NativeNP1160/core-stage36a.a' | shasum -a 256 -c
+          echo '840e02057321cc04dd9db97bc2e3d504810b0e873d3dc6963a608623606ed06a  NativeNP1160/sim66.patch.zst' | shasum -a 256 -c
+          zstd -d --long=28 --patch-from=NativeNP1160/core-stage36a.a NativeNP1160/sim66.patch.zst -o NativeNP1160/libNP1160Core.a
+          gzip -dc NativeNP1160/sim55.support.gz > NativeNP1160/libNP1160Support.a
+          echo '9f7aa9beb711d852b97475e52be439deac2e0e4f66084f05ecb26b04c4a662bb  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo 'e2788bb9c07c767dd7e5582f53386f56876901d1657491fc02b54f42f923e0d2  NativeNP1160/sim70-from66.zst' | shasum -a 256 -c
+          mv NativeNP1160/libNP1160Core.a NativeNP1160/sim66.a
+          zstd -d --long=28 --patch-from=NativeNP1160/sim66.a NativeNP1160/sim70-from66.zst -o NativeNP1160/libNP1160Core.a
+          echo 'e71a507da497019e607e3aaa61245087e09b1a899ea34d69d4cc9b03cd4dd079  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          cat NativeNP1160/stage91-sim/part-* > NativeNP1160/sim91-from70.zst
+          echo 'c610668f9dd36b3d982a6badc4fa660714bebbc1a5fed8edb2a26c96c2fc2055  NativeNP1160/sim91-from70.zst' | shasum -a 256 -c
+          mv NativeNP1160/libNP1160Core.a NativeNP1160/sim70.a
+          zstd -d --long=28 --patch-from=NativeNP1160/sim70.a NativeNP1160/sim91-from70.zst -o NativeNP1160/libNP1160Core.a
+          echo 'bd2f3915ff4da63127c11c07c01fb85ecb1b47b3b0fa89385e8556eebc6f0d0d  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          echo '1b025bf71478dc116aad7a6f6a9e5c2b2db76ce053c1fe95600e143c15237790  NativeNP1160/libNP1160Support.a' | shasum -a 256 -c
+          echo '5795b74ef3564e46961ce81f72ad9a1009d9c23b90c716a0567ddf23d5980ccf  NativeNP1160/sim-vxsort-disabled.a' | shasum -a 256 -c
+          xcrun libtool -static -o NativeNP1160/libNP1160Support-fixed.a NativeNP1160/libNP1160Support.a NativeNP1160/sim-vxsort-disabled.a
+          mv NativeNP1160/libNP1160Support-fixed.a NativeNP1160/libNP1160Support.a
+          xcrun nm -gU NativeNP1160/libNP1160Support.a | grep -q '__Z14do_vxsort_avx2'
+          mkdir -p sim-screens
+          cp /tmp/np1160-hud-label-policy.txt sim-screens/hud-label-policy.txt
+          xcrun simctl list runtimes -j | tee sim-screens/runtimes.json
+          xcrun simctl list devices available -j | tee sim-screens/devices.json
+          python3 -c 'from pathlib import Path; p=Path("project.np1160.yml"); s=p.read_text(); assert "SUPPORTED_PLATFORMS: iphoneos" in s and "ARCHS: arm64" in s; p.write_text(s.replace("SUPPORTED_PLATFORMS: iphoneos","SUPPORTED_PLATFORMS: iphonesimulator").replace("ARCHS: arm64","ARCHS: x86_64"))'
+          xcodegen generate --spec project.np1160.yml
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -showdestinations | tee sim-screens/destinations.txt
+      - name: Build exact stage92 baseline and stage96 candidate
+        run: |
+          set -euo pipefail
+          UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
+          echo "$UDID" > sim-screens/udid.txt
+          cat NativeNP1160/stage92-sim/part-* > NativeNP1160/sim92-from91.zst
+          echo '903c1cb96b28f560e324bccdd2438ff0bfe6c352a799462fae94672cae3a06cf  NativeNP1160/sim92-from91.zst' | shasum -a 256 -c
+          mv NativeNP1160/libNP1160Core.a NativeNP1160/sim91.a
+          zstd -d --long=28 --patch-from=NativeNP1160/sim91.a NativeNP1160/sim92-from91.zst -o NativeNP1160/libNP1160Core.a
+          echo '326d2718ab628695548b49319bc6d209502e878bec0535fd6b5cdbb68f2d95d2  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          for V in baseline candidate; do
+            if [ "$V" = candidate ]; then
+              cat NativeNP1160/stage96-sim/part-* > NativeNP1160/sim96-from92.zst
+              echo 'd330957c1603cd8c8cc28f962bfebd8382765ea5fa77f0a322869009dcb10afe  NativeNP1160/sim96-from92.zst' | shasum -a 256 -c
+              mv NativeNP1160/libNP1160Core.a NativeNP1160/sim92.a
+              zstd -d --long=28 --patch-from=NativeNP1160/sim92.a NativeNP1160/sim96-from92.zst -o NativeNP1160/libNP1160Core.a
+              echo '005843abc521b526bb4e5714fa7ed7d0032e57274510eb8e31f9c7fab0b930e5  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+            fi
+            xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=96 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-$V" build
+          done
+      - name: Observe actual baseline ASTRAL model load and first live boss tick
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          UDID=$(cat sim-screens/udid.txt)
+          APP="$RUNNER_TEMP/np1160-baseline/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/baseline.log 2>&1 &
+          LOGPID=$!
+          trap "kill $LOGPID 2>/dev/null || true" EXIT
+          sleep 3
+          SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_SUMMARY_TOUCH=1 SIMCTL_CHILD_NP1160_TEST_CAMPAIGN_DEV_SERVICE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION=20 xcrun simctl launch "$UDID" "$BID"
+          OK=0
+          for I in $(seq 1 240); do
+            sleep 5
+            if grep -q 'NP1160_ASTRAL_LOAD_PROBE' sim-screens/baseline.log && grep -q 'NP1160_ASTRAL_SPAWN_PROBE' sim-screens/baseline.log && grep -q 'NP1160_FIRST_GPU_COMPLETE status=4 error=nil' sim-screens/baseline.log; then OK=1;break;fi
+            if grep -q 'NP1160_MODEL_FAILED\|NP1160_DRAW_FAILED\|NP1160_FIRST_GPU_COMPLETE status=5' sim-screens/baseline.log;then break;fi
+          done
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl uninstall "$UDID" "$BID" || true
+          test "$OK" -eq 1
+      - name: Candidate actual ASTRAL boss20 defeat, summary and tunnel touch
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          UDID=$(cat sim-screens/udid.txt)
+          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/candidate.log 2>&1 &
+          LOGPID=$!
+          trap "kill $LOGPID 2>/dev/null || true" EXIT
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=96 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-candidate" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealAstralServiceCoordinateTouch -resultBundlePath "$RUNNER_TEMP/np1160-astral.xcresult" test | tee sim-screens/candidate-xctest.txt
+          awk '/NP1160_CAMPAIGN_DEV_SERVICE_START mission=20/{campaign=1} /NP1160_ASTRAL_LOAD_PROBE/ && campaign{load=1} /NP1160_ASTRAL_SPAWN_PROBE/ && load{spawn=1} /NP1160_SUMMARY_REAL_READY.*mission=20/ && spawn{summary=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && summary{advance=1} /NP1160_COORD_TOUCH_SIGNAL event=serviceItem9Selected/ && advance{selected=1} /NP1160_SERVICE_PRESS mission=20 tokens=1[0-9][0-9][0-9][0-9]/ && advance && selected{press=1} /NP1160_SERVICE_TUNNEL_READY mission=20/ && press{armed=1} /NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=20/ && armed{entered=1} /NP1160_SERVICE_TUNNEL_GPU_COMPLETE mission=20 .*status=4 error=nil/ && entered{gpu=1} END{exit !gpu}' sim-screens/candidate.log
+          grep 'NP1160_ASTRAL_LOAD_PROBE\|NP1160_ASTRAL_SPAWN_PROBE' sim-screens/{baseline,candidate}.log | tee sim-screens/comparison.txt
+          echo "$TEST_KIND REAL_ASTRAL_TUNNEL=1" | tee sim-screens/results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NP1160-stage96-astral-prewarm-${{ matrix.kind }}
+          path: sim-screens/
+          if-no-files-found: warn
+          retention-days: 7
