@@ -1,4 +1,4 @@
-name: NP1160 build100 combined real service touch and combat regression
+name: NP1160 build100b independent GPU and real touch regression
 on:
   push:
     branches: [np1160-ios-test]
@@ -6,7 +6,7 @@ on:
 jobs:
   simulator-screens:
     runs-on: macos-15-intel
-    timeout-minutes: 240
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -86,47 +86,68 @@ jobs:
           xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=100 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" build
 
       - name: Complete actual campaign DEV boss and tap Polish tunnel (XCTest)
-        timeout-minutes: 30
+        timeout-minutes: 65
         if: always() && steps.build_sim.outcome == 'success'
         run: |
           set -euo pipefail
           mkdir -p sim-screens
           UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/service-tunnel-touch.log 2>&1 &
-          LOGPID=$!
-          trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
-          set +e
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=100 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealBossServiceCoordinateTouch -resultBundlePath "$RUNNER_TEMP/np1160-service-tunnel.xcresult" test | tee sim-screens/service-tunnel-xctest.txt
-          SERVICE_STATUS=$?
-          set -e
+          for ATTEMPT in 1 2; do
+            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            sleep 35
+            xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/service-tunnel-touch.log 2>&1 &
+            LOGPID=$!
+            trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
+            set +e
+            xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=100 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealBossServiceCoordinateTouch -resultBundlePath "$RUNNER_TEMP/np1160-service-tunnel-$ATTEMPT.xcresult" test | tee sim-screens/service-tunnel-xctest.txt
+            SERVICE_STATUS=$?
+            set -e
+            kill "$LOGPID" 2>/dev/null || true
+            wait "$LOGPID" 2>/dev/null || true
+            if [ "$SERVICE_STATUS" -eq 0 ]; then break; fi
+            cp sim-screens/service-tunnel-touch.log "sim-screens/service-tunnel-touch-attempt-$ATTEMPT.log"
+            cp sim-screens/service-tunnel-xctest.txt "sim-screens/service-tunnel-xctest-attempt-$ATTEMPT.txt"
+            if ! grep -qiE 'Timed out while loading Accessibility|Timed out waiting for AX loaded notification|Timed out while synthesizing event' sim-screens/service-tunnel-xctest.txt; then break; fi
+          done
           test "$SERVICE_STATUS" -eq 0
           # Actual boss completion, real summary touch, real service button,
           # native tunnel mode then the actual successfully completed Metal frame.
           awk '/NP1160_CAMPAIGN_DEV_SERVICE_START mission=4/{campaign=1} /NP1160_SUMMARY_REAL_READY.*mission=4/ && campaign{summary=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && summary{advance=1} /NP1160_COORD_TOUCH_SIGNAL event=serviceItem9Selected/ && advance{selected=1} /NP1160_SERVICE_PRESS mission=4 tokens=1[0-9][0-9][0-9][0-9]/ && advance && selected{press=1} /NP1160_SERVICE_TUNNEL_READY mission=4/ && press{armed=1} /NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=4/ && advance && armed{entered=1} /NP1160_SERVICE_TUNNEL_GPU_COMPLETE mission=4 .*status=4 error=nil/ && entered{gpu=1} END{exit !gpu}' sim-screens/service-tunnel-touch.log
           echo "$TEST_KIND REAL_BOSS_SERVICE_TUNNEL_TOUCH_XCTEST=1" | tee -a sim-screens/results.txt
       - name: Complete native mission and tap the actual summary (XCTest)
-        timeout-minutes: 25
+        timeout-minutes: 55
         if: always() && steps.build_sim.outcome == 'success'
         run: |
           set -euo pipefail
           mkdir -p sim-screens
           UDID=$(python3 -c 'import json,os; d=json.load(open("sim-screens/devices.json"))["devices"]; a=[x for k,rows in d.items() for x in rows if x.get("isAvailable",False) and x["name"].startswith(os.environ["TEST_KIND"]) and x["udid"] in open("sim-screens/destinations.txt").read()]; assert a; a.sort(key=lambda x:("Pro Max" not in x["name"],"Pro" not in x["name"],x["name"])); print(a[0]["udid"])')
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/summary-touch.log 2>&1 &
-          LOGPID=$!
-          trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
-          set +e
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=100 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealMissionSummaryCoordinateTouch -resultBundlePath "$RUNNER_TEMP/np1160-summary.xcresult" test | tee sim-screens/summary-xctest.txt
-          SUMMARY_STATUS=$?
-          set -e
+          for ATTEMPT in 1 2; do
+            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            sleep 35
+            xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/summary-touch.log 2>&1 &
+            LOGPID=$!
+            trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
+            set +e
+            xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=100 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-sim" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealMissionSummaryCoordinateTouch -resultBundlePath "$RUNNER_TEMP/np1160-summary-$ATTEMPT.xcresult" test | tee sim-screens/summary-xctest.txt
+            SUMMARY_STATUS=$?
+            set -e
+            kill "$LOGPID" 2>/dev/null || true
+            wait "$LOGPID" 2>/dev/null || true
+            if [ "$SUMMARY_STATUS" -eq 0 ]; then break; fi
+            cp sim-screens/summary-touch.log "sim-screens/summary-touch-attempt-$ATTEMPT.log"
+            cp sim-screens/summary-xctest.txt "sim-screens/summary-xctest-attempt-$ATTEMPT.txt"
+            if ! grep -qiE 'Timed out while loading Accessibility|Timed out waiting for AX loaded notification|Timed out while synthesizing event' sim-screens/summary-xctest.txt; then break; fi
+          done
           # Save screenshots before the independent native gate, including on failure.
           test "$SUMMARY_STATUS" -eq 0
           awk '/NP1160_SUMMARY_REAL_READY.*mission=1/{ready=1} /NP1160_SUMMARY_TOUCH_REQUEST active=true blocked=false armed=true/ && ready{request=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && request{advanced=1} END{exit !advanced}' sim-screens/summary-touch.log
           echo "$TEST_KIND REAL_SUMMARY_TOUCH_XCTEST=1" | tee -a sim-screens/results.txt
       - name: Validate real game GPU completion and native physics
+        if: always() && steps.build_sim.outcome == 'success'
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/np1160-sim/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
@@ -278,7 +299,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-build100-performance-regression-${{ matrix.kind }}
+          name: NP1160-build100b-performance-regression-${{ matrix.kind }}
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7
