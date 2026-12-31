@@ -1,0 +1,35 @@
+// Original shared GLB vertex body; included in both pipeline entry points.
+    const device float *v=vertices+id*8;
+    float4x4 model=world[instance];
+    float3 p=float3(v[0],v[1],v[2]),n=float3(v[3],v[4],v[5]);
+    np1160Morph(id,f.morph0,f.morph1,delta,p,n);
+    // Exact original Walker v634 shared Hermite spine. Body sections are
+    // deformed continuously, legs retain their independent native IK matrices.
+    if(f.walker.x>0.5f){
+        float x=p.x;int interval=0;
+        for(int i=0;i<8;i++)if(x>=curve[i*4])interval=i;
+        constant float *a=curve+interval*4,*b=a+4;
+        constant float *ta=curve+36+interval*3,*tb=ta+3;
+        float3 ca=float3(a[1],a[2],a[3]),cb=float3(b[1],b[2],b[3]);
+        float3 da=float3(ta[0],ta[1],ta[2]),db=float3(tb[0],tb[1],tb[2]);
+        float h=max(.001f,b[0]-a[0]),s=clamp((x-a[0])/h,0.f,1.f),s2=s*s,s3=s2*s;
+        float3 center=(2.f*s3-3.f*s2+1.f)*ca+(s3-2.f*s2+s)*h*da+(-2.f*s3+3.f*s2)*cb+(s3-s2)*h*db;
+        float3 der=((6.f*s2-6.f*s)/h)*ca+(3.f*s2-4.f*s+1.f)*da+((-6.f*s2+6.f*s)/h)*cb+(3.f*s2-2.f*s)*db;
+        float3 axisX=normalize(der+float3(.00001f,0,0));
+        float3 axisZ=normalize(cross(axisX,float3(0,1,0))),axisY=normalize(cross(axisZ,axisX));
+        if(x<a[0])center+=(x-a[0])*axisX;
+        if(x>b[0])center+=(x-b[0])*axisX;
+        p=center+axisY*p.y+axisZ*p.z;
+        n=normalize(axisX*n.x+axisY*n.y+axisZ*n.z);
+    }
+    float4 worldPosition=model*NP_STATIC_NODE*float4(p,1.0f);
+    float4 eye=f.view*worldPosition;
+    NP_STATIC_VARYING o;
+    o.position=f.projection*eye;
+    o.eye=eye.xyz;
+    o.shadowPosition=f.shadowViewProjection*worldPosition;
+    o.normal=normalize((f.view*model*NP_STATIC_NODE_NORMAL*float4(n,0.0f)).xyz);
+    o.uv=float2(v[6],v[7]);
+    o.localPosition=p;o.localNormalZ=n.z;o.nodeOrigin=(f.view*model*NP_STATIC_NODE*float4(0,0,0,1)).xyz;
+    NP_STATIC_SLOT
+    return o;

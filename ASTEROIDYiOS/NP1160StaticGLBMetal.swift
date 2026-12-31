@@ -1,5 +1,6 @@
 #if NP1160_NATIVE_CORE
 import Foundation
+import OSLog
 import MetalKit
 import GLTFKit2
 import simd
@@ -32,10 +33,12 @@ final class NP1160StaticGLBMetal {
         var materialControls=SIMD4<Float>(0.38,0.65,0.65,0.20),materialEnv=SIMD4<Float>(0.40,0,0,0)
     }
     private struct Primitive {
-        let vertices,indices,morphDeltas:MTLBuffer
+        var vertices,indices:MTLBuffer
+        let morphDeltas:MTLBuffer
         let vertexCount,morphCount:Int
         let count:Int
-        let indexType:MTLIndexType
+        var indexType:MTLIndexType
+        var indexOffset:Int=0
         let material:Material
         let maps:[MTLTexture]
         let doubleSided:Bool
@@ -63,7 +66,7 @@ final class NP1160StaticGLBMetal {
     // Immutable indexed meshes; authored morph deltas are uploaded once.
     // Actual H55 CPU pose evaluation is read from the native core.
     init(asset:GLTFAsset,source:NP1160NativeAssets.Source,device:MTLDevice,
-         pipeline:MTLRenderPipelineState,depth:MTLDepthStencilState) throws {
+         pipeline:MTLRenderPipelineState,depth:MTLDepthStencilState,enableEclipseSharedBatch:Bool=false) throws {
         self.source=source;self.pipeline=pipeline;self.depth=depth
         let planet=source == .boreas || source == .mirror || source == .eclipse || source == .morph
         isPlanet=planet
@@ -249,6 +252,15 @@ final class NP1160StaticGLBMetal {
         for node in scene.nodes {try walk(node,matrix_identity_float4x4)}
         guard !result.isEmpty else {throw Failure.malformed("scene")}
         if source == .burrowSerpent{guard result.count==18,Set(result.map{$0.node}).count==18 else{throw Failure.malformed("burrow rig inventory")}}
+        if enableEclipseSharedBatch && source == .eclipse{
+            do{
+                eclipseSharedBatch=try Self.prepareEclipseSharedBatch(device:device,draws:&result)
+                if eclipseSharedBatch==nil{Logger(subsystem:"com.synixad.nebulance",category:"performance").notice("NP1160_ECLIPSE_SHARED_INELIGIBLE: preserved original draws")}
+            }
+            catch{Logger(subsystem:"com.synixad.nebulance",category:"performance").error("NP1160_ECLIPSE_SHARED_SETUP_FAILED \(String(describing:error),privacy:.public)")}
+            // No individual tile buffer references kept after setup returns.
+            meshCache.removeAll()
+        }
         draws=result
         var bound:Float=0
         if nativePose==nil && source != .burrowSerpent && !source.isRigidRobot{
@@ -373,7 +385,7 @@ final class NP1160StaticGLBMetal {
             encoder.setVertexBuffer(p.morphDeltas,offset:0,index:4)
             encoder.setVertexBytes(&uniforms,length:MemoryLayout.size(ofValue:uniforms),index:1)
             encoder.drawIndexedPrimitives(type:.triangle,indexCount:p.count,indexType:p.indexType,
-                indexBuffer:p.indices,indexBufferOffset:0,instanceCount:count)
+                indexBuffer:p.indices,indexBufferOffset:p.indexOffset,instanceCount:count)
         }
     }
     // The caller has uploaded a single ordered frame arena of instance matrices.
@@ -382,7 +394,7 @@ final class NP1160StaticGLBMetal {
     @discardableResult
     func encode(_ encoder:MTLRenderCommandEncoder,frame:NPRenderFrame,matrices:NP1160FrameMatrices,
                 instances:MTLBuffer?,offset:Int,count:Int,variant:Int?,shadow:NP1160HomeTerrainMetal.Shadow,environment:NP1160FilmSkyMetal.Environment,
-                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false,hudIcon:Bool=false,ghostMatrix:simd_float4x4?=nil,ghostAlpha:Float=0) -> Int{
+                reflected:(MTLRenderPipelineState,MTLDepthStencilState)?=nil,itemFill:Float?=nil,relayLight:NP1160RelayLight=NP1160RelayLight(),robotPose:ArraySlice<Float>?=nil,robotRoot:simd_float4x4?=nil,robotPane:NP1160MirrorPlanarMetal.ViewPlan?=nil,walkerCurve:ArraySlice<Float>?=nil,burrowCut:NP1160BurrowCut=NP1160BurrowCut(),portalCut:NP1160PortalCut=NP1160PortalCut(),skyMatrix:simd_float4x4?=nil,skyPipeline:MTLRenderPipelineState?=nil,tunnel:Bool=false,filmMatrix:simd_float4x4?=nil,atlasMatrix:simd_float4x4?=nil,filmInstances:Bool=false,hudIcon:Bool=false,ghostMatrix:simd_float4x4?=nil,ghostAlpha:Float=0,eclipseBatch:Bool=false) -> Int{
         guard count>0 else{return 0}
         relayLight.bind(encoder);burrowCut.bind(encoder);portalCut.bind(encoder);searchlights.bind(encoder)
         if ghostMatrix != nil{
@@ -403,8 +415,13 @@ final class NP1160StaticGLBMetal {
                 encoder.setVertexBytes(raw.baseAddress!,length:63*4,index:5)
             }
         }else{var dummy:Float=0;encoder.setVertexBytes(&dummy,length:4,index:5)}
+        let activeEclipseBatch = eclipseBatch && source == .eclipse && count==1 && variant==nil &&
+            reflected==nil && skyMatrix==nil && skyPipeline==nil && filmMatrix==nil && !filmInstances &&
+            atlasMatrix==nil && !tunnel && !hudIcon && ghostMatrix==nil && robotPose==nil &&
+            robotRoot==nil && robotPane==nil && walkerCurve==nil ? eclipsePalette:nil
         var encoded=0
-        for draw in draws where variant==nil || draw.node==variant{
+        for (drawIndex,draw) in draws.enumerated() where variant==nil || draw.node==variant{
+            if activeEclipseBatch != nil && drawIndex>=2 && drawIndex<738{continue}
             let p=draw.primitive
             guard var resolved=resolvedDraw(draw,robotPose:robotPose,tunnel:tunnel) else{continue}
             if let ghostMatrix{
@@ -454,13 +471,113 @@ final class NP1160StaticGLBMetal {
             encoder.setFragmentTexture(environment.objects,index:8)
             encoder.setFragmentTexture(environment.cargoEnvironment,index:9)
             encoder.setFragmentTexture(environment.cargoBrdf,index:10)
+            if drawIndex==1,let (batch,nodes,mats)=activeEclipseBatch{
+                encoder.npSetRenderPipelineState(batch.pipeline)
+                encoder.setVertexBuffer(batch.vertices,offset:0,index:0)
+                encoder.setVertexBuffer(nodes,offset:0,index:6)
+                encoder.setVertexBuffer(batch.slots,offset:0,index:7)
+                encoder.setFragmentBuffer(mats,offset:0,index:3)
+                encoder.drawIndexedPrimitives(type:.triangle,indexCount:batch.indexCount,indexType:.uint32,
+                    indexBuffer:batch.indices,indexBufferOffset:0,instanceCount:1)
+                encoder.npSetRenderPipelineState(pipeline)
+                encoded+=1;continue
+            }
             encoder.drawIndexedPrimitives(type:.triangle,indexCount:p.count,indexType:p.indexType,
-                                          indexBuffer:p.indices,indexBufferOffset:0,instanceCount:count)
+                                          indexBuffer:p.indices,indexBufferOffset:p.indexOffset,instanceCount:count)
             encoded+=1
         }
         encoder.setCullMode(.none)
         return encoded
     }
+    // Ordered ECLIPSE armor tiles share one immutable vertex/index store.
+    private struct EclipseBatch {
+        let vertices,indices,slots:MTLBuffer
+        let indexCount:Int
+        let pipeline:MTLRenderPipelineState
+    }
+    private struct EclipseBatchPose { var node,nodeNormal:simd_float4x4 }
+    private var eclipseSharedBatch:EclipseBatch?
+    private var eclipsePalette:(EclipseBatch,MTLBuffer,MTLBuffer)?
+    private var eclipsePoses=[EclipseBatchPose](),eclipseMaterials=[Material]()
+    private static func prepareEclipseSharedBatch(device:MTLDevice,draws:inout [Draw])throws->EclipseBatch?{
+        guard draws.count==741 else{return nil}
+        let start=ProcessInfo.processInfo.systemUptime
+        let reference=draws[1].primitive
+        let tiles=draws[1..<738]
+        guard tiles.allSatisfy({d in
+            let p=d.primitive
+            return p.morphCount==0 && p.doubleSided && p.maps.count==reference.maps.count &&
+                zip(p.maps,reference.maps).allSatisfy({ObjectIdentifier($0.0)==ObjectIdentifier($0.1)}) &&
+                p.vertices.storageMode != .private && p.indices.storageMode != .private
+        }) else{return nil}
+        // No other draw may retain a tile buffer; meshCache is cleared at init exit.
+        let tileVB=Set(tiles.map{ObjectIdentifier($0.primitive.vertices)})
+        let tileIB=Set(tiles.map{ObjectIdentifier($0.primitive.indices)})
+        let others=draws.enumerated().filter{$0.offset<1 || $0.offset>=738}.map{$0.element}
+        guard tileVB.count==737,tileIB.count==737,
+              others.allSatisfy({!tileVB.contains(ObjectIdentifier($0.primitive.vertices)) && !tileIB.contains(ObjectIdentifier($0.primitive.indices))}) else{return nil}
+        let oldBytes=tiles.reduce(0){$0+$1.primitive.vertices.length+$1.primitive.indices.length}
+        var indexStarts=[Int]()
+        var vertices=[Float](),indices=[UInt32](),slots=[UInt16]()
+        vertices.reserveCapacity(195881*8);indices.reserveCapacity(277281);slots.reserveCapacity(195881)
+        for (slot,d) in tiles.enumerated(){
+            let p=d.primitive,base=UInt32(vertices.count/8)
+            guard p.vertexCount>0,p.vertices.length>=p.vertexCount*32 else{throw Failure.malformed("batch vertices")}
+            let source=UnsafeBufferPointer(start:p.vertices.contents().assumingMemoryBound(to:Float.self),count:p.vertexCount*8)
+            vertices.append(contentsOf:source)
+            slots.append(contentsOf:repeatElement(UInt16(slot),count:p.vertexCount))
+            indexStarts.append(indices.count*4)
+            if p.indexType == .uint16{
+                guard p.indices.length>=p.count*2 else{throw Failure.malformed("batch index16")}
+                let ix=UnsafeBufferPointer(start:p.indices.contents().assumingMemoryBound(to:UInt16.self),count:p.count)
+                for q in ix{guard Int(q)<p.vertexCount else{throw Failure.malformed("batch index")};indices.append(base+UInt32(q))}
+            } else {
+                guard p.indices.length>=p.count*4 else{throw Failure.malformed("batch index32")}
+                let ix=UnsafeBufferPointer(start:p.indices.contents().assumingMemoryBound(to:UInt32.self),count:p.count)
+                for q in ix{guard Int(q)<p.vertexCount else{throw Failure.malformed("batch index")};indices.append(base+q)}
+            }
+        }
+        // Pin source geometry inventory; do not silently batch another revision.
+        guard vertices.count==195881*8,indices.count==277281,slots.count==195881,indexStarts.count==737 else{return nil}
+        guard let vb=vertices.withUnsafeBytes({device.makeBuffer(bytes:$0.baseAddress!,length:$0.count,options:.storageModeShared)}),
+              let ib=indices.withUnsafeBytes({device.makeBuffer(bytes:$0.baseAddress!,length:$0.count,options:.storageModeShared)}),
+              let sb=slots.withUnsafeBytes({device.makeBuffer(bytes:$0.baseAddress!,length:$0.count,options:.storageModeShared)})else{throw Failure.metal}
+        let library=try device.makeDefaultLibrary(bundle:.main),desc=MTLRenderPipelineDescriptor()
+        desc.vertexFunction=library.makeFunction(name:"np1160EclipseBatchVertex")
+        desc.fragmentFunction=library.makeFunction(name:"np1160EclipseBatchFragment")
+        guard desc.vertexFunction != nil,desc.fragmentFunction != nil else{throw Failure.metal}
+        desc.colorAttachments[0].pixelFormat = .bgra8Unorm;desc.depthAttachmentPixelFormat = .depth32Float
+        let pipeline=try device.npMakeRenderPipelineState(descriptor:desc)
+        // Fallback draw order/count/material/node/vertex values are unchanged.
+        // Global indices are safe: every tile has zero morph targets and the
+        // original vertex body uses vertex_id only for position and morph.
+        for i in 1..<738{
+            let d=draws[i];var p=d.primitive
+            p.vertices=vb;p.indices=ib;p.indexType = .uint32;p.indexOffset=indexStarts[i-1]
+            draws[i]=Draw(node:d.node,matrix:d.matrix,normal:d.normal,primitive:p)
+        }
+        let bytes=vb.length+ib.length+sb.length
+        Logger(subsystem:"com.synixad.nebulance",category:"performance").notice("NP1160_ECLIPSE_SHARED_SETUP ms=\((ProcessInfo.processInfo.systemUptime-start)*1000,privacy:.public) old_bytes=\(oldBytes,privacy:.public) new_bytes=\(bytes,privacy:.public) duplicate_bytes=0")
+        return EclipseBatch(vertices:vb,indices:ib,slots:sb,indexCount:indices.count,pipeline:pipeline)
+    }
+    func prepareEclipseSharedPalette(arena:CarbonisFXStreamingBuffers568){
+        eclipsePalette=nil
+        guard let batch=eclipseSharedBatch else{return}
+        eclipsePoses.removeAll(keepingCapacity:true);eclipseMaterials.removeAll(keepingCapacity:true)
+        eclipsePoses.reserveCapacity(737);eclipseMaterials.reserveCapacity(737)
+        for d in draws[1..<738]{
+            guard let r=resolvedDraw(d),r.2 == .zero,r.3.x==0,r.3.y==0,r.3.z==0 else{return}
+            eclipsePoses.append(EclipseBatchPose(node:r.0,nodeNormal:r.1))
+            var m=d.primitive.material;m.coatPolish.z*=sourceMaterial.gloss
+            eclipseMaterials.append(m)
+        }
+        guard MemoryLayout<EclipseBatchPose>.stride==128,MemoryLayout<Material>.stride==96 else{return}
+        guard let nodes=arena.upload(eclipsePoses,as:.eclipseNodePalette),
+              let mats=arena.upload(eclipseMaterials,as:.eclipseMaterialPalette)else{return}
+        eclipsePalette=(batch,nodes,mats)
+    }
+
+
 }
 #endif
 

@@ -1,4 +1,4 @@
-name: NP1160 build84 service input and source-world rebind IPA
+name: NP1160 build100 combined measured iOS performance candidate
 on:
   push:
     branches: [np1160-ios-test]
@@ -35,6 +35,8 @@ jobs:
           "$RUNNER_TEMP/np1160-pacing"
           swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160GaugeGeometry.swift Tools/NP1160GaugeGeometryTests.swift -o "$RUNNER_TEMP/np1160-gauge"
           "$RUNNER_TEMP/np1160-gauge"
+          swiftc -O -D NP1160_HUD_LABEL_POLICY_TEST ASTEROIDYiOS/NP1160HUDLabelPolicy.swift Tools/NP1160HUDLabelPolicyTests.swift -o "$RUNNER_TEMP/np1160-hud-label-policy"
+          "$RUNNER_TEMP/np1160-hud-label-policy"
           swiftc -O -D NP1160_NATIVE_CORE ASTEROIDYiOS/NP1160SummaryTouch.swift Tools/NP1160SummaryTouchTests.swift -o "$RUNNER_TEMP/np1160-summary-touch"
           "$RUNNER_TEMP/np1160-summary-touch"
           swiftc -O -D NP1160_NATIVE_CORE InteropNP1160/NP1160MirrorMath.swift ASTEROIDYiOS/NP1160ConservativeBounds.swift Tools/NP1160ConservativeBoundsTests.swift -o "$RUNNER_TEMP/np1160-bounds"
@@ -62,11 +64,21 @@ jobs:
           mv NativeNP1160/libNP1160Core.a NativeNP1160/core-stage66.a
           zstd -d --long=28 --patch-from=NativeNP1160/core-stage66.a NativeNP1160/core-stage70-from66.zst -o NativeNP1160/libNP1160Core.a
           echo 'a1263fd50e342c147cd5cc68db792a38ec8e9598eb8d050362bf827186e1d929  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          cat NativeNP1160/stage91-arm/part-* > NativeNP1160/arm91-from70.zst
+          echo '730fda0ae889d768338948f8329c57e3edf48ef9255904ee7aaad5307fa1a360  NativeNP1160/arm91-from70.zst' | shasum -a 256 -c
+          mv NativeNP1160/libNP1160Core.a NativeNP1160/arm70.a
+          zstd -d --long=28 --patch-from=NativeNP1160/arm70.a NativeNP1160/arm91-from70.zst -o NativeNP1160/libNP1160Core.a
+          echo '339c890491a3350a3e98dce65c4317209c3c965f613eb9df0b647eb66befb34a  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
+          cat NativeNP1160/stage92-arm/part-* > NativeNP1160/arm92-from91.zst
+          echo 'bf8247b03a69cc765549f5428bedb10b4b1d73a72790155d2f82256d711d80d1  NativeNP1160/arm92-from91.zst' | shasum -a 256 -c
+          mv NativeNP1160/libNP1160Core.a NativeNP1160/arm91.a
+          zstd -d --long=28 --patch-from=NativeNP1160/arm91.a NativeNP1160/arm92-from91.zst -o NativeNP1160/libNP1160Core.a
+          echo '2c50b122c269afd3b2005726021c95eae2229830eb69e79ceff2591655717ef0  NativeNP1160/libNP1160Core.a' | shasum -a 256 -c
           xcodegen generate --spec project.np1160.yml
       - name: Compile and link current NP1160 native candidate
         run: |
           set -euo pipefail
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=84 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
+          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=100 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-build" build
 
       - name: Package actual built iOS and iPadOS application
         run: |
@@ -75,6 +87,8 @@ jobs:
           test -d "$APP"
           EXE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
           test -f "$APP/$EXE"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = 100
+          test "$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' "$APP/Info.plist")" = 17.0
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.synixad.asteroidyios.np1160test
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$APP/Info.plist")" = "NEBULANCE TEST"
           test ! -f "$APP/KESTREL_PC609.kestrel"
@@ -86,12 +100,12 @@ jobs:
           python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); rows=[r for c in p for r in c["rows"]]; ids=[r["id"] for r in rows]; assert 40 not in ids and 41 not in ids and 0 in ids; assert next(r for r in rows if r["id"]==0)["count"]==6; assert next(r for r in rows if r["id"]==23)["count"]==3; assert next(r for r in rows if r["id"]==185)["count"]==2; assert next(r for r in rows if r["id"]==7)["count"]==2; assert next(r for r in rows if r["id"]==84)["count"]==4; assert "fsr" not in json.dumps(rows,ensure_ascii=False).lower(); print("MOBILE_SCHEMA_NATIVE_PASS",len(rows))' "$SCHEMA"
           cp "$APP/$EXE" "$RUNNER_TEMP/np1160-executable-original"
           mkdir -p "$GITHUB_WORKSPACE/native-symbols"
-          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage84-symbols.txt"
-          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage84-uuid.txt"
-          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage84-symbols.txt"
-          grep -q "_np_audio_route" "$GITHUB_WORKSPACE/native-symbols/Stage84-symbols.txt"
-          for symbol in _np_ui_dev_frame _np_ui_dev_text _np_ui_dev_preview; do grep -q "$symbol" "$GITHUB_WORKSPACE/native-symbols/Stage84-symbols.txt"; done
-          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage84-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
+          xcrun nm -nm "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage100-symbols.txt"
+          xcrun dwarfdump --uuid "$APP/$EXE" > "$GITHUB_WORKSPACE/native-symbols/Stage100-uuid.txt"
+          grep -q "_np_audio_error" "$GITHUB_WORKSPACE/native-symbols/Stage100-symbols.txt"
+          grep -q "_np_audio_route" "$GITHUB_WORKSPACE/native-symbols/Stage100-symbols.txt"
+          for symbol in _np_ui_dev_frame _np_ui_dev_text _np_ui_dev_preview; do grep -q "$symbol" "$GITHUB_WORKSPACE/native-symbols/Stage100-symbols.txt"; done
+          if grep -Eq "EventPipeEventProvider__Register|EventSource__InitializeDefaultEventSources|NativeRuntimeEventSource___cctor" "$GITHUB_WORKSPACE/native-symbols/Stage100-symbols.txt"; then echo "ERROR: disabled EventPipe startup remains reachable"; exit 1; fi
           if xcrun strip -S -x "$APP/$EXE" && python3 Tools/verify_np1160_strip.py "$RUNNER_TEMP/np1160-executable-original" "$APP/$EXE"; then
             xcrun nm -gU "$APP/$EXE" > "$RUNNER_TEMP/np1160-exports.txt"
             grep -E " _np_campaign_create$| _np_core_tick$| _np_asset_open$" "$RUNNER_TEMP/np1160-exports.txt"
@@ -106,21 +120,21 @@ jobs:
           plutil -extract UIDeviceFamily json -o - "$APP/Info.plist" | python3 -c 'import json,sys; assert sorted(json.load(sys.stdin)) == [1,2], "missing iPhone/iPad support"'
           mkdir -p "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output"
           ditto "$APP" "$RUNNER_TEMP/np1160-package/Payload/ASTEROIDY iOS.app"
-          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_BUILD84_TEST_UNSIGNED.ipa"
+          ditto -c -k --keepParent "$RUNNER_TEMP/np1160-package/Payload" "$GITHUB_WORKSPACE/ipa-output/NEBULANCE_PRIME_NP1160_IOS_BUILD100_TEST_UNSIGNED.ipa"
           cd "$GITHUB_WORKSPACE/ipa-output"
-          unzip -tq NEBULANCE_PRIME_NP1160_IOS_BUILD84_TEST_UNSIGNED.ipa
-          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_BUILD84_TEST_UNSIGNED.ipa | tee SHA256.txt
+          unzip -tq NEBULANCE_PRIME_NP1160_IOS_BUILD100_TEST_UNSIGNED.ipa
+          shasum -a 256 NEBULANCE_PRIME_NP1160_IOS_BUILD100_TEST_UNSIGNED.ipa | tee SHA256.txt
           printf 'NP1160 native campaign; iPhone/iPad arm64; unsigned optimized test build (-O), not production or performance-certified.\n' > README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NEBULANCE-PRIME-NP1160-iOS-build84-service-touch-unsigned
+          name: NEBULANCE-PRIME-NP1160-iOS-build100-performance-unsigned
           path: ipa-output/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: NP1160-build84-native-symbols
+          name: NP1160-build100-native-symbols
           path: native-symbols/
           if-no-files-found: error
           retention-days: 7

@@ -91,6 +91,7 @@ final class NP1160CombatPass {
     #if targetEnvironment(simulator)
     private var simulatorReportedSubmission=false
     private var simulatorTunnelGeneration:Int32?
+    private var simulatorEclipseReleaseReported=false
     #endif
 
     init(device:MTLDevice,queue:MTLCommandQueue,driver:NP1160FrameDriver,
@@ -202,8 +203,9 @@ final class NP1160CombatPass {
         NP1160VerifiedGLB.beginLoad(source){[weak self] result in
             guard let self else{return}
             do{
+                let sharedBatch=source == .eclipse && family == .planetSurface
                 let model=try NP1160StaticGLBMetal(asset:result.get(),source:source,
-                    device:self.device,pipeline:pipeline,depth:depth)
+                    device:self.device,pipeline:pipeline,depth:depth,enableEclipseSharedBatch:sharedBatch)
                 self.gate.lock();self.loaded[family]=model;self.gate.unlock()
                 #if targetEnvironment(simulator)
                 Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_MODEL_READY \(index,privacy:.public) \(String(describing:source),privacy:.public)")
@@ -538,6 +540,9 @@ final class NP1160CombatPass {
                         let time=(family == .planetSurface || family == .boreasRock || family == .eclipseRock || family == .homeRock || family == .skyBoreas) ? weatherFrame.clock:frame.clock
                         try model.prepare(seconds:time)
                     }
+                    if !approach,(13...16).contains(frame.level){
+                        planet?.prepareEclipseSharedPalette(arena:arena)
+                    }
                     let morphTrailPercent=(17...20).contains(frame.level) ? Int(try driver.core.settings(.raw,id:192)):0
                     planet?.captureMorphTrail(seconds:weatherFrame.clock,wall:at,percent:morphTrailPercent,animated:frame.mode != 2,mission:frame.level)
                     try galleryBoss?.prepare(core:driver.core,arena:arena)
@@ -720,9 +725,16 @@ final class NP1160CombatPass {
                     profile?.mark("world_sky")
                     if let terrain {terrain.encode(encoder,frame:frame,matrices:matrices,lavaPower:lavaStrength,shadow:shadow,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)}
                     else if let planet,let index=planetIndex,let buffer=instanceBuffer {
+                        let mainBatch = !approach && (13...16).contains(frame.level)
                         let n=planet.encode(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
-                            offset:index*MemoryLayout<simd_float4x4>.stride,count:1,variant:nil,shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:cut,portalCut:portalCut)
+                            offset:index*MemoryLayout<simd_float4x4>.stride,count:1,variant:nil,shadow:shadow,environment:environment,relayLight:relayLight,burrowCut:cut,portalCut:portalCut,eclipseBatch:mainBatch)
                         if n==0{throw Failure.missingVariant(Int(frame.level))}
+                        #if targetEnvironment(simulator)
+                        if mainBatch && !simulatorEclipseReleaseReported{
+                            simulatorEclipseReleaseReported=true
+                            Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_ECLIPSE_RELEASE_MAIN mission=\(frame.level,privacy:.public) draws=\(n,privacy:.public)")
+                        }
+                        #endif
                         if morphTrailPercent>0{
                             planet.encodeMorphTrail(encoder,frame:weatherFrame,matrices:matrices,instances:buffer,
                                 offset:index*MemoryLayout<simd_float4x4>.stride,shadow:shadow,environment:environment,
