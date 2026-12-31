@@ -1,0 +1,57 @@
+2026-12-31 00:39:30.555 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_SETUP ms=401.458433 bytes=7769078
+2026-12-31 00:39:32.401 Df ASTEROIDY iOS[40573:19dd8] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=13 pair=1 base_draws=741 candidate_draws=5 base_ms=20.457085 candidate_ms=1.724733 pixels=47040 painted=10088 differences=0 status=4 error=nil
+2026-12-31 00:39:32.795 Df ASTEROIDY iOS[40573:1b462] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=13 pair=2 base_draws=741 candidate_draws=5 base_ms=7.844002 candidate_ms=2.591792 pixels=47040 painted=10106 differences=0 status=4 error=nil
+2026-12-31 00:39:33.230 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=483 items=4 rocks=27 enemies=3 lives=3
+2026-12-31 00:39:34.404 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=606 items=4 rocks=21 enemies=3 lives=3
+2026-12-31 00:39:34.784 Df ASTEROIDY iOS[40573:19dd8] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=13 pair=3 base_draws=741 candidate_draws=5 base_ms=7.178036 candidate_ms=1.803616 pixels=47040 painted=10185 differences=0 status=4 error=nil
+2026-12-31 00:39:35.577 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=736 items=7 rocks=21 enemies=2 lives=3
+2026-12-31 00:39:36.723 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=856 items=6 rocks=48 enemies=2 lives=3
+2026-12-31 00:39:36.899 Df ASTEROIDY iOS[40573:19dd8] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=13 pair=4 base_draws=741 candidate_draws=5 base_ms=9.657635 candidate_ms=1.837361 pixels=47040 painted=10153 differences=0 status=4 error=nil
+2026-12-31 00:39:37.714 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=976 items=4 rocks=44 enemies=1 lives=3
+2026-12-31 00:39:39.095 Df ASTEROIDY iOS[40573:1b474] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=13 pair=5 base_draws=741 candidate_draws=5 base_ms=8.653451 candidate_ms=4.977785 pixels=47040 painted=10182 differences=0 status=4 error=nil
+2026-12-31 00:39:39.324 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1100 items=6 rocks=23 enemies=0 lives=3
+2026-12-31 00:39:40.638 Df ASTEROIDY iOS[40573:191c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1225 items=8 rocks=64 enemies=0 lives=3
+2026-12-31 00:40:50.041 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=364 items=1 rocks=39 enemies=3 lives=3
+2026-12-31 00:40:50.532 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_SETUP ms=480.264803 bytes=7769078
+2026-12-31 00:40:50.713 Df ASTEROIDY iOS[45014:1bc8a] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=14 pair=1 base_draws=741 candidate_draws=5 base_ms=16.008943 candidate_ms=16.030665 pixels=47040 painted=10049 differences=0 status=4 error=nil
+2026-12-31 00:40:51.701 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=488 items=0 rocks=20 enemies=3 lives=3
+2026-12-31 00:40:52.439 Df ASTEROIDY iOS[45014:1bc8a] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=14 pair=2 base_draws=741 candidate_draws=5 base_ms=8.093078 candidate_ms=2.235272 pixels=47040 painted=10048 differences=0 status=4 error=nil
+2026-12-31 00:40:52.997 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=609 items=1 rocks=22 enemies=3 lives=3
+2026-12-31 00:40:54.133 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=735 items=0 rocks=37 enemies=3 lives=3
+2026-12-31 00:40:54.473 Df ASTEROIDY iOS[45014:1bc8b] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=14 pair=3 base_draws=741 candidate_draws=5 base_ms=6.116115 candidate_ms=1.595185 pixels=47040 painted=10267 differences=0 status=4 error=nil
+2026-12-31 00:40:55.806 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=860 items=0 rocks=24 enemies=3 lives=3
+2026-12-31 00:40:56.558 Df ASTEROIDY iOS[45014:1bc8a] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=14 pair=4 base_draws=741 candidate_draws=5 base_ms=20.741966 candidate_ms=3.632445 pixels=47040 painted=10422 differences=0 status=4 error=nil
+2026-12-31 00:40:57.048 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=991 items=0 rocks=22 enemies=3 lives=3
+2026-12-31 00:40:58.174 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1121 items=2 rocks=36 enemies=2 lives=3
+2026-12-31 00:40:58.691 Df ASTEROIDY iOS[45014:1bc89] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=14 pair=5 base_draws=741 candidate_draws=5 base_ms=9.049168 candidate_ms=1.918872 pixels=47040 painted=10610 differences=0 status=4 error=nil
+2026-12-31 00:41:00.949 Df ASTEROIDY iOS[45014:1bc88] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=14 pair=6 base_draws=741 candidate_draws=5 base_ms=8.576361 candidate_ms=7.413504 pixels=47040 painted=10630 differences=0 status=4 error=nil
+2026-12-31 00:41:01.013 Df ASTEROIDY iOS[45014:1bc60] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1244 items=4 rocks=61 enemies=2 lives=3
+2026-12-31 00:42:22.615 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=361 items=3 rocks=51 enemies=4 lives=3
+2026-12-31 00:42:22.874 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_SETUP ms=178.828148 bytes=7769078
+2026-12-31 00:42:23.095 Df ASTEROIDY iOS[46647:1cd35] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=15 pair=1 base_draws=741 candidate_draws=5 base_ms=14.156307 candidate_ms=26.135111 pixels=47040 painted=10046 differences=0 status=4 error=nil
+2026-12-31 00:42:24.184 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=482 items=3 rocks=29 enemies=4 lives=3
+2026-12-31 00:42:25.059 Df ASTEROIDY iOS[46647:1da27] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=15 pair=2 base_draws=741 candidate_draws=5 base_ms=7.136689 candidate_ms=1.691248 pixels=47040 painted=10112 differences=0 status=4 error=nil
+2026-12-31 00:42:25.475 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=608 items=2 rocks=23 enemies=4 lives=3
+2026-12-31 00:42:26.926 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=735 items=2 rocks=23 enemies=4 lives=3
+2026-12-31 00:42:27.026 Df ASTEROIDY iOS[46647:1da28] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=15 pair=3 base_draws=741 candidate_draws=5 base_ms=7.786197 candidate_ms=6.640598 pixels=47040 painted=9958 differences=0 status=4 error=nil
+2026-12-31 00:42:28.279 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=858 items=6 rocks=39 enemies=3 lives=3
+2026-12-31 00:42:29.074 Df ASTEROIDY iOS[46647:1d983] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=15 pair=4 base_draws=741 candidate_draws=5 base_ms=19.599358 candidate_ms=1.727530 pixels=47040 painted=10360 differences=0 status=4 error=nil
+2026-12-31 00:42:30.273 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=983 items=10 rocks=50 enemies=1 lives=3
+2026-12-31 00:42:31.330 Df ASTEROIDY iOS[46647:1d138] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=15 pair=5 base_draws=741 candidate_draws=5 base_ms=7.271998 candidate_ms=3.394677 pixels=47040 painted=10486 differences=0 status=4 error=nil
+2026-12-31 00:42:31.578 Df ASTEROIDY iOS[46647:1cd07] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1108 items=2 rocks=34 enemies=1 lives=3
+2026-12-31 00:44:38.743 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=246 items=1 rocks=24 enemies=3 lives=3
+2026-12-31 00:44:39.983 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_SETUP ms=67.853192 bytes=7769078
+2026-12-31 00:44:40.102 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=375 items=7 rocks=45 enemies=3 lives=3
+2026-12-31 00:44:40.161 Df ASTEROIDY iOS[49277:1ead9] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=16 pair=1 base_draws=741 candidate_draws=5 base_ms=7.748286 candidate_ms=2.157223 pixels=47040 painted=9849 differences=0 status=4 error=nil
+2026-12-31 00:44:41.271 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=500 items=6 rocks=56 enemies=3 lives=3
+2026-12-31 00:44:42.295 Df ASTEROIDY iOS[49277:1ead7] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=16 pair=2 base_draws=741 candidate_draws=5 base_ms=7.601145 candidate_ms=1.779170 pixels=47040 painted=9844 differences=0 status=4 error=nil
+2026-12-31 00:44:42.499 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=623 items=6 rocks=54 enemies=3 lives=3
+2026-12-31 00:44:43.643 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=744 items=6 rocks=36 enemies=3 lives=3
+2026-12-31 00:44:44.423 Df ASTEROIDY iOS[49277:1f8bf] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=16 pair=3 base_draws=741 candidate_draws=5 base_ms=7.017252 candidate_ms=1.814610 pixels=47040 painted=10384 differences=0 status=4 error=nil
+2026-12-31 00:44:44.855 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=866 items=6 rocks=26 enemies=3 lives=3
+2026-12-31 00:44:45.973 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=986 items=8 rocks=27 enemies=3 lives=3
+2026-12-31 00:44:46.501 Df ASTEROIDY iOS[49277:1f8bf] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=16 pair=4 base_draws=741 candidate_draws=5 base_ms=5.865771 candidate_ms=1.727076 pixels=47040 painted=10487 differences=0 status=4 error=nil
+2026-12-31 00:44:47.363 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1111 items=9 rocks=38 enemies=2 lives=3
+2026-12-31 00:44:48.520 Df ASTEROIDY iOS[49277:1f8bf] [com.synixad.nebulance:performance] NP1160_ECLIPSE_BATCH_AB mission=16 pair=5 base_draws=741 candidate_draws=5 base_ms=6.314599 candidate_ms=2.248217 pixels=47040 painted=10480 differences=0 status=4 error=nil
+2026-12-31 00:44:48.556 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1234 items=5 rocks=34 enemies=2 lives=3
+2026-12-31 00:44:49.767 Df ASTEROIDY iOS[49277:1e5c3] [com.synixad.nebulance:verification] NP1160_STRESS_NORMAL_TICKS ticks=1358 items=12 rocks=60 enemies=0 lives=3

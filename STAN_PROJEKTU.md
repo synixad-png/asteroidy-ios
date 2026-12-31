@@ -88,3 +88,9 @@ Reports/STAGE82_ROLLBACK_REPORT.md. Oczekuje na Xcode i oba rzeczywiste symulato
 
 ## Build84 – 30.12.2026 21:46 CET
 Fizyczne zgłoszenie TUNEL nadal nie działa. Zmiana serialu żądania, ponowne wiązanie rzeczywistego źródłowego tunelu, zachowanie natywnego PostShopClick860 i jawny komunikat odmowy. Test iPhone i iPad z konstruktora kampanii, realne wejścia DEV i polski serwis po bossie (zaznaczenie stabilizatorów). Stage83 odłożony, dokładny renderer82/core70. Żadnej deklaracji naprawy na fizycznym urządzeniu przed jego testem. Reports/STAGE84_SERVICE_REBIND.md.
+
+## Stage84–92 — 31.12.2026 01:45 CET (test branch)
+- Build84 delivered as test IPA. Real game boss 04 completion → summary → stabilizer → actual service TUNEL click → native bound transition → successful Metal render verified independently on iPhone and iPad simulators. Physical user device confirmation pending. Report STAGE84_IPAD_COORDINATE_RESULTS.md.
+- Stage85 exact visible HUD lease reduction passed both simulators (70 pairs identical labels, 0.04–0.05 ms typical savings in the component). Stage86 ECLIPSE cull and stage88 MORPH swept BVH withdrawn due no real performance benefit. Stage89 diagnosed native MORPH ground packet as dominant component.
+- Stage90 iPhone real Metal paired ECLIPSE test M13–16: 21 pairs, 741→5 draw calls, 987840 exact pixels, median CPU encode 7.844→2.157 ms (19/21 wins). Test-only duplicate geometry; cannot release before iPad validation, shared storage, full-resolution depth/color and regression tests.
+- Stage91 MORPH exact bind BVH reuse and stage92 AETHER exact unique corner geometry have bit-exact native C# effects and 24/24 real DEV missions (3224 checks). Component p50 improved 94.12%/57.61%; whole effect median improvements 30–36%/26–29%. NativeAOT both archives built with 138 identical exports; stage91 actual simulator tests running, stage92 not enabled in device workflow. Physical FPS not established. PC/main not changed.
