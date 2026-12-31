@@ -1,0 +1,23 @@
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:47:37.437 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_CAMPAIGN_DEV_SERVICE_START mission=4
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:50:51.727 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_SUMMARY_REAL_READY ticks=4892 mission=4
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:14.254 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=summaryArmed state=1
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:22.265 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:22.326 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceItem9 state=2015928800387401
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:22.327 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceContinue state=3545263575391217
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:22.983 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceItem9 state=2015928800387401
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:22.984 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceContinue state=3545263575391217
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:25.317 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_SERVICE_TUNNEL_READY mission=4
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:27.388 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceItem9Selected state=1
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:31.304 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:service] NP1160_SERVICE_PRESS mission=4 tokens=10109
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:31.388 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_SERVICE_TUNNEL_READY mission=4
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:31.421 Df ASTEROIDY iOS[51116:1f453] [com.synixad.nebulance:verification] NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=4
+analysis84-check/service-tunnel-touch.log:2026-12-30 23:51:32.791 Df ASTEROIDY iOS[51116:22aa2] [com.synixad.nebulance:verification] NP1160_SERVICE_TUNNEL_GPU_COMPLETE mission=4 generation=3 status=4 error=nil
+analysis84-check/summary-touch.log:2026-12-30 23:55:22.520 Df ASTEROIDY iOS[59696:2490e] [com.synixad.nebulance:verification] NP1160_SUMMARY_REAL_READY ticks=4676 mission=1
+analysis84-check/summary-touch.log:2026-12-30 23:55:41.043 Df ASTEROIDY iOS[59696:2490e] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=summaryArmed state=1
+analysis84-check/summary-touch.log:2026-12-30 23:55:46.504 Df ASTEROIDY iOS[59696:2490e] [com.synixad.nebulance:verification] NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED
+analysis84-check/summary-touch.log:2026-12-30 23:55:46.909 Df ASTEROIDY iOS[59696:2490e] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceItem9 state=2015928800387401
+analysis84-check/summary-touch.log:2026-12-30 23:55:46.910 Df ASTEROIDY iOS[59696:2490e] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceContinue state=3545263575391217
+analysis84-check/summary-touch.log:2026-12-30 23:55:46.911 Df ASTEROIDY iOS[59696:2490e] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceItem9 state=2015928800387401
+analysis84-check/summary-touch.log:2026-12-30 23:55:46.911 Df ASTEROIDY iOS[59696:2490e] [com.synixad.nebulance:verification] NP1160_COORD_TOUCH_SIGNAL event=serviceContinue state=3545263575391217
+iPad REAL_BOSS_SERVICE_TUNNEL_TOUCH_XCTEST=1
+iPad REAL_SUMMARY_TOUCH_XCTEST=1
