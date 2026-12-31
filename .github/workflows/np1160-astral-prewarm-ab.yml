@@ -1,4 +1,4 @@
-name: NP1160 stage96 ASTRAL first-boss stall real native A/B
+name: NP1160 stage96b ASTRAL first-boss stall real native A/B
 on:
   push:
     branches: [np1160-ios-test]

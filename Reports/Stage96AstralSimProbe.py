@@ -44,7 +44,7 @@ change("ASTEROIDYiOS/NP1160AstralMetal.swift",[
         #endif"""),
  ("depth=state\n    }\n    func prepare",r'''depth=state
         #if targetEnvironment(simulator)
-        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_ASTRAL_LOAD_PROBE ms=\((ProcessInfo.processInfo.systemUptime-loadStart)*1000,privacy:.public) mesh=\(mesh.length,privacy:.public) indices=\(index.length,privacy:.public)")
+        Logger(subsystem:"com.synixad.nebulance",category:"verification").notice("NP1160_ASTRAL_LOAD_PROBE ms=\((ProcessInfo.processInfo.systemUptime-loadStart)*1000,privacy:.public) mesh=\(self.mesh.length,privacy:.public) indices=\(self.index.length,privacy:.public)")
         #endif
     }
     func prepare'''),
