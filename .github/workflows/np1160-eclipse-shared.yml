@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [iPhone]
+        kind: [iPad]
     env:
       TEST_KIND: ${{ matrix.kind }}
     steps:
