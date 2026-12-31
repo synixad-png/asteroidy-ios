@@ -1,0 +1,76 @@
+--- NP1160GroundRay.cs.before
++++ NP1160GroundRay.cs.after
+@@ -1,4 +1,4 @@
+-using System;using Asteroidy;using IP=Asteroidy.IntroScene41.P;
++using System;using System.Collections.Generic;using Asteroidy;using IP=Asteroidy.IntroScene41.P;
+ namespace Nebulance.IOS {
+  // Renderer-only exact mission surface rays, shared by relay, fracture, and
+  // future burrow preparation. No collision/physics or nominal mesh replacement.
+@@ -22,7 +22,22 @@
+   }
+   readonly PortalRayMesh897 mesh;
+   PlanetPose1160 model;
+-  readonly float[] aetherSource,aetherPose;
++  readonly float[] aetherPose;
++  readonly IP[] aetherDirections,aetherUniquePose;
++  readonly int[] aetherCornerIds;
++  [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit)]
++  struct AetherBits1160{
++   [System.Runtime.InteropServices.FieldOffset(0)] internal float F;
++   [System.Runtime.InteropServices.FieldOffset(0)] internal int I;
++  }
++  struct AetherKey1160:IEquatable<AetherKey1160>{
++   readonly int x,y,z;
++   static int Bits(float v){return new AetherBits1160{F=v}.I;}
++   internal AetherKey1160(float a,float b,float c){x=Bits(a);y=Bits(b);z=Bits(c);}
++   public bool Equals(AetherKey1160 o){return x==o.x&&y==o.y&&z==o.z;}
++   public override bool Equals(object o){return o is AetherKey1160&&Equals((AetherKey1160)o);}
++   public override int GetHashCode(){unchecked{return ((x*397)^y)*397^z;}}
++  }
+   float lastTime=float.NaN;
+   const float RelaySize956=5f,RelayInset961=RelaySize956*.11f;
+   readonly float[] relaySupportSamples958=new float[33];
+@@ -32,8 +47,21 @@
+    else if(level<=16){int n;int id=level<=8?7:level<=12?8:9;model=new PlanetPose1160(id,(byte[])CoreAssets.Open((AssetId)id,out n),true,false,level==8);}
+    else if(level<=20){/* source fractures deliberately use nominal ground; moving relays use authored sites */}
+    else if(level<=24){
+-    float[] cr,ar;AetherGeometry1160.Build(out aetherSource,out cr,out ar);
+-    aetherPose=new float[aetherSource.Length/3];RefreshAether(0);mesh=new PortalRayMesh897(aetherPose,3);
++    float[] source,cr,ar;AetherGeometry1160.Build(out source,out cr,out ar);
++    // Source uses indexed icosphere corners expanded to triangles. Compute
++    // animated ray position once per bit-exact authored coordinate; scatter
++    // back to the same original nonindexed topology/order for the BVH.
++    int corners=source.Length/9;
++    aetherCornerIds=new int[corners];
++    var ids=new Dictionary<AetherKey1160,int>(corners/5);var directions=new List<IP>(corners/5);
++    for(int i=0;i<corners;i++){
++     int k=i*9;
++     var key=new AetherKey1160(source[k],source[k+1],source[k+2]);
++     int id;if(!ids.TryGetValue(key,out id)){id=directions.Count;ids.Add(key,id);directions.Add(new IP(source[k],source[k+1],source[k+2]).Unit);}
++     aetherCornerIds[i]=id;
++    }
++    aetherDirections=directions.ToArray();aetherUniquePose=new IP[aetherDirections.Length];
++    aetherPose=new float[corners*3];RefreshAether(0);mesh=new PortalRayMesh897(aetherPose,3);
+    }else{
+     var p=new PlanetMesh(level);var data=new float[p.TerrainVertices*3];
+     for(int i=0;i<p.TerrainVertices;i++)Array.Copy(p.Vertices,i*10,data,i*3,3);
+@@ -45,12 +73,16 @@
+    if(model!=null)Prepare(clock);return model;
+   }
+   void RefreshAether(float t){
+-   for(int i=0;i<aetherSource.Length/9;i++){
+-    int k=i*9,j=i*3;IP q=new IP(aetherSource[k],aetherSource[k+1],aetherSource[k+2]).Unit;double x=q.X,y=q.Y,z=q.Z;
++   for(int i=0;i<aetherDirections.Length;i++){
++    IP q=aetherDirections[i];double x=q.X,y=q.Y,z=q.Z;
+     double waves=Math.Sin(x*15+y*5)*Math.Sin(y*12-z*7),ridges=Math.Pow(Math.Abs(Math.Sin(x*16+y*11)*Math.Cos(z*13-y*10)),3),noise=Math.Sin(x*19+y*13)*Math.Cos(z*17+x*5);
+     double a=Math.Sin(x*8+y*5.5-t*.58)*Math.Cos(z*7.5-x*2.6+t*.31),b=Math.Sin(y*10.5+z*8.8+t*.43)*Math.Cos(x*6.4-t*.24);
+     float radius=(float)(1+(waves*.023+ridges*.025+noise*.018+a*.0055+b*.0025)*1f);
+-    aetherPose[j]=q.X*radius;aetherPose[j+1]=q.Y*radius;aetherPose[j+2]=q.Z*radius;
++    aetherUniquePose[i]=new IP(q.X*radius,q.Y*radius,q.Z*radius);
++   }
++   for(int i=0;i<aetherCornerIds.Length;i++){
++    int j=i*3;IP q=aetherUniquePose[aetherCornerIds[i]];
++    aetherPose[j]=q.X;aetherPose[j+1]=q.Y;aetherPose[j+2]=q.Z;
+    }
+   }
+   internal void Prepare(float time){if(time==lastTime)return;lastTime=time;
