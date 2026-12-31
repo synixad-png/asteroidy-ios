@@ -1,0 +1,19 @@
+--- a/lab/generate_planet_pose1160.py
++++ b/lab/generate_planet_pose1160.py
+@@ -300,9 +300,14 @@
+  }
+  readonly List<RayDraw1160> burrowBundle1160=new List<RayDraw1160>();
+  internal int BeginBurrowRayBundle1084(IP axis,IP right,IP up,float extent,bool boreas){
++  return BeginSurfaceRayBundle99(axis,right,up,extent,2.6f,2.6f);
++ }
++ // Existing parallel-bundle broad phase reused for exact relay contact.
++ // The original burrow values and traversal remain unchanged.
++ internal int BeginSurfaceRayBundle99(IP axis,IP right,IP up,float extent,float originDistance,float limit){
+   burrowBundle1160.Clear();IP center=new IP(PlanetModelCenter463[0],PlanetModelCenter463[1],PlanetModelCenter463[2]);
+-  IP o=axis*(2.6f*PlanetModelRadius463)+center,d=axis*(-PlanetModelRadius463),x=right*(extent*PlanetModelRadius463),y=up*(extent*PlanetModelRadius463);
+-  foreach(var entry in rayDraws)if(entry.Valid&&!entry.PortalOnly&&entry.Mesh.IntersectsBundle1084(PortalMath897.Point(entry.Inverse,o),PortalMath897.Vector(entry.Inverse,d),PortalMath897.Vector(entry.Inverse,x),PortalMath897.Vector(entry.Inverse,y),2.6f))burrowBundle1160.Add(entry);
++  IP o=axis*(originDistance*PlanetModelRadius463)+center,d=axis*(-PlanetModelRadius463),x=right*(extent*PlanetModelRadius463),y=up*(extent*PlanetModelRadius463);
++  foreach(var entry in rayDraws)if(entry.Valid&&!entry.PortalOnly&&entry.Mesh.IntersectsBundle1084(PortalMath897.Point(entry.Inverse,o),PortalMath897.Vector(entry.Inverse,d),PortalMath897.Vector(entry.Inverse,x),PortalMath897.Vector(entry.Inverse,y),limit))burrowBundle1160.Add(entry);
+   return burrowBundle1160.Count;
+  }
+  internal bool RayBurrowBundle1084(IP origin,IP direction,ref float nearest,bool boreas){

@@ -1,0 +1,27 @@
+--- a/ios_candidate/InteropNP1160/NP1160GroundRay.cs
++++ b/ios_candidate/InteropNP1160/NP1160GroundRay.cs
+@@ -156,6 +156,15 @@
+   bool RelaySupport957(V location,int tier,float scale,out float radius){
+    IP normal=Sphere67.Normal(location),east,south;Sphere67.Basis(location,out east,out south);IP z=Sphere67.Cross(east,normal).Unit;
+    float[] foot=RelayFoot957[tier];int count=0;float centre=float.NaN;
++   // The exact 33 source samples span a small tangent rectangle. Use the
++   // same root-AABB parallel bundle already used by the burrow renderer,
++   // with generous lateral margin and an extended broad-phase far limit.
++   // Preserve the actual ray distance, triangle order, nearest and heights.
++   bool bundled=model!=null&&level>=13&&level<=16&&scale>0&&!float.IsInfinity(scale);
++   if(bundled){
++    float extent=0;for(int i=0;i<foot.Length;i++)extent=Math.Max(extent,Math.Abs(foot[i]));
++    model.BeginSurfaceRayBundle99(normal,east,z,extent*(RelaySize956/scale)+.005f,3f,3.01f);
++   }
+    for(int i=-1;i<foot.Length/2;i++){
+     int next=i<0?0:(i+1)%(foot.Length/2);
+     // Centre, exact vertices and edge midpoints, and interior half-radius samples.
+@@ -165,7 +174,7 @@
+      if(k==1||k==3){x=(x+foot[next*2])*.5f;y=(y+foot[next*2+1])*.5f;}
+      if(k>=2){x*=.5f;y*=.5f;}
+      IP cast=normal*3f+(east*x+z*y)*(RelaySize956/scale);
+-     float d=3f;bool local=Ray(cast,normal*-1f,ref d);
++     float d=3f;bool local=bundled?model.RayBurrowBundle1084(cast,normal*-1f,ref d,level<=8):Ray(cast,normal*-1f,ref d);
+      if(local){float height=(3f-d)*scale;relaySupportSamples958[count++]=height;if(i<0)centre=height;}
+     }
+    }

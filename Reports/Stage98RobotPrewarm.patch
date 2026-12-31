@@ -1,0 +1,26 @@
+--- NP1160RobotFrame.before.cs
++++ NP1160RobotFrame.after.cs
+@@ -4,14 +4,22 @@
+  public sealed partial class CoreSession {
+   PlanetPose1160 robotPose1160;int robotAsset1160=-1;
+   float[] robotRows1160=new float[4+3*(20+48*17+63)];
++  void EnsureRobotPose1160(int id){
++   if(robotPose1160==null||robotAsset1160!=id){int bytes;robotPose1160=new PlanetPose1160(id,(byte[])CoreAssets.Open((AssetId)id,out bytes));robotAsset1160=id;}
++  }
+   // Original four articulated serpent models and the separate Walker IK/spine shader.
+   public int ReadRobotFrame(float phase,out float[] rows){
+    rows=robotRows1160;
+    int level=game.Level,id=level<=4||level>=21?64:level>=9&&level<=12?65:level>=13&&level<=16?66:level>=17&&level<=20?67:level>=5&&level<=8?68:-1;
+    if(id<0)return 0;
++   // The renderer requests an ordinary initial frame while loading. Prepare
++   // only missions whose exact source spawn policy admits a robot; avoid a
++   // GLB parse/GC on the first live robot frame. Existing lazy fallback below
++   // still covers an unexpected source actor. No game state is written.
++   if((robotPose1160==null||robotAsset1160!=id)&&level>=1&&level<=24&&game.RobotCount70>0)EnsureRobotPose1160(id);
+    int count=0,pos=4;var view=game.ReadWorldView1054(game.OrbitVisible50,phase);
+    foreach(var b in game.Bugs){if(b.Robot70==null)continue;
+-    if(robotPose1160==null||robotAsset1160!=id){int bytes;robotPose1160=new PlanetPose1160(id,(byte[])CoreAssets.Open((AssetId)id,out bytes));robotAsset1160=id;}
++    EnsureRobotPose1160(id);
+     if(pos+20+robotPose1160.NodeCount*17+(id==68?63:0)>robotRows1160.Length){Array.Resize(ref robotRows1160,Math.Max(robotRows1160.Length*2,pos+20+robotPose1160.NodeCount*17+(id==68?63:0)));rows=robotRows1160;}
+     robotPose1160.ItemFill1160=NativeItemFill1160;robotPose1160.PlanetScale1160=NativePlanetScale1160;
+     pos+=robotPose1160.ReadRobot1160(game,b,view,rows,pos);count++;

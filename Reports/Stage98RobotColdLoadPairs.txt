@@ -1,0 +1,567 @@
+===study98/results/base-1-1160.log
+FRACTURE_LOAD level=1 ms=571.245416 alloc=146183136
+FIRST_ACTIVE level=1 phase=relay tick=2 ms=4.607496 alloc=1024 floats=69
+FIRST_ACTIVE level=1 phase=relayfx tick=2 ms=1.389047 alloc=360 floats=2520
+PROFILE level=1 seed=1160 phase=relay frames=1985 active=433 fields=24863 peak=69 alloc=1024 all_mean=0.004227 all_p50=0.000140 all_p95=0.008473 active_p50=0.008052 active_p95=0.009404 max=4.607496
+PROFILE level=1 seed=1160 phase=robot frames=1985 active=0 fields=0 peak=0 alloc=0 all_mean=0.003140 all_p50=0.002313 all_p95=0.005539 active_p50=0.000000 active_p95=0.000000 max=0.352272
+PROFILE level=1 seed=1160 phase=relayfx frames=1985 active=433 fields=908460 peak=2562 alloc=360 all_mean=0.009676 all_p50=0.000070 all_p95=0.044698 active_p50=0.043626 active_p95=0.059680 max=1.389047
+PROFILE level=1 seed=1160 phase=relaylights frames=1985 active=0 fields=0 peak=0 alloc=0 all_mean=0.001522 all_p50=0.000070 all_p95=0.007201 active_p50=0.000000 active_p95=0.000000 max=0.427786
+RESULT level=1 seed=1160 ticks=3970 frames=1985 mode=1 score=4640 hits=103 shots=185 lives=5 pickups=0 sha=3A68077FC63E8E0B9E724D28E2864253CDA5105485087524DA81D84D29ABD4A7
+===study98/results/base-1-1161.log
+FRACTURE_LOAD level=1 ms=571.376654 alloc=146183136
+FIRST_ACTIVE level=1 phase=relay tick=2 ms=7.635307 alloc=1024 floats=69
+FIRST_ACTIVE level=1 phase=relayfx tick=2 ms=1.769502 alloc=360 floats=2520
+PROFILE level=1 seed=1161 phase=relay frames=2169 active=440 fields=25024 peak=69 alloc=1024 all_mean=0.005477 all_p50=0.000190 all_p95=0.008593 active_p50=0.007882 active_p95=0.010336 max=7.635307
+PROFILE level=1 seed=1161 phase=robot frames=2169 active=0 fields=0 peak=0 alloc=0 all_mean=0.003606 all_p50=0.002874 all_p95=0.005588 active_p50=0.000000 active_p95=0.000000 max=0.384741
+PROFILE level=1 seed=1161 phase=relayfx frames=2169 active=440 fields=914340 peak=2562 alloc=360 all_mean=0.009841 all_p50=0.000121 all_p95=0.044948 active_p50=0.043876 active_p95=0.068253 max=1.769502
+PROFILE level=1 seed=1161 phase=relaylights frames=2169 active=0 fields=0 peak=0 alloc=0 all_mean=0.001513 all_p50=0.000120 all_p95=0.007321 active_p50=0.000000 active_p95=0.000000 max=0.458011
+RESULT level=1 seed=1161 ticks=4339 frames=2169 mode=1 score=3350 hits=80 shots=237 lives=5 pickups=0 sha=FE5A9CB055A87A7AE5C400966896601BF8B5A6BA4F1004A78EDF230DB49573FB
+===study98/results/base-1-1162.log
+FRACTURE_LOAD level=1 ms=604.767388 alloc=146183136
+FIRST_ACTIVE level=1 phase=relay tick=2 ms=4.519253 alloc=1024 floats=69
+FIRST_ACTIVE level=1 phase=relayfx tick=2 ms=1.357590 alloc=360 floats=2520
+PROFILE level=1 seed=1162 phase=relay frames=1955 active=450 fields=25254 peak=69 alloc=1024 all_mean=0.004297 all_p50=0.000180 all_p95=0.008463 active_p50=0.007932 active_p95=0.009554 max=4.519253
+PROFILE level=1 seed=1162 phase=robot frames=1955 active=0 fields=0 peak=0 alloc=0 all_mean=0.003537 all_p50=0.002604 all_p95=0.005588 active_p50=0.000000 active_p95=0.000000 max=0.382167
+PROFILE level=1 seed=1162 phase=relayfx frames=1955 active=450 fields=922740 peak=2562 alloc=360 all_mean=0.010025 all_p50=0.000110 all_p95=0.044988 active_p50=0.043626 active_p95=0.060341 max=1.357590
+PROFILE level=1 seed=1162 phase=relaylights frames=1955 active=0 fields=0 peak=0 alloc=0 all_mean=0.001564 all_p50=0.000100 all_p95=0.007251 active_p50=0.000000 active_p95=0.000000 max=0.433184
+RESULT level=1 seed=1162 ticks=3910 frames=1955 mode=1 score=4840 hits=105 shots=181 lives=5 pickups=0 sha=1B935D0E17BCB630EDABFA06E4283D3A12FBA61CC5FB65BA9D02DF0C3DD8FAC2
+===study98/results/base-13-1160.log
+FRACTURE_LOAD level=13 ms=797.328372 alloc=196179224
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=9.135723 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.440505 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2484 ms=275.136842 alloc=18358728 floats=211
+PROFILE level=13 seed=1160 phase=relay frames=2869 active=507 fields=29394 peak=69 alloc=1024 all_mean=0.389543 all_p50=0.000120 all_p95=2.549960 active_p50=2.371160 active_p95=2.864755 max=9.135723
+PROFILE level=13 seed=1160 phase=robot frames=2869 active=116 fields=24476 peak=211 alloc=18358728 all_mean=0.100723 all_p50=0.002344 all_p95=0.008163 active_p50=0.044937 active_p95=0.061272 max=275.136842
+PROFILE level=13 seed=1160 phase=relayfx frames=2869 active=507 fields=1074024 peak=2562 alloc=360 all_mean=0.008227 all_p50=0.000060 all_p95=0.048002 active_p50=0.046490 active_p95=0.060621 max=1.440505
+PROFILE level=13 seed=1160 phase=relaylights frames=2869 active=0 fields=0 peak=0 alloc=0 all_mean=0.001267 all_p50=0.000050 all_p95=0.007732 active_p50=0.000000 active_p95=0.000000 max=0.391621
+RESULT level=13 seed=1160 ticks=5739 frames=2869 mode=1 score=12550 hits=116 shots=175 lives=5 pickups=0 sha=A32BF98F72476730934DB9D7710DDC450827CAAD9D8E2258F574732CDE39C781
+===study98/results/base-13-1161.log
+FRACTURE_LOAD level=13 ms=677.031311 alloc=196173032
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=8.785435 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.646696 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2718 ms=300.912987 alloc=18358728 floats=211
+PROFILE level=13 seed=1161 phase=relay frames=1478 active=506 fields=29371 peak=69 alloc=1024 all_mean=0.398624 all_p50=0.000181 all_p95=2.666616 active_p50=0.584522 active_p95=2.947781 max=20.990222
+PROFILE level=13 seed=1161 phase=robot frames=1478 active=120 fields=25320 peak=211 alloc=18358728 all_mean=0.210166 all_p50=0.002874 all_p95=0.047391 active_p50=0.047651 active_p95=0.050546 max=300.912987
+PROFILE level=13 seed=1161 phase=relayfx frames=1478 active=506 fields=1073184 peak=2562 alloc=360 all_mean=0.009887 all_p50=0.000121 all_p95=0.046881 active_p50=0.017286 active_p95=0.050096 max=1.646696
+PROFILE level=13 seed=1161 phase=relaylights frames=1478 active=0 fields=0 peak=0 alloc=0 all_mean=0.001761 all_p50=0.000111 all_p95=0.007631 active_p50=0.000000 active_p95=0.000000 max=0.395227
+RESULT level=13 seed=1161 ticks=2956 frames=1478 mode=1 score=7710 hits=70 shots=114 lives=5 pickups=29 sha=7A372523F6E3D82DC77C4F07322E6913B016727EDB2FB782F92A408F878BBD17
+===study98/results/base-13-1162.log
+FRACTURE_LOAD level=13 ms=823.499453 alloc=196173032
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=9.962973 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.497852 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2382 ms=302.692212 alloc=18358728 floats=211
+PROFILE level=13 seed=1162 phase=relay frames=3065 active=506 fields=29371 peak=69 alloc=1024 all_mean=0.183768 all_p50=0.000130 all_p95=0.679577 active_p50=0.591773 active_p95=2.976785 max=9.962973
+PROFILE level=13 seed=1162 phase=robot frames=3065 active=76 fields=16036 peak=211 alloc=18358728 all_mean=0.102330 all_p50=0.002304 all_p95=0.006369 active_p50=0.043887 active_p95=0.090086 max=302.692212
+PROFILE level=13 seed=1162 phase=relayfx frames=3065 active=506 fields=1073184 peak=2562 alloc=360 all_mean=0.004958 all_p50=0.000050 all_p95=0.021412 active_p50=0.017456 active_p95=0.051127 max=1.497852
+PROFILE level=13 seed=1162 phase=relaylights frames=3065 active=0 fields=0 peak=0 alloc=0 all_mean=0.000842 all_p50=0.000051 all_p95=0.004286 active_p50=0.000000 active_p95=0.000000 max=0.385502
+RESULT level=13 seed=1162 ticks=6131 frames=3065 mode=1 score=13400 hits=127 shots=190 lives=5 pickups=0 sha=B498461D6EED504A089041B0AE1CBC3FA47574CA0293B46D8B04AD53292E413A
+===study98/results/base-13-384MiB.log
+FRACTURE_LOAD level=13 ms=1021.070367 alloc=196173032
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=10.336307 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.558893 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2484 ms=286.044897 alloc=18358728 floats=211
+PROFILE level=13 seed=1160 phase=relay frames=2869 active=507 fields=29394 peak=69 alloc=1024 all_mean=0.407530 all_p50=0.000140 all_p95=2.698134 active_p50=2.653387 active_p95=2.885167 max=10.336307
+PROFILE level=13 seed=1160 phase=robot frames=2869 active=116 fields=24476 peak=211 alloc=18358728 all_mean=0.105407 all_p50=0.002343 all_p95=0.007601 active_p50=0.045028 active_p95=0.059210 max=286.044897
+PROFILE level=13 seed=1160 phase=relayfx frames=2869 active=507 fields=1074024 peak=2562 alloc=360 all_mean=0.007980 all_p50=0.000070 all_p95=0.046740 active_p50=0.044957 active_p95=0.053751 max=1.558893
+PROFILE level=13 seed=1160 phase=relaylights frames=2869 active=0 fields=0 peak=0 alloc=0 all_mean=0.001220 all_p50=0.000060 all_p95=0.007492 active_p50=0.000000 active_p95=0.000000 max=0.420846
+RESULT level=13 seed=1160 ticks=5739 frames=2869 mode=1 score=12550 hits=116 shots=175 lives=5 pickups=0 sha=A32BF98F72476730934DB9D7710DDC450827CAAD9D8E2258F574732CDE39C781
+===study98/results/base-17-1160.log
+FRACTURE_LOAD level=17 ms=288.680680 alloc=110774568
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.698938 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.641851 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2762 ms=104.813043 alloc=13017448 floats=364
+PROFILE level=17 seed=1160 phase=relay frames=1500 active=681 fields=34753 peak=69 alloc=0 all_mean=0.004920 all_p50=0.000260 all_p95=0.010697 active_p50=0.008893 active_p95=0.011617 max=1.698938
+PROFILE level=17 seed=1160 phase=robot frames=1500 active=120 fields=43680 peak=364 alloc=13017448 all_mean=0.081877 all_p50=0.003275 all_p95=0.117367 active_p50=0.119301 active_p95=0.143366 max=104.813043
+PROFILE level=17 seed=1160 phase=relayfx frames=1500 active=681 fields=1269996 peak=2562 alloc=360 all_mean=0.019891 all_p50=0.000170 all_p95=0.053881 active_p50=0.043225 active_p95=0.055544 max=1.641851
+PROFILE level=17 seed=1160 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.003035 all_p50=0.000141 all_p95=0.007872 active_p50=0.000000 active_p95=0.000000 max=0.436981
+RESULT level=17 seed=1160 ticks=3000 frames=1500 mode=1 score=8630 hits=95 shots=116 lives=5 pickups=28 sha=A70D70F4CB8BDFDE5C6C667B872952A4EB366E53C95C1BF159D95FAEEF6E3F3A
+===study98/results/base-17-1161.log
+FRACTURE_LOAD level=17 ms=246.520921 alloc=110774568
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.723262 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.415077 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2762 ms=114.673671 alloc=13017448 floats=364
+PROFILE level=17 seed=1161 phase=relay frames=1500 active=694 fields=35328 peak=69 alloc=0 all_mean=0.005197 all_p50=0.000371 all_p95=0.010917 active_p50=0.008914 active_p95=0.011858 max=1.723262
+PROFILE level=17 seed=1161 phase=robot frames=1500 active=120 fields=43680 peak=364 alloc=13017448 all_mean=0.088803 all_p50=0.005579 all_p95=0.114012 active_p50=0.114984 active_p95=0.146010 max=114.673671
+PROFILE level=17 seed=1161 phase=relayfx frames=1500 active=694 fields=1290996 peak=2562 alloc=360 all_mean=0.020599 all_p50=0.000170 all_p95=0.054202 active_p50=0.042924 active_p95=0.061492 max=1.415077
+PROFILE level=17 seed=1161 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.003153 all_p50=0.000160 all_p95=0.007882 active_p50=0.000000 active_p95=0.000000 max=0.425222
+RESULT level=17 seed=1161 ticks=3000 frames=1500 mode=1 score=7080 hits=80 shots=116 lives=5 pickups=23 sha=81E05275143A640D70A6049A4B7DB5BFD245011F766BB034FA3083A826CF0BE3
+===study98/results/base-17-1162.log
+FRACTURE_LOAD level=17 ms=298.707995 alloc=110774568
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.841019 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.484682 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2576 ms=149.917113 alloc=13017448 floats=364
+PROFILE level=17 seed=1162 phase=relay frames=1407 active=655 fields=34362 peak=69 alloc=0 all_mean=0.005343 all_p50=0.000421 all_p95=0.010996 active_p50=0.009234 active_p95=0.011787 max=1.841019
+PROFILE level=17 seed=1162 phase=robot frames=1407 active=120 fields=43680 peak=364 alloc=13017448 all_mean=0.119353 all_p50=0.003415 all_p95=0.114673 active_p50=0.115224 active_p95=0.152571 max=149.917113
+PROFILE level=17 seed=1162 phase=relayfx frames=1407 active=655 fields=1255716 peak=2562 alloc=360 all_mean=0.021630 all_p50=0.000191 all_p95=0.054712 active_p50=0.043997 active_p95=0.067142 max=1.484682
+PROFILE level=17 seed=1162 phase=relaylights frames=1407 active=0 fields=0 peak=0 alloc=0 all_mean=0.003357 all_p50=0.000170 all_p95=0.007922 active_p50=0.000000 active_p95=0.000000 max=0.453235
+RESULT level=17 seed=1162 ticks=2814 frames=1407 mode=1 score=7880 hits=85 shots=109 lives=5 pickups=30 sha=620B0FB73CF3E3FFCC8449F856A4E7992A1FCBDC1220F0B87D543B11E9749A8D
+===study98/results/base-17-384MiB.log
+FRACTURE_LOAD level=17 ms=249.054206 alloc=110774568
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.668900 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.617512 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2762 ms=102.118616 alloc=13017448 floats=364
+PROFILE level=17 seed=1160 phase=relay frames=1500 active=681 fields=34753 peak=69 alloc=0 all_mean=0.005150 all_p50=0.000270 all_p95=0.010916 active_p50=0.008893 active_p95=0.012108 max=1.668900
+PROFILE level=17 seed=1160 phase=robot frames=1500 active=120 fields=43680 peak=364 alloc=13017448 all_mean=0.080266 all_p50=0.003275 all_p95=0.116516 active_p50=0.118118 active_p95=0.142886 max=102.118616
+PROFILE level=17 seed=1160 phase=relayfx frames=1500 active=681 fields=1269996 peak=2562 alloc=360 all_mean=0.022250 all_p50=0.000180 all_p95=0.056015 active_p50=0.045398 active_p95=0.057757 max=2.313292
+PROFILE level=17 seed=1160 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.003051 all_p50=0.000150 all_p95=0.007932 active_p50=0.000000 active_p95=0.000000 max=0.411972
+RESULT level=17 seed=1160 ticks=3000 frames=1500 mode=1 score=8630 hits=95 shots=116 lives=5 pickups=28 sha=A70D70F4CB8BDFDE5C6C667B872952A4EB366E53C95C1BF159D95FAEEF6E3F3A
+===study98/results/base-2-1160.log
+FRACTURE_LOAD level=2 ms=674.516092 alloc=146183136
+FIRST_ACTIVE level=2 phase=relay tick=2 ms=4.545273 alloc=1024 floats=69
+FIRST_ACTIVE level=2 phase=relayfx tick=2 ms=1.545604 alloc=360 floats=2520
+FIRST_ACTIVE level=2 phase=robot tick=2762 ms=175.944678 alloc=9864704 floats=398
+PROFILE level=2 seed=1160 phase=relay frames=1500 active=421 fields=25116 peak=69 alloc=1024 all_mean=0.005541 all_p50=0.000251 all_p95=0.008793 active_p50=0.008052 active_p95=0.010135 max=4.545273
+PROFILE level=2 seed=1160 phase=robot frames=1500 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.133154 all_p50=0.005508 all_p95=0.164539 active_p50=0.165901 active_p95=0.183457 max=175.944678
+PROFILE level=2 seed=1160 phase=relayfx frames=1500 active=421 fields=917700 peak=2562 alloc=360 all_mean=0.013240 all_p50=0.000130 all_p95=0.045199 active_p50=0.043856 active_p95=0.054682 max=1.545604
+PROFILE level=2 seed=1160 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.002008 all_p50=0.000130 all_p95=0.007552 active_p50=0.000000 active_p95=0.000000 max=0.428157
+RESULT level=2 seed=1160 ticks=3000 frames=1500 mode=1 score=3880 hits=104 shots=200 lives=3 pickups=14 sha=69634386CCC7BD76FB8BE742944919EDD04409DB1281E69471C25E7FE8758F68
+===study98/results/base-2-1161.log
+FRACTURE_LOAD level=2 ms=565.704870 alloc=146183136
+FIRST_ACTIVE level=2 phase=relay tick=2 ms=4.290618 alloc=1024 floats=69
+FIRST_ACTIVE level=2 phase=relayfx tick=2 ms=1.368155 alloc=360 floats=2520
+FIRST_ACTIVE level=2 phase=robot tick=2686 ms=182.709658 alloc=9864704 floats=398
+PROFILE level=2 seed=1161 phase=relay frames=1462 active=421 fields=25139 peak=69 alloc=1024 all_mean=0.005462 all_p50=0.000230 all_p95=0.008773 active_p50=0.008122 active_p95=0.009755 max=4.290618
+PROFILE level=2 seed=1161 phase=robot frames=1462 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.142121 all_p50=0.005558 all_p95=0.169677 active_p50=0.170418 active_p95=0.186973 max=182.709658
+PROFILE level=2 seed=1161 phase=relayfx frames=1462 active=421 fields=918540 peak=2562 alloc=360 all_mean=0.012953 all_p50=0.000140 all_p95=0.045158 active_p50=0.044066 active_p95=0.057718 max=1.368155
+PROFILE level=2 seed=1161 phase=relaylights frames=1462 active=0 fields=0 peak=0 alloc=0 all_mean=0.001963 all_p50=0.000120 all_p95=0.007562 active_p50=0.000000 active_p95=0.000000 max=0.380985
+RESULT level=2 seed=1161 ticks=2924 frames=1462 mode=1 score=4050 hits=108 shots=195 lives=3 pickups=14 sha=117FBEC60D0C957EE5449F6D399197342EB6EBF89991AAC0C29D8EEB886FA62D
+===study98/results/base-2-1162.log
+FRACTURE_LOAD level=2 ms=609.460099 alloc=146183136
+FIRST_ACTIVE level=2 phase=relay tick=2 ms=4.949253 alloc=1024 floats=69
+FIRST_ACTIVE level=2 phase=relayfx tick=2 ms=1.506124 alloc=360 floats=2520
+FIRST_ACTIVE level=2 phase=robot tick=1894 ms=188.784530 alloc=9864704 floats=398
+PROFILE level=2 seed=1162 phase=relay frames=1066 active=421 fields=25139 peak=69 alloc=1024 all_mean=0.008258 all_p50=0.000530 all_p95=0.009184 active_p50=0.008022 active_p95=0.009925 max=4.949253
+PROFILE level=2 seed=1162 phase=robot frames=1066 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.201107 all_p50=0.005548 all_p95=0.183857 active_p50=0.179341 active_p95=0.283017 max=188.784530
+PROFILE level=2 seed=1162 phase=relayfx frames=1066 active=421 fields=918540 peak=2562 alloc=360 all_mean=0.018457 all_p50=0.000190 all_p95=0.046761 active_p50=0.044197 active_p95=0.062875 max=1.506124
+PROFILE level=2 seed=1162 phase=relaylights frames=1066 active=0 fields=0 peak=0 alloc=0 all_mean=0.002714 all_p50=0.000170 all_p95=0.007752 active_p50=0.000000 active_p95=0.000000 max=0.377369
+RESULT level=2 seed=1162 ticks=2132 frames=1066 mode=1 score=4680 hits=107 shots=160 lives=3 pickups=14 sha=614AA65970237C4406DC6EB0E1600CE547A9174C0DBAE9CC8BEE9C1EB3CC0B3F
+===study98/results/base-21-1160.log
+FRACTURE_LOAD level=21 ms=265.190898 alloc=113303040
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=5.318432 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.512835 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2504 ms=196.951450 alloc=9864704 floats=398
+PROFILE level=21 seed=1160 phase=relay frames=1371 active=628 fields=33810 peak=69 alloc=1024 all_mean=0.300577 all_p50=0.000371 all_p95=0.737043 active_p50=0.671204 active_p95=0.813348 max=5.318432
+PROFILE level=21 seed=1160 phase=robot frames=1371 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.161053 all_p50=0.003595 all_p95=0.165851 active_p50=0.166592 active_p95=0.189566 max=196.951450
+PROFILE level=21 seed=1160 phase=relayfx frames=1371 active=628 fields=1235514 peak=2562 alloc=360 all_mean=0.021808 all_p50=0.000190 all_p95=0.054883 active_p50=0.046310 active_p95=0.060281 max=1.512835
+PROFILE level=21 seed=1160 phase=relaylights frames=1371 active=0 fields=0 peak=0 alloc=0 all_mean=0.003193 all_p50=0.000171 all_p95=0.008533 active_p50=0.000000 active_p95=0.000000 max=0.400976
+RESULT level=21 seed=1160 ticks=2742 frames=1371 mode=1 score=11450 hits=102 shots=106 lives=5 pickups=42 sha=50A0BA602C278E45D072BE50B360DE29E3E1506941219B934DD717B5A201993B
+===study98/results/base-21-1161.log
+FRACTURE_LOAD level=21 ms=266.653828 alloc=113303040
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=4.738115 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.406183 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2574 ms=187.104128 alloc=9864704 floats=398
+PROFILE level=21 seed=1161 phase=relay frames=1406 active=628 fields=33787 peak=69 alloc=1024 all_mean=0.285360 all_p50=0.000510 all_p95=0.743172 active_p50=0.667328 active_p95=0.795190 max=4.738115
+PROFILE level=21 seed=1161 phase=robot frames=1406 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.150735 all_p50=0.006259 all_p95=0.160412 active_p50=0.161564 active_p95=0.213713 max=187.104128
+PROFILE level=21 seed=1161 phase=relayfx frames=1406 active=628 fields=1234674 peak=2562 alloc=360 all_mean=0.022019 all_p50=0.000170 all_p95=0.055033 active_p50=0.047511 active_p95=0.069004 max=1.406183
+PROFILE level=21 seed=1161 phase=relaylights frames=1406 active=0 fields=0 peak=0 alloc=0 all_mean=0.003362 all_p50=0.000170 all_p95=0.008603 active_p50=0.000000 active_p95=0.000000 max=0.446173
+RESULT level=21 seed=1161 ticks=2812 frames=1406 mode=1 score=10320 hits=99 shots=109 lives=5 pickups=48 sha=E8D2B1EC96A59F54C9E49E43BCCCEF2E647836726873FC796EC36EE2D2B2D833
+===study98/results/base-21-1162.log
+FRACTURE_LOAD level=21 ms=281.286469 alloc=113303040
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=4.965628 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.560657 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2648 ms=187.636942 alloc=9864704 floats=398
+PROFILE level=21 seed=1162 phase=relay frames=1443 active=628 fields=34385 peak=69 alloc=1024 all_mean=0.291488 all_p50=0.000431 all_p95=0.733638 active_p50=0.677533 active_p95=0.773759 max=7.646666
+PROFILE level=21 seed=1162 phase=robot frames=1443 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.147985 all_p50=0.006119 all_p95=0.163527 active_p50=0.164739 active_p95=0.197257 max=187.636942
+PROFILE level=21 seed=1162 phase=relayfx frames=1443 active=628 fields=1256514 peak=2562 alloc=360 all_mean=0.021829 all_p50=0.000200 all_p95=0.056154 active_p50=0.047913 active_p95=0.067642 max=1.560657
+PROFILE level=21 seed=1162 phase=relaylights frames=1443 active=0 fields=0 peak=0 alloc=0 all_mean=0.003163 all_p50=0.000181 all_p95=0.008603 active_p50=0.000000 active_p95=0.000000 max=0.408296
+RESULT level=21 seed=1162 ticks=2886 frames=1443 mode=1 score=10130 hits=96 shots=111 lives=5 pickups=42 sha=4BFA650A8B32AD0DDF5BBC4BCDB6D35977BC0DBCEF5138EAAB5AD2625692FC56
+===study98/results/base-21-384MiB.log
+FRACTURE_LOAD level=21 ms=362.558717 alloc=113303040
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=5.099019 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.376739 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2504 ms=179.612472 alloc=9864704 floats=398
+PROFILE level=21 seed=1160 phase=relay frames=1371 active=628 fields=33810 peak=69 alloc=1024 all_mean=0.297576 all_p50=0.000361 all_p95=0.737073 active_p50=0.673446 active_p95=0.784685 max=5.099019
+PROFILE level=21 seed=1160 phase=robot frames=1371 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.148132 all_p50=0.006009 all_p95=0.153351 active_p50=0.154433 active_p95=0.186661 max=179.612472
+PROFILE level=21 seed=1160 phase=relayfx frames=1371 active=628 fields=1235514 peak=2562 alloc=360 all_mean=0.021473 all_p50=0.000170 all_p95=0.055213 active_p50=0.046480 active_p95=0.061493 max=1.376739
+PROFILE level=21 seed=1160 phase=relaylights frames=1371 active=0 fields=0 peak=0 alloc=0 all_mean=0.003243 all_p50=0.000161 all_p95=0.008623 active_p50=0.000000 active_p95=0.000000 max=0.431912
+RESULT level=21 seed=1160 ticks=2742 frames=1371 mode=1 score=11450 hits=102 shots=106 lives=5 pickups=42 sha=50A0BA602C278E45D072BE50B360DE29E3E1506941219B934DD717B5A201993B
+===study98/results/base-3-1160.log
+FRACTURE_LOAD level=3 ms=571.778928 alloc=146183136
+FIRST_ACTIVE level=3 phase=relay tick=2 ms=5.067280 alloc=1024 floats=69
+FIRST_ACTIVE level=3 phase=relayfx tick=2 ms=1.573986 alloc=360 floats=2520
+FIRST_ACTIVE level=3 phase=robot tick=2054 ms=185.362781 alloc=9864704 floats=398
+PROFILE level=3 seed=1160 phase=relay frames=1146 active=447 fields=26427 peak=69 alloc=1024 all_mean=0.007769 all_p50=0.000401 all_p95=0.008362 active_p50=0.007301 active_p95=0.009465 max=5.067280
+PROFILE level=3 seed=1160 phase=robot frames=1146 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.191570 all_p50=0.005258 all_p95=0.274254 active_p50=0.272993 active_p95=0.310559 max=185.362781
+PROFILE level=3 seed=1160 phase=relayfx frames=1146 active=447 fields=965580 peak=2562 alloc=360 all_mean=0.017253 all_p50=0.000160 all_p95=0.045138 active_p50=0.043265 active_p95=0.056846 max=1.573986
+PROFILE level=3 seed=1160 phase=relaylights frames=1146 active=0 fields=0 peak=0 alloc=0 all_mean=0.002562 all_p50=0.000130 all_p95=0.007201 active_p50=0.000000 active_p95=0.000000 max=0.382598
+RESULT level=3 seed=1160 ticks=2292 frames=1146 mode=1 score=3460 hits=100 shots=153 lives=3 pickups=23 sha=3871E8FDFD07ABCC09C5F65CAB1640BAE69AE479F225AC444403C7A37BA80E39
+===study98/results/base-3-1161.log
+FRACTURE_LOAD level=3 ms=571.512771 alloc=146183136
+FIRST_ACTIVE level=3 phase=relay tick=2 ms=4.753287 alloc=1024 floats=69
+FIRST_ACTIVE level=3 phase=relayfx tick=2 ms=1.431071 alloc=360 floats=2520
+FIRST_ACTIVE level=3 phase=robot tick=2518 ms=174.927818 alloc=9864704 floats=398
+PROFILE level=3 seed=1161 phase=relay frames=1378 active=447 fields=26427 peak=69 alloc=1024 all_mean=0.012023 all_p50=0.000310 all_p95=0.008312 active_p50=0.007161 active_p95=0.009144 max=8.074081
+PROFILE level=3 seed=1161 phase=robot frames=1378 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.144792 all_p50=0.005178 all_p95=0.171960 active_p50=0.172771 active_p95=0.196406 max=174.927818
+PROFILE level=3 seed=1161 phase=relayfx frames=1378 active=447 fields=965580 peak=2562 alloc=360 all_mean=0.016192 all_p50=0.000130 all_p95=0.045058 active_p50=0.043496 active_p95=0.049385 max=2.613235
+PROFILE level=3 seed=1161 phase=relaylights frames=1378 active=0 fields=0 peak=0 alloc=0 all_mean=0.002124 all_p50=0.000120 all_p95=0.007161 active_p50=0.000000 active_p95=0.000000 max=0.386274
+RESULT level=3 seed=1161 ticks=2756 frames=1378 mode=1 score=4010 hits=93 shots=206 lives=3 pickups=11 sha=FAA98EA9E7C47EC6D05BD2C58D4AC6ACA4971A2FFE0D93451BA08B9DBA6E2E51
+===study98/results/base-3-1162.log
+FRACTURE_LOAD level=3 ms=578.144750 alloc=146183136
+FIRST_ACTIVE level=3 phase=relay tick=2 ms=4.701838 alloc=1024 floats=69
+FIRST_ACTIVE level=3 phase=relayfx tick=2 ms=1.419332 alloc=360 floats=2520
+FIRST_ACTIVE level=3 phase=robot tick=2186 ms=168.635439 alloc=9864704 floats=398
+PROFILE level=3 seed=1162 phase=relay frames=1212 active=451 fields=26496 peak=69 alloc=1024 all_mean=0.006975 all_p50=0.000300 all_p95=0.008362 active_p50=0.007191 active_p95=0.009574 max=4.701838
+PROFILE level=3 seed=1162 phase=robot frames=1212 active=120 fields=47760 peak=398 alloc=9864704 all_mean=0.169860 all_p50=0.005258 all_p95=0.282516 active_p50=0.282076 active_p95=0.319492 max=168.635439
+PROFILE level=3 seed=1162 phase=relayfx frames=1212 active=451 fields=968100 peak=2562 alloc=360 all_mean=0.016459 all_p50=0.000150 all_p95=0.045639 active_p50=0.043696 active_p95=0.058819 max=1.419332
+PROFILE level=3 seed=1162 phase=relaylights frames=1212 active=0 fields=0 peak=0 alloc=0 all_mean=0.002358 all_p50=0.000130 all_p95=0.007141 active_p50=0.000000 active_p95=0.000000 max=0.376589
+RESULT level=3 seed=1162 ticks=2424 frames=1212 mode=1 score=3010 hits=83 shots=162 lives=3 pickups=19 sha=48A9BABA90F6514C69349CF7F32A8AF82D9237A0860681240A36A66171E8CF5D
+===study98/results/base-5-1160.log
+FRACTURE_LOAD level=5 ms=478.869160 alloc=133498448
+FIRST_ACTIVE level=5 phase=relay tick=2 ms=10.397266 alloc=1024 floats=69
+FIRST_ACTIVE level=5 phase=relayfx tick=2 ms=1.536610 alloc=360 floats=2520
+FIRST_ACTIVE level=5 phase=robot tick=1710 ms=136.455409 alloc=8426080 floats=631
+PROFILE level=5 seed=1160 phase=relay frames=974 active=510 fields=29256 peak=69 alloc=1024 all_mean=0.779983 all_p50=0.705656 all_p95=1.710061 active_p50=1.630642 active_p95=1.763242 max=10.397266
+PROFILE level=5 seed=1160 phase=robot frames=974 active=120 fields=75720 peak=631 alloc=8426080 all_mean=0.175021 all_p50=0.004196 all_p95=0.266342 active_p50=0.260013 active_p95=0.296879 max=136.455409
+PROFILE level=5 seed=1160 phase=relayfx frames=974 active=510 fields=1069026 peak=2562 alloc=360 all_mean=0.026223 all_p50=0.017507 all_p95=0.055123 active_p50=0.050947 active_p95=0.057327 max=1.536610
+PROFILE level=5 seed=1160 phase=relaylights frames=974 active=0 fields=0 peak=0 alloc=0 all_mean=0.003800 all_p50=0.001493 all_p95=0.008663 active_p50=0.000000 active_p95=0.000000 max=0.425913
+RESULT level=5 seed=1160 ticks=1948 frames=974 mode=1 score=3120 hits=107 shots=130 lives=5 pickups=15 sha=93A91208A9B3CDCFAC16E80673BBE86BFA074DA09E35C8146C994658EBD831C6
+===study98/results/base-5-1161.log
+FRACTURE_LOAD level=5 ms=440.282425 alloc=133498448
+FIRST_ACTIVE level=5 phase=relay tick=2 ms=10.307142 alloc=1024 floats=69
+FIRST_ACTIVE level=5 phase=relayfx tick=2 ms=1.543591 alloc=360 floats=2520
+FIRST_ACTIVE level=5 phase=robot tick=1482 ms=139.084071 alloc=8426648 floats=631
+PROFILE level=5 seed=1161 phase=relay frames=860 active=860 fields=44988 peak=69 alloc=1024 all_mean=1.226037 all_p50=1.608358 all_p95=1.851606 active_p50=1.608358 active_p95=1.851606 max=10.307142
+PROFILE level=5 seed=1161 phase=robot frames=860 active=120 fields=75720 peak=631 alloc=8426648 all_mean=0.201270 all_p50=0.004807 all_p95=0.257829 active_p50=0.253392 active_p95=0.318782 max=139.084071
+PROFILE level=5 seed=1161 phase=relayfx frames=860 active=860 fields=1643964 peak=2562 alloc=360 all_mean=0.036551 all_p50=0.041132 all_p95=0.057386 active_p50=0.041132 active_p95=0.057386 max=1.543591
+PROFILE level=5 seed=1161 phase=relaylights frames=860 active=0 fields=0 peak=0 alloc=0 all_mean=0.004982 all_p50=0.003095 all_p95=0.008894 active_p50=0.000000 active_p95=0.000000 max=0.432073
+RESULT level=5 seed=1161 ticks=1720 frames=860 mode=1 score=2250 hits=37 shots=135 lives=5 pickups=4 sha=28BB086B7B55163DFC32CF5462EEFD8A86C62C5E6FF3806D2F2FFC17306C6A5D
+===study98/results/base-5-1162.log
+FRACTURE_LOAD level=5 ms=449.359961 alloc=133498448
+FIRST_ACTIVE level=5 phase=relay tick=2 ms=10.309395 alloc=1024 floats=69
+FIRST_ACTIVE level=5 phase=relayfx tick=2 ms=1.421926 alloc=360 floats=2520
+FIRST_ACTIVE level=5 phase=robot tick=1902 ms=139.933334 alloc=8427128 floats=631
+PROFILE level=5 seed=1162 phase=relay frames=1070 active=526 fields=30061 peak=69 alloc=1024 all_mean=0.744309 all_p50=0.001051 all_p95=1.807780 active_p50=1.637042 active_p95=1.909362 max=10.309395
+PROFILE level=5 seed=1162 phase=robot frames=1070 active=120 fields=75720 peak=631 alloc=8427128 all_mean=0.164375 all_p50=0.005939 all_p95=0.266382 active_p50=0.261224 active_p95=0.320584 max=139.933334
+PROFILE level=5 seed=1162 phase=relayfx frames=1070 active=526 fields=1098468 peak=2562 alloc=360 all_mean=0.025260 all_p50=0.000360 all_p95=0.057386 active_p50=0.050727 active_p95=0.066510 max=1.421926
+PROFILE level=5 seed=1162 phase=relaylights frames=1070 active=0 fields=0 peak=0 alloc=0 all_mean=0.003528 all_p50=0.000290 all_p95=0.008733 active_p50=0.000000 active_p95=0.000000 max=0.397020
+RESULT level=5 seed=1162 ticks=2140 frames=1070 mode=1 score=3460 hits=107 shots=143 lives=5 pickups=11 sha=D943DCE680C94169611621F06A99B2C5FED2372326E924A2DCEB85DACE62284D
+===study98/results/base-9-1160.log
+FRACTURE_LOAD level=9 ms=324.079307 alloc=114088880
+FIRST_ACTIVE level=9 phase=relay tick=2 ms=6.404900 alloc=1024 floats=69
+FIRST_ACTIVE level=9 phase=relayfx tick=2 ms=1.417510 alloc=360 floats=2520
+FIRST_ACTIVE level=9 phase=robot tick=1748 ms=48.715231 alloc=5175544 floats=262
+PROFILE level=9 seed=1160 phase=relay frames=993 active=527 fields=29302 peak=69 alloc=1024 all_mean=0.011492 all_p50=0.002053 all_p95=0.009224 active_p50=0.007331 active_p95=0.009955 max=6.404900
+PROFILE level=9 seed=1160 phase=robot frames=993 active=120 fields=31440 peak=262 alloc=5175544 all_mean=0.074697 all_p50=0.005599 all_p95=0.204849 active_p50=0.204088 active_p95=0.229656 max=48.715231
+PROFILE level=9 seed=1160 phase=relayfx frames=993 active=527 fields=1070664 peak=2562 alloc=360 all_mean=0.025038 all_p50=0.020281 all_p95=0.052810 active_p50=0.049394 active_p95=0.056065 max=1.417510
+PROFILE level=9 seed=1160 phase=relaylights frames=993 active=0 fields=0 peak=0 alloc=0 all_mean=0.003662 all_p50=0.001212 all_p95=0.007812 active_p50=0.000000 active_p95=0.000000 max=0.525123
+RESULT level=9 seed=1160 ticks=1986 frames=993 mode=1 score=4060 hits=119 shots=133 lives=5 pickups=22 sha=340E1B6638BC96D85188CC9306A1FC882DCF2FD1CC4056254B990BD94007947A
+===study98/results/base-9-1161.log
+FRACTURE_LOAD level=9 ms=345.626429 alloc=114088880
+FIRST_ACTIVE level=9 phase=relay tick=2 ms=6.612133 alloc=1024 floats=69
+FIRST_ACTIVE level=9 phase=relayfx tick=2 ms=1.650622 alloc=360 floats=2520
+FIRST_ACTIVE level=9 phase=robot tick=2046 ms=49.103658 alloc=5175544 floats=262
+PROFILE level=9 seed=1161 phase=relay frames=1142 active=533 fields=29440 peak=69 alloc=1024 all_mean=0.010342 all_p50=0.000741 all_p95=0.009475 active_p50=0.007511 active_p95=0.010265 max=6.612133
+PROFILE level=9 seed=1161 phase=robot frames=1142 active=120 fields=31440 peak=262 alloc=5175544 all_mean=0.058601 all_p50=0.005609 all_p95=0.114944 active_p50=0.114703 active_p95=0.183017 max=49.103658
+PROFILE level=9 seed=1161 phase=relayfx frames=1142 active=533 fields=1075704 peak=2562 alloc=360 all_mean=0.022450 all_p50=0.000310 all_p95=0.053551 active_p50=0.049675 active_p95=0.064427 max=1.650622
+PROFILE level=9 seed=1161 phase=relaylights frames=1142 active=0 fields=0 peak=0 alloc=0 all_mean=0.003293 all_p50=0.000271 all_p95=0.007842 active_p50=0.000000 active_p95=0.000000 max=0.516500
+RESULT level=9 seed=1161 ticks=2284 frames=1142 mode=1 score=4790 hits=130 shots=153 lives=5 pickups=27 sha=4889DCCD735DACB958770B1B3DB09833DE8DF8777B77BE381D19F7EBF1FFA21E
+===study98/results/base-9-1162.log
+FRACTURE_LOAD level=9 ms=341.899742 alloc=114088880
+FIRST_ACTIVE level=9 phase=relay tick=2 ms=6.426213 alloc=1024 floats=69
+FIRST_ACTIVE level=9 phase=relayfx tick=2 ms=1.379713 alloc=360 floats=2520
+FIRST_ACTIVE level=9 phase=robot tick=2188 ms=61.106529 alloc=5175544 floats=262
+PROFILE level=9 seed=1162 phase=relay frames=1213 active=539 fields=29578 peak=69 alloc=1024 all_mean=0.009723 all_p50=0.000471 all_p95=0.009254 active_p50=0.007301 active_p95=0.010586 max=6.426213
+PROFILE level=9 seed=1162 phase=robot frames=1213 active=120 fields=31440 peak=262 alloc=5175544 all_mean=0.064159 all_p50=0.005558 all_p95=0.110937 active_p50=0.110897 active_p95=0.134183 max=61.106529
+PROFILE level=9 seed=1162 phase=relayfx frames=1213 active=539 fields=1080744 peak=2562 alloc=360 all_mean=0.021331 all_p50=0.000200 all_p95=0.052960 active_p50=0.045239 active_p95=0.066490 max=1.379713
+PROFILE level=9 seed=1162 phase=relaylights frames=1213 active=0 fields=0 peak=0 alloc=0 all_mean=0.002961 all_p50=0.000180 all_p95=0.007761 active_p50=0.000000 active_p95=0.000000 max=0.426324
+RESULT level=9 seed=1162 ticks=2426 frames=1213 mode=1 score=4650 hits=169 shots=162 lives=5 pickups=37 sha=73D493EAA94EBD401283E2CB144B47B1AA68443CCDE3AE361267AE70E1046F53
+===study98/results/cand-1-1160.log
+FRACTURE_LOAD level=1 ms=615.670980 alloc=146183136
+PREWARM level=1 count=0 ready=False ms=1.609630 alloc=2320
+FIRST_ACTIVE level=1 phase=relay tick=2 ms=4.812826 alloc=1024 floats=69
+FIRST_ACTIVE level=1 phase=relayfx tick=2 ms=1.565083 alloc=360 floats=2520
+PROFILE level=1 seed=1160 phase=relay frames=1985 active=433 fields=24863 peak=69 alloc=1024 all_mean=0.004346 all_p50=0.000140 all_p95=0.008412 active_p50=0.007902 active_p95=0.009264 max=4.812826
+PROFILE level=1 seed=1160 phase=robot frames=1985 active=0 fields=0 peak=0 alloc=0 all_mean=0.002946 all_p50=0.002383 all_p95=0.005629 active_p50=0.000000 active_p95=0.000000 max=0.022895
+PROFILE level=1 seed=1160 phase=relayfx frames=1985 active=433 fields=908460 peak=2562 alloc=360 all_mean=0.009701 all_p50=0.000070 all_p95=0.044657 active_p50=0.043635 active_p95=0.049836 max=1.565083
+PROFILE level=1 seed=1160 phase=relaylights frames=1985 active=0 fields=0 peak=0 alloc=0 all_mean=0.001442 all_p50=0.000070 all_p95=0.007181 active_p50=0.000000 active_p95=0.000000 max=0.371881
+RESULT level=1 seed=1160 ticks=3970 frames=1985 mode=1 score=4640 hits=103 shots=185 lives=5 pickups=0 sha=3A68077FC63E8E0B9E724D28E2864253CDA5105485087524DA81D84D29ABD4A7
+===study98/results/cand-1-1161.log
+FRACTURE_LOAD level=1 ms=567.092687 alloc=146183136
+PREWARM level=1 count=0 ready=False ms=1.647948 alloc=2320
+FIRST_ACTIVE level=1 phase=relay tick=2 ms=4.584101 alloc=1024 floats=69
+FIRST_ACTIVE level=1 phase=relayfx tick=2 ms=1.396779 alloc=360 floats=2520
+PROFILE level=1 seed=1161 phase=relay frames=2169 active=440 fields=25024 peak=69 alloc=1024 all_mean=0.003886 all_p50=0.000191 all_p95=0.008453 active_p50=0.007912 active_p95=0.009374 max=4.584101
+PROFILE level=1 seed=1161 phase=robot frames=2169 active=0 fields=0 peak=0 alloc=0 all_mean=0.003446 all_p50=0.003294 all_p95=0.005548 active_p50=0.000000 active_p95=0.000000 max=0.030556
+PROFILE level=1 seed=1161 phase=relayfx frames=2169 active=440 fields=914340 peak=2562 alloc=360 all_mean=0.008780 all_p50=0.000121 all_p95=0.045068 active_p50=0.043926 active_p95=0.051758 max=1.396779
+PROFILE level=1 seed=1161 phase=relaylights frames=2169 active=0 fields=0 peak=0 alloc=0 all_mean=0.001362 all_p50=0.000120 all_p95=0.007251 active_p50=0.000000 active_p95=0.000000 max=0.371731
+RESULT level=1 seed=1161 ticks=4339 frames=2169 mode=1 score=3350 hits=80 shots=237 lives=5 pickups=0 sha=FE5A9CB055A87A7AE5C400966896601BF8B5A6BA4F1004A78EDF230DB49573FB
+===study98/results/cand-1-1162.log
+FRACTURE_LOAD level=1 ms=583.397643 alloc=146183136
+PREWARM level=1 count=0 ready=False ms=1.587907 alloc=2320
+FIRST_ACTIVE level=1 phase=relay tick=2 ms=4.555678 alloc=1024 floats=69
+FIRST_ACTIVE level=1 phase=relayfx tick=2 ms=1.380344 alloc=360 floats=2520
+PROFILE level=1 seed=1162 phase=relay frames=1955 active=450 fields=25254 peak=69 alloc=1024 all_mean=0.004374 all_p50=0.000220 all_p95=0.008513 active_p50=0.007902 active_p95=0.009264 max=4.555678
+PROFILE level=1 seed=1162 phase=robot frames=1955 active=0 fields=0 peak=0 alloc=0 all_mean=0.003334 all_p50=0.002524 all_p95=0.005728 active_p50=0.000000 active_p95=0.000000 max=0.074102
+PROFILE level=1 seed=1162 phase=relayfx frames=1955 active=450 fields=922740 peak=2562 alloc=360 all_mean=0.009952 all_p50=0.000140 all_p95=0.044978 active_p50=0.043746 active_p95=0.057577 max=1.380344
+PROFILE level=1 seed=1162 phase=relaylights frames=1955 active=0 fields=0 peak=0 alloc=0 all_mean=0.001611 all_p50=0.000140 all_p95=0.007271 active_p50=0.000000 active_p95=0.000000 max=0.374065
+RESULT level=1 seed=1162 ticks=3910 frames=1955 mode=1 score=4840 hits=105 shots=181 lives=5 pickups=0 sha=1B935D0E17BCB630EDABFA06E4283D3A12FBA61CC5FB65BA9D02DF0C3DD8FAC2
+===study98/results/cand-13-1160.log
+FRACTURE_LOAD level=13 ms=693.409049 alloc=196173032
+PREWARM level=13 count=0 ready=True ms=298.604824 alloc=18361048
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=9.358419 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.638514 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2484 ms=1.794329 alloc=0 floats=211
+PROFILE level=13 seed=1160 phase=relay frames=2869 active=507 fields=29394 peak=69 alloc=1024 all_mean=0.378063 all_p50=0.000190 all_p95=2.420660 active_p50=2.350018 active_p95=2.688449 max=9.358419
+PROFILE level=13 seed=1160 phase=robot frames=2869 active=116 fields=24476 peak=211 alloc=0 all_mean=0.005658 all_p50=0.002834 all_p95=0.008723 active_p50=0.047923 active_p95=0.065219 max=1.794329
+PROFILE level=13 seed=1160 phase=relayfx frames=2869 active=507 fields=1074024 peak=2562 alloc=360 all_mean=0.008208 all_p50=0.000130 all_p95=0.047081 active_p50=0.045338 active_p95=0.059410 max=1.638514
+PROFILE level=13 seed=1160 phase=relaylights frames=2869 active=0 fields=0 peak=0 alloc=0 all_mean=0.001295 all_p50=0.000130 all_p95=0.007541 active_p50=0.000000 active_p95=0.000000 max=0.467246
+RESULT level=13 seed=1160 ticks=5739 frames=2869 mode=1 score=12550 hits=116 shots=175 lives=5 pickups=0 sha=A32BF98F72476730934DB9D7710DDC450827CAAD9D8E2258F574732CDE39C781
+===study98/results/cand-13-1161.log
+FRACTURE_LOAD level=13 ms=670.853219 alloc=196173032
+PREWARM level=13 count=0 ready=True ms=277.998309 alloc=18361048
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=8.792956 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.425142 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2718 ms=2.292291 alloc=0 floats=211
+PROFILE level=13 seed=1161 phase=relay frames=1478 active=506 fields=29371 peak=69 alloc=1024 all_mean=0.735514 all_p50=0.000260 all_p95=2.488838 active_p50=2.355756 active_p95=2.796642 max=8.792956
+PROFILE level=13 seed=1161 phase=robot frames=1478 active=120 fields=25320 peak=211 alloc=0 all_mean=0.008124 all_p50=0.002844 all_p95=0.045929 active_p50=0.046640 active_p95=0.048774 max=2.292291
+PROFILE level=13 seed=1161 phase=relayfx frames=1478 active=506 fields=1073184 peak=2562 alloc=360 all_mean=0.016187 all_p50=0.000121 all_p95=0.048894 active_p50=0.045559 active_p95=0.060541 max=1.425142
+PROFILE level=13 seed=1161 phase=relaylights frames=1478 active=0 fields=0 peak=0 alloc=0 all_mean=0.002438 all_p50=0.000110 all_p95=0.007832 active_p50=0.000000 active_p95=0.000000 max=0.379372
+RESULT level=13 seed=1161 ticks=2956 frames=1478 mode=1 score=7710 hits=70 shots=114 lives=5 pickups=29 sha=7A372523F6E3D82DC77C4F07322E6913B016727EDB2FB782F92A408F878BBD17
+===study98/results/cand-13-1162.log
+FRACTURE_LOAD level=13 ms=705.481305 alloc=196173032
+PREWARM level=13 count=0 ready=True ms=288.691423 alloc=18361048
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=9.281085 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.435419 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2382 ms=1.780430 alloc=0 floats=211
+PROFILE level=13 seed=1162 phase=relay frames=3065 active=506 fields=29371 peak=69 alloc=1024 all_mean=0.371874 all_p50=0.000100 all_p95=2.604556 active_p50=2.486457 active_p95=2.883677 max=9.281085
+PROFILE level=13 seed=1162 phase=robot frames=3065 active=76 fields=16036 peak=211 alloc=0 all_mean=0.004271 all_p50=0.002293 all_p95=0.007401 active_p50=0.044787 active_p95=0.056045 max=1.780430
+PROFILE level=13 seed=1162 phase=relayfx frames=3065 active=506 fields=1073184 peak=2562 alloc=360 all_mean=0.007778 all_p50=0.000050 all_p95=0.048232 active_p50=0.046420 active_p95=0.059560 max=1.435419
+PROFILE level=13 seed=1162 phase=relaylights frames=3065 active=0 fields=0 peak=0 alloc=0 all_mean=0.001152 all_p50=0.000040 all_p95=0.007581 active_p50=0.000000 active_p95=0.000000 max=0.404741
+RESULT level=13 seed=1162 ticks=6131 frames=3065 mode=1 score=13400 hits=127 shots=190 lives=5 pickups=0 sha=B498461D6EED504A089041B0AE1CBC3FA47574CA0293B46D8B04AD53292E413A
+===study98/results/cand-13-384MiB.log
+FRACTURE_LOAD level=13 ms=693.888212 alloc=196173032
+PREWARM level=13 count=0 ready=True ms=290.594929 alloc=18361048
+FIRST_ACTIVE level=13 phase=relay tick=2 ms=8.829331 alloc=1024 floats=69
+FIRST_ACTIVE level=13 phase=relayfx tick=2 ms=1.386213 alloc=360 floats=2520
+FIRST_ACTIVE level=13 phase=robot tick=2484 ms=2.300133 alloc=0 floats=211
+PROFILE level=13 seed=1160 phase=relay frames=2869 active=507 fields=29394 peak=69 alloc=1024 all_mean=0.379376 all_p50=0.000210 all_p95=2.428217 active_p50=2.361225 active_p95=2.618865 max=19.152569
+PROFILE level=13 seed=1160 phase=robot frames=2869 active=116 fields=24476 peak=211 alloc=0 all_mean=0.007787 all_p50=0.003195 all_p95=0.007671 active_p50=0.085569 active_p95=0.104507 max=2.300133
+PROFILE level=13 seed=1160 phase=relayfx frames=2869 active=507 fields=1074024 peak=2562 alloc=360 all_mean=0.008053 all_p50=0.000140 all_p95=0.046801 active_p50=0.045308 active_p95=0.052389 max=1.386213
+PROFILE level=13 seed=1160 phase=relaylights frames=2869 active=0 fields=0 peak=0 alloc=0 all_mean=0.001295 all_p50=0.000140 all_p95=0.007471 active_p50=0.000000 active_p95=0.000000 max=0.402328
+RESULT level=13 seed=1160 ticks=5739 frames=2869 mode=1 score=12550 hits=116 shots=175 lives=5 pickups=0 sha=A32BF98F72476730934DB9D7710DDC450827CAAD9D8E2258F574732CDE39C781
+===study98/results/cand-17-1160.log
+FRACTURE_LOAD level=17 ms=268.650453 alloc=110774568
+PREWARM level=17 count=0 ready=True ms=127.099767 alloc=13019768
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.684613 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.469218 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2762 ms=2.087201 alloc=0 floats=364
+PROFILE level=17 seed=1160 phase=relay frames=1500 active=681 fields=34753 peak=69 alloc=0 all_mean=0.005159 all_p50=0.000471 all_p95=0.010936 active_p50=0.008913 active_p95=0.011868 max=1.684613
+PROFILE level=17 seed=1160 phase=robot frames=1500 active=120 fields=43680 peak=364 alloc=0 all_mean=0.014134 all_p50=0.005599 all_p95=0.117077 active_p50=0.119089 active_p95=0.155284 max=2.087201
+PROFILE level=17 seed=1160 phase=relayfx frames=1500 active=681 fields=1269996 peak=2562 alloc=360 all_mean=0.020480 all_p50=0.000220 all_p95=0.054172 active_p50=0.043296 active_p95=0.064618 max=1.469218
+PROFILE level=17 seed=1160 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.003063 all_p50=0.000160 all_p95=0.007922 active_p50=0.000000 active_p95=0.000000 max=0.454627
+RESULT level=17 seed=1160 ticks=3000 frames=1500 mode=1 score=8630 hits=95 shots=116 lives=5 pickups=28 sha=A70D70F4CB8BDFDE5C6C667B872952A4EB366E53C95C1BF159D95FAEEF6E3F3A
+===study98/results/cand-17-1161.log
+FRACTURE_LOAD level=17 ms=260.470763 alloc=110774568
+PREWARM level=17 count=0 ready=True ms=106.389413 alloc=13019768
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.664323 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.401817 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2762 ms=1.973640 alloc=0 floats=364
+PROFILE level=17 seed=1161 phase=relay frames=1500 active=694 fields=35328 peak=69 alloc=0 all_mean=0.004987 all_p50=0.000400 all_p95=0.010646 active_p50=0.008943 active_p95=0.011087 max=1.664323
+PROFILE level=17 seed=1161 phase=robot frames=1500 active=120 fields=43680 peak=364 alloc=0 all_mean=0.014044 all_p50=0.005619 all_p95=0.114052 active_p50=0.115114 active_p95=0.146451 max=1.973640
+PROFILE level=17 seed=1161 phase=relayfx frames=1500 active=694 fields=1290996 peak=2562 alloc=360 all_mean=0.020322 all_p50=0.000221 all_p95=0.054172 active_p50=0.043245 active_p95=0.056906 max=1.401817
+PROFILE level=17 seed=1161 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.003233 all_p50=0.000190 all_p95=0.007852 active_p50=0.000000 active_p95=0.000000 max=0.369528
+RESULT level=17 seed=1161 ticks=3000 frames=1500 mode=1 score=7080 hits=80 shots=116 lives=5 pickups=23 sha=81E05275143A640D70A6049A4B7DB5BFD245011F766BB034FA3083A826CF0BE3
+===study98/results/cand-17-1162.log
+FRACTURE_LOAD level=17 ms=341.641042 alloc=110774568
+PREWARM level=17 count=0 ready=True ms=140.476175 alloc=13019768
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.790163 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.529500 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2576 ms=2.596451 alloc=0 floats=364
+PROFILE level=17 seed=1162 phase=relay frames=1407 active=655 fields=34362 peak=69 alloc=0 all_mean=0.005691 all_p50=0.000490 all_p95=0.011307 active_p50=0.009344 active_p95=0.012208 max=1.790163
+PROFILE level=17 seed=1162 phase=robot frames=1407 active=120 fields=43680 peak=364 alloc=0 all_mean=0.014988 all_p50=0.005629 all_p95=0.114473 active_p50=0.114843 active_p95=0.168654 max=2.596451
+PROFILE level=17 seed=1162 phase=relayfx frames=1407 active=655 fields=1255716 peak=2562 alloc=360 all_mean=0.022073 all_p50=0.000190 all_p95=0.054793 active_p50=0.044377 active_p95=0.066391 max=1.529500
+PROFILE level=17 seed=1162 phase=relaylights frames=1407 active=0 fields=0 peak=0 alloc=0 all_mean=0.003295 all_p50=0.000170 all_p95=0.007952 active_p50=0.000000 active_p95=0.000000 max=0.426244
+RESULT level=17 seed=1162 ticks=2814 frames=1407 mode=1 score=7880 hits=85 shots=109 lives=5 pickups=30 sha=620B0FB73CF3E3FFCC8449F856A4E7992A1FCBDC1220F0B87D543B11E9749A8D
+===study98/results/cand-17-384MiB.log
+FRACTURE_LOAD level=17 ms=244.115127 alloc=110774568
+PREWARM level=17 count=0 ready=True ms=106.570879 alloc=13019768
+FIRST_ACTIVE level=17 phase=relay tick=2 ms=1.648279 alloc=0 floats=69
+FIRST_ACTIVE level=17 phase=relayfx tick=2 ms=1.389178 alloc=360 floats=2520
+FIRST_ACTIVE level=17 phase=robot tick=2762 ms=2.146220 alloc=0 floats=364
+PROFILE level=17 seed=1160 phase=relay frames=1500 active=681 fields=34753 peak=69 alloc=0 all_mean=0.004884 all_p50=0.000641 all_p95=0.010606 active_p50=0.008813 active_p95=0.011137 max=1.648279
+PROFILE level=17 seed=1160 phase=robot frames=1500 active=120 fields=43680 peak=364 alloc=0 all_mean=0.013430 all_p50=0.005559 all_p95=0.116295 active_p50=0.118079 active_p95=0.137358 max=2.146220
+PROFILE level=17 seed=1160 phase=relayfx frames=1500 active=681 fields=1269996 peak=2562 alloc=360 all_mean=0.019966 all_p50=0.000301 all_p95=0.053752 active_p50=0.043246 active_p95=0.055654 max=1.389178
+PROFILE level=17 seed=1160 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.003048 all_p50=0.000220 all_p95=0.007812 active_p50=0.000000 active_p95=0.000000 max=0.425843
+RESULT level=17 seed=1160 ticks=3000 frames=1500 mode=1 score=8630 hits=95 shots=116 lives=5 pickups=28 sha=A70D70F4CB8BDFDE5C6C667B872952A4EB366E53C95C1BF159D95FAEEF6E3F3A
+===study98/results/cand-2-1160.log
+FRACTURE_LOAD level=2 ms=627.094565 alloc=146183136
+PREWARM level=2 count=0 ready=True ms=181.539395 alloc=9867048
+FIRST_ACTIVE level=2 phase=relay tick=2 ms=4.279131 alloc=1024 floats=69
+FIRST_ACTIVE level=2 phase=relayfx tick=2 ms=1.756593 alloc=360 floats=2520
+FIRST_ACTIVE level=2 phase=robot tick=2762 ms=2.076265 alloc=0 floats=398
+PROFILE level=2 seed=1160 phase=relay frames=1500 active=421 fields=25116 peak=69 alloc=1024 all_mean=0.005410 all_p50=0.000230 all_p95=0.008913 active_p50=0.008072 active_p95=0.010916 max=4.279131
+PROFILE level=2 seed=1160 phase=robot frames=1500 active=120 fields=47760 peak=398 alloc=0 all_mean=0.017411 all_p50=0.005558 all_p95=0.167322 active_p50=0.169225 active_p95=0.188345 max=2.076265
+PROFILE level=2 seed=1160 phase=relayfx frames=1500 active=421 fields=917700 peak=2562 alloc=360 all_mean=0.013061 all_p50=0.000120 all_p95=0.045539 active_p50=0.043926 active_p95=0.059971 max=1.756593
+PROFILE level=2 seed=1160 phase=relaylights frames=1500 active=0 fields=0 peak=0 alloc=0 all_mean=0.001995 all_p50=0.000110 all_p95=0.007581 active_p50=0.000000 active_p95=0.000000 max=0.450851
+RESULT level=2 seed=1160 ticks=3000 frames=1500 mode=1 score=3880 hits=104 shots=200 lives=3 pickups=14 sha=69634386CCC7BD76FB8BE742944919EDD04409DB1281E69471C25E7FE8758F68
+===study98/results/cand-2-1161.log
+FRACTURE_LOAD level=2 ms=578.631673 alloc=146183136
+PREWARM level=2 count=0 ready=True ms=174.710049 alloc=9867048
+FIRST_ACTIVE level=2 phase=relay tick=2 ms=4.449638 alloc=1024 floats=69
+FIRST_ACTIVE level=2 phase=relayfx tick=2 ms=1.402237 alloc=360 floats=2520
+FIRST_ACTIVE level=2 phase=robot tick=2686 ms=1.739947 alloc=0 floats=398
+PROFILE level=2 seed=1161 phase=relay frames=1462 active=421 fields=25139 peak=69 alloc=1024 all_mean=0.005791 all_p50=0.000281 all_p95=0.008943 active_p50=0.008113 active_p95=0.010526 max=4.449638
+PROFILE level=2 seed=1161 phase=robot frames=1462 active=120 fields=47760 peak=398 alloc=0 all_mean=0.017779 all_p50=0.005528 all_p95=0.168564 active_p50=0.169336 active_p95=0.186372 max=1.739947
+PROFILE level=2 seed=1161 phase=relayfx frames=1462 active=421 fields=918540 peak=2562 alloc=360 all_mean=0.013212 all_p50=0.000141 all_p95=0.045669 active_p50=0.044347 active_p95=0.056615 max=1.402237
+PROFILE level=2 seed=1161 phase=relaylights frames=1462 active=0 fields=0 peak=0 alloc=0 all_mean=0.002042 all_p50=0.000130 all_p95=0.007542 active_p50=0.000000 active_p95=0.000000 max=0.402458
+RESULT level=2 seed=1161 ticks=2924 frames=1462 mode=1 score=4050 hits=108 shots=195 lives=3 pickups=14 sha=117FBEC60D0C957EE5449F6D399197342EB6EBF89991AAC0C29D8EEB886FA62D
+===study98/results/cand-2-1162.log
+FRACTURE_LOAD level=2 ms=643.722286 alloc=146183136
+PREWARM level=2 count=0 ready=True ms=208.683585 alloc=9867048
+FIRST_ACTIVE level=2 phase=relay tick=2 ms=4.515488 alloc=1024 floats=69
+FIRST_ACTIVE level=2 phase=relayfx tick=2 ms=1.417139 alloc=360 floats=2520
+FIRST_ACTIVE level=2 phase=robot tick=1894 ms=1.996644 alloc=0 floats=398
+PROFILE level=2 seed=1162 phase=relay frames=1066 active=421 fields=25139 peak=69 alloc=1024 all_mean=0.007757 all_p50=0.000461 all_p95=0.009194 active_p50=0.007962 active_p95=0.010386 max=4.515488
+PROFILE level=2 seed=1162 phase=robot frames=1066 active=120 fields=47760 peak=398 alloc=0 all_mean=0.025210 all_p50=0.005519 all_p95=0.184739 active_p50=0.181434 active_p95=0.254504 max=1.996644
+PROFILE level=2 seed=1162 phase=relayfx frames=1066 active=421 fields=918540 peak=2562 alloc=360 all_mean=0.017774 all_p50=0.000190 all_p95=0.046149 active_p50=0.044076 active_p95=0.057317 max=1.417139
+PROFILE level=2 seed=1162 phase=relaylights frames=1066 active=0 fields=0 peak=0 alloc=0 all_mean=0.002839 all_p50=0.000161 all_p95=0.007612 active_p50=0.000000 active_p95=0.000000 max=0.422769
+RESULT level=2 seed=1162 ticks=2132 frames=1066 mode=1 score=4680 hits=107 shots=160 lives=3 pickups=14 sha=614AA65970237C4406DC6EB0E1600CE547A9174C0DBAE9CC8BEE9C1EB3CC0B3F
+===study98/results/cand-21-1160.log
+FRACTURE_LOAD level=21 ms=262.954351 alloc=113303040
+PREWARM level=21 count=0 ready=True ms=167.781329 alloc=9867024
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=4.692405 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.429378 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2504 ms=1.876854 alloc=0 floats=398
+PROFILE level=21 seed=1160 phase=relay frames=1371 active=628 fields=33810 peak=69 alloc=1024 all_mean=0.285171 all_p50=0.000411 all_p95=0.716112 active_p50=0.661048 active_p95=0.746978 max=4.692405
+PROFILE level=21 seed=1160 phase=robot frames=1371 active=120 fields=47760 peak=398 alloc=0 all_mean=0.018737 all_p50=0.006129 all_p95=0.159491 active_p50=0.160142 active_p95=0.193151 max=1.876854
+PROFILE level=21 seed=1160 phase=relayfx frames=1371 active=628 fields=1235514 peak=2562 alloc=360 all_mean=0.021486 all_p50=0.000200 all_p95=0.054913 active_p50=0.046430 active_p95=0.056665 max=1.429378
+PROFILE level=21 seed=1160 phase=relaylights frames=1371 active=0 fields=0 peak=0 alloc=0 all_mean=0.003237 all_p50=0.000171 all_p95=0.008573 active_p50=0.000000 active_p95=0.000000 max=0.381656
+RESULT level=21 seed=1160 ticks=2742 frames=1371 mode=1 score=11450 hits=102 shots=106 lives=5 pickups=42 sha=50A0BA602C278E45D072BE50B360DE29E3E1506941219B934DD717B5A201993B
+===study98/results/cand-21-1161.log
+FRACTURE_LOAD level=21 ms=317.522616 alloc=113303040
+PREWARM level=21 count=0 ready=True ms=201.825399 alloc=9867024
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=4.679526 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.420845 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2574 ms=1.745225 alloc=0 floats=398
+PROFILE level=21 seed=1161 phase=relay frames=1406 active=628 fields=33787 peak=69 alloc=1024 all_mean=0.277381 all_p50=0.000370 all_p95=0.709451 active_p50=0.662080 active_p95=0.740428 max=4.679526
+PROFILE level=21 seed=1161 phase=robot frames=1406 active=120 fields=47760 peak=398 alloc=0 all_mean=0.018185 all_p50=0.006339 all_p95=0.159020 active_p50=0.159811 active_p95=0.180753 max=1.745225
+PROFILE level=21 seed=1161 phase=relayfx frames=1406 active=628 fields=1234674 peak=2562 alloc=360 all_mean=0.021039 all_p50=0.000161 all_p95=0.055194 active_p50=0.046420 active_p95=0.068023 max=1.420845
+PROFILE level=21 seed=1161 phase=relaylights frames=1406 active=0 fields=0 peak=0 alloc=0 all_mean=0.003259 all_p50=0.000150 all_p95=0.008493 active_p50=0.000000 active_p95=0.000000 max=0.401827
+RESULT level=21 seed=1161 ticks=2812 frames=1406 mode=1 score=10320 hits=99 shots=109 lives=5 pickups=48 sha=E8D2B1EC96A59F54C9E49E43BCCCEF2E647836726873FC796EC36EE2D2B2D833
+===study98/results/cand-21-1162.log
+FRACTURE_LOAD level=21 ms=282.102932 alloc=113303040
+PREWARM level=21 count=0 ready=True ms=207.667598 alloc=9867024
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=5.126841 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.631313 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2648 ms=2.175505 alloc=0 floats=398
+PROFILE level=21 seed=1162 phase=relay frames=1443 active=628 fields=34385 peak=69 alloc=1024 all_mean=0.275097 all_p50=0.000391 all_p95=0.705616 active_p50=0.661429 active_p95=0.733457 max=5.126841
+PROFILE level=21 seed=1162 phase=robot frames=1443 active=120 fields=47760 peak=398 alloc=0 all_mean=0.017579 all_p50=0.006149 all_p95=0.153982 active_p50=0.155285 active_p95=0.198750 max=2.175505
+PROFILE level=21 seed=1162 phase=relayfx frames=1443 active=628 fields=1256514 peak=2562 alloc=360 all_mean=0.020831 all_p50=0.000201 all_p95=0.055494 active_p50=0.047151 active_p95=0.068213 max=1.631313
+PROFILE level=21 seed=1162 phase=relaylights frames=1443 active=0 fields=0 peak=0 alloc=0 all_mean=0.003101 all_p50=0.000190 all_p95=0.008523 active_p50=0.000000 active_p95=0.000000 max=0.414125
+RESULT level=21 seed=1162 ticks=2886 frames=1443 mode=1 score=10130 hits=96 shots=111 lives=5 pickups=42 sha=4BFA650A8B32AD0DDF5BBC4BCDB6D35977BC0DBCEF5138EAAB5AD2625692FC56
+===study98/results/cand-21-384MiB.log
+FRACTURE_LOAD level=21 ms=291.975776 alloc=113303040
+PREWARM level=21 count=0 ready=True ms=186.358217 alloc=9867024
+FIRST_ACTIVE level=21 phase=relay tick=2 ms=4.810583 alloc=1024 floats=69
+FIRST_ACTIVE level=21 phase=relayfx tick=2 ms=1.489519 alloc=360 floats=2520
+FIRST_ACTIVE level=21 phase=robot tick=2504 ms=1.761710 alloc=0 floats=398
+PROFILE level=21 seed=1160 phase=relay frames=1371 active=628 fields=33810 peak=69 alloc=1024 all_mean=0.306679 all_p50=0.000471 all_p95=0.783723 active_p50=0.675790 active_p95=0.854100 max=4.810583
+PROFILE level=21 seed=1160 phase=robot frames=1371 active=120 fields=47760 peak=398 alloc=0 all_mean=0.019638 all_p50=0.006099 all_p95=0.161975 active_p50=0.162646 active_p95=0.190067 max=1.761710
+PROFILE level=21 seed=1160 phase=relayfx frames=1371 active=628 fields=1235514 peak=2562 alloc=360 all_mean=0.024044 all_p50=0.000221 all_p95=0.056516 active_p50=0.047732 active_p95=0.069915 max=2.119420
+PROFILE level=21 seed=1160 phase=relaylights frames=1371 active=0 fields=0 peak=0 alloc=0 all_mean=0.003368 all_p50=0.000180 all_p95=0.008603 active_p50=0.000000 active_p95=0.000000 max=0.407896
+RESULT level=21 seed=1160 ticks=2742 frames=1371 mode=1 score=11450 hits=102 shots=106 lives=5 pickups=42 sha=50A0BA602C278E45D072BE50B360DE29E3E1506941219B934DD717B5A201993B
+===study98/results/cand-3-1160.log
+FRACTURE_LOAD level=3 ms=572.588440 alloc=146183136
+PREWARM level=3 count=0 ready=True ms=214.229129 alloc=9867048
+FIRST_ACTIVE level=3 phase=relay tick=2 ms=5.036093 alloc=1024 floats=69
+FIRST_ACTIVE level=3 phase=relayfx tick=2 ms=1.571222 alloc=360 floats=2520
+FIRST_ACTIVE level=3 phase=robot tick=2054 ms=2.422688 alloc=0 floats=398
+PROFILE level=3 seed=1160 phase=relay frames=1146 active=447 fields=26427 peak=69 alloc=1024 all_mean=0.007589 all_p50=0.000300 all_p95=0.008412 active_p50=0.007352 active_p95=0.009154 max=5.036093
+PROFILE level=3 seed=1160 phase=robot frames=1146 active=120 fields=47760 peak=398 alloc=0 all_mean=0.030888 all_p50=0.005278 all_p95=0.272682 active_p50=0.271009 active_p95=0.300354 max=2.422688
+PROFILE level=3 seed=1160 phase=relayfx frames=1146 active=447 fields=965580 peak=2562 alloc=360 all_mean=0.017278 all_p50=0.000161 all_p95=0.045288 active_p50=0.043436 active_p95=0.057067 max=1.571222
+PROFILE level=3 seed=1160 phase=relaylights frames=1146 active=0 fields=0 peak=0 alloc=0 all_mean=0.002564 all_p50=0.000120 all_p95=0.007160 active_p50=0.000000 active_p95=0.000000 max=0.445682
+RESULT level=3 seed=1160 ticks=2292 frames=1146 mode=1 score=3460 hits=100 shots=153 lives=3 pickups=23 sha=3871E8FDFD07ABCC09C5F65CAB1640BAE69AE479F225AC444403C7A37BA80E39
+===study98/results/cand-3-1161.log
+FRACTURE_LOAD level=3 ms=566.748054 alloc=146183136
+PREWARM level=3 count=0 ready=True ms=167.522699 alloc=9867048
+FIRST_ACTIVE level=3 phase=relay tick=2 ms=4.542988 alloc=1024 floats=69
+FIRST_ACTIVE level=3 phase=relayfx tick=2 ms=1.407976 alloc=360 floats=2520
+FIRST_ACTIVE level=3 phase=robot tick=2518 ms=2.067762 alloc=0 floats=398
+PROFILE level=3 seed=1161 phase=relay frames=1378 active=447 fields=26427 peak=69 alloc=1024 all_mean=0.005966 all_p50=0.000250 all_p95=0.008353 active_p50=0.007210 active_p95=0.008944 max=4.542988
+PROFILE level=3 seed=1161 phase=robot frames=1378 active=120 fields=47760 peak=398 alloc=0 all_mean=0.018843 all_p50=0.005178 all_p95=0.172500 active_p50=0.175816 active_p95=0.203107 max=2.067762
+PROFILE level=3 seed=1161 phase=relayfx frames=1378 active=447 fields=965580 peak=2562 alloc=360 all_mean=0.014112 all_p50=0.000150 all_p95=0.044658 active_p50=0.043306 active_p95=0.049394 max=1.407976
+PROFILE level=3 seed=1161 phase=relaylights frames=1378 active=0 fields=0 peak=0 alloc=0 all_mean=0.002113 all_p50=0.000140 all_p95=0.007141 active_p50=0.000000 active_p95=0.000000 max=0.439714
+RESULT level=3 seed=1161 ticks=2756 frames=1378 mode=1 score=4010 hits=93 shots=206 lives=3 pickups=11 sha=FAA98EA9E7C47EC6D05BD2C58D4AC6ACA4971A2FFE0D93451BA08B9DBA6E2E51
+===study98/results/cand-3-1162.log
+FRACTURE_LOAD level=3 ms=572.628323 alloc=146183136
+PREWARM level=3 count=0 ready=True ms=195.003931 alloc=9867048
+FIRST_ACTIVE level=3 phase=relay tick=2 ms=6.665432 alloc=1024 floats=69
+FIRST_ACTIVE level=3 phase=relayfx tick=2 ms=1.417941 alloc=360 floats=2520
+FIRST_ACTIVE level=3 phase=robot tick=2186 ms=1.995873 alloc=0 floats=398
+PROFILE level=3 seed=1162 phase=relay frames=1212 active=451 fields=26496 peak=69 alloc=1024 all_mean=0.008553 all_p50=0.000251 all_p95=0.008413 active_p50=0.007301 active_p95=0.009715 max=6.665432
+PROFILE level=3 seed=1162 phase=robot frames=1212 active=120 fields=47760 peak=398 alloc=0 all_mean=0.030299 all_p50=0.005268 all_p95=0.279021 active_p50=0.279021 active_p95=0.334094 max=1.995873
+PROFILE level=3 seed=1162 phase=relayfx frames=1212 active=451 fields=968100 peak=2562 alloc=360 all_mean=0.016191 all_p50=0.000150 all_p95=0.045349 active_p50=0.043335 active_p95=0.048953 max=1.417941
+PROFILE level=3 seed=1162 phase=relaylights frames=1212 active=0 fields=0 peak=0 alloc=0 all_mean=0.002430 all_p50=0.000120 all_p95=0.007191 active_p50=0.000000 active_p95=0.000000 max=0.438882
+RESULT level=3 seed=1162 ticks=2424 frames=1212 mode=1 score=3010 hits=83 shots=162 lives=3 pickups=19 sha=48A9BABA90F6514C69349CF7F32A8AF82D9237A0860681240A36A66171E8CF5D
+===study98/results/cand-5-1160.log
+FRACTURE_LOAD level=5 ms=533.117837 alloc=133498448
+PREWARM level=5 count=0 ready=True ms=132.202969 alloc=8425168
+FIRST_ACTIVE level=5 phase=relay tick=2 ms=10.181029 alloc=1024 floats=69
+FIRST_ACTIVE level=5 phase=relayfx tick=2 ms=1.525363 alloc=360 floats=2520
+FIRST_ACTIVE level=5 phase=robot tick=1710 ms=2.481677 alloc=0 floats=631
+PROFILE level=5 seed=1160 phase=relay frames=974 active=510 fields=29256 peak=69 alloc=1024 all_mean=0.830290 all_p50=0.707899 all_p95=1.919928 active_p50=1.700788 active_p95=1.998877 max=10.181029
+PROFILE level=5 seed=1160 phase=robot frames=974 active=120 fields=75720 peak=631 alloc=0 all_mean=0.040617 all_p50=0.006159 all_p95=0.272001 active_p50=0.267243 active_p95=0.404991 max=2.481677
+PROFILE level=5 seed=1160 phase=relayfx frames=974 active=510 fields=1069026 peak=2562 alloc=360 all_mean=0.027415 all_p50=0.021192 all_p95=0.059099 active_p50=0.052630 active_p95=0.067972 max=1.525363
+PROFILE level=5 seed=1160 phase=relaylights frames=974 active=0 fields=0 peak=0 alloc=0 all_mean=0.003878 all_p50=0.001423 all_p95=0.008653 active_p50=0.000000 active_p95=0.000000 max=0.448747
+RESULT level=5 seed=1160 ticks=1948 frames=974 mode=1 score=3120 hits=107 shots=130 lives=5 pickups=15 sha=93A91208A9B3CDCFAC16E80673BBE86BFA074DA09E35C8146C994658EBD831C6
+===study98/results/cand-5-1161.log
+FRACTURE_LOAD level=5 ms=590.666949 alloc=133498448
+PREWARM level=5 count=0 ready=True ms=131.355072 alloc=8425168
+FIRST_ACTIVE level=5 phase=relay tick=2 ms=10.349226 alloc=1024 floats=69
+FIRST_ACTIVE level=5 phase=relayfx tick=2 ms=1.582529 alloc=360 floats=2520
+FIRST_ACTIVE level=5 phase=robot tick=1482 ms=2.285971 alloc=0 floats=631
+PROFILE level=5 seed=1161 phase=relay frames=860 active=860 fields=44988 peak=69 alloc=1024 all_mean=1.325777 all_p50=1.622039 all_p95=2.159761 active_p50=1.622039 active_p95=2.159761 max=11.691973
+PROFILE level=5 seed=1161 phase=robot frames=860 active=120 fields=75720 peak=631 alloc=0 all_mean=0.044369 all_p50=0.006620 all_p95=0.275375 active_p50=0.268986 active_p95=0.376518 max=2.285971
+PROFILE level=5 seed=1161 phase=relayfx frames=860 active=860 fields=1643964 peak=2562 alloc=360 all_mean=0.040278 all_p50=0.045609 all_p95=0.066400 active_p50=0.045609 active_p95=0.066400 max=1.582529
+PROFILE level=5 seed=1161 phase=relaylights frames=860 active=0 fields=0 peak=0 alloc=0 all_mean=0.005568 all_p50=0.004026 all_p95=0.009023 active_p50=0.000000 active_p95=0.000000 max=0.493806
+RESULT level=5 seed=1161 ticks=1720 frames=860 mode=1 score=2250 hits=37 shots=135 lives=5 pickups=4 sha=28BB086B7B55163DFC32CF5462EEFD8A86C62C5E6FF3806D2F2FFC17306C6A5D
+===study98/results/cand-5-1162.log
+FRACTURE_LOAD level=5 ms=487.217849 alloc=133498448
+PREWARM level=5 count=0 ready=True ms=126.005645 alloc=8425168
+FIRST_ACTIVE level=5 phase=relay tick=2 ms=10.124666 alloc=1024 floats=69
+FIRST_ACTIVE level=5 phase=relayfx tick=2 ms=1.536761 alloc=360 floats=2520
+FIRST_ACTIVE level=5 phase=robot tick=1902 ms=3.870374 alloc=0 floats=631
+PROFILE level=5 seed=1162 phase=relay frames=1070 active=526 fields=30061 peak=69 alloc=3664 all_mean=0.731617 all_p50=0.000561 all_p95=1.717513 active_p50=1.644193 active_p95=1.761720 max=10.124666
+PROFILE level=5 seed=1162 phase=robot frames=1070 active=120 fields=75720 peak=631 alloc=0 all_mean=0.035136 all_p50=0.005478 all_p95=0.272361 active_p50=0.271119 active_p95=0.302607 max=3.870374
+PROFILE level=5 seed=1162 phase=relayfx frames=1070 active=526 fields=1098468 peak=2562 alloc=360 all_mean=0.024992 all_p50=0.000340 all_p95=0.057357 active_p50=0.052450 active_p95=0.062404 max=1.536761
+PROFILE level=5 seed=1162 phase=relaylights frames=1070 active=0 fields=0 peak=0 alloc=0 all_mean=0.003617 all_p50=0.000201 all_p95=0.008552 active_p50=0.000000 active_p95=0.000000 max=0.504682
+RESULT level=5 seed=1162 ticks=2140 frames=1070 mode=1 score=3460 hits=107 shots=143 lives=5 pickups=11 sha=D943DCE680C94169611621F06A99B2C5FED2372326E924A2DCEB85DACE62284D
+===study98/results/cand-9-1160.log
+FRACTURE_LOAD level=9 ms=325.877682 alloc=114088880
+PREWARM level=9 count=0 ready=True ms=46.750354 alloc=5177864
+FIRST_ACTIVE level=9 phase=relay tick=2 ms=6.341493 alloc=1024 floats=69
+FIRST_ACTIVE level=9 phase=relayfx tick=2 ms=1.410490 alloc=360 floats=2520
+FIRST_ACTIVE level=9 phase=robot tick=1748 ms=2.136996 alloc=0 floats=262
+PROFILE level=9 seed=1160 phase=relay frames=993 active=527 fields=29302 peak=69 alloc=1024 all_mean=0.011524 all_p50=0.002043 all_p95=0.009354 active_p50=0.007251 active_p95=0.010236 max=6.341493
+PROFILE level=9 seed=1160 phase=robot frames=993 active=120 fields=31440 peak=262 alloc=0 all_mean=0.028911 all_p50=0.005629 all_p95=0.209296 active_p50=0.208264 active_p95=0.271269 max=2.136996
+PROFILE level=9 seed=1160 phase=relayfx frames=993 active=527 fields=1070664 peak=2562 alloc=360 all_mean=0.024986 all_p50=0.020291 all_p95=0.053130 active_p50=0.047942 active_p95=0.057797 max=1.410490
+PROFILE level=9 seed=1160 phase=relaylights frames=993 active=0 fields=0 peak=0 alloc=0 all_mean=0.003510 all_p50=0.001162 all_p95=0.007732 active_p50=0.000000 active_p95=0.000000 max=0.430360
+RESULT level=9 seed=1160 ticks=1986 frames=993 mode=1 score=4060 hits=119 shots=133 lives=5 pickups=22 sha=340E1B6638BC96D85188CC9306A1FC882DCF2FD1CC4056254B990BD94007947A
+===study98/results/cand-9-1161.log
+FRACTURE_LOAD level=9 ms=366.074369 alloc=114088880
+PREWARM level=9 count=0 ready=True ms=57.737000 alloc=5177864
+FIRST_ACTIVE level=9 phase=relay tick=2 ms=6.192769 alloc=1024 floats=69
+FIRST_ACTIVE level=9 phase=relayfx tick=2 ms=1.467966 alloc=360 floats=2520
+FIRST_ACTIVE level=9 phase=robot tick=2046 ms=2.050046 alloc=0 floats=262
+PROFILE level=9 seed=1161 phase=relay frames=1142 active=533 fields=29440 peak=69 alloc=1024 all_mean=0.010051 all_p50=0.000681 all_p95=0.009625 active_p50=0.007441 active_p95=0.010336 max=6.192769
+PROFILE level=9 seed=1161 phase=robot frames=1142 active=120 fields=31440 peak=262 alloc=0 all_mean=0.016778 all_p50=0.005579 all_p95=0.115996 active_p50=0.115955 active_p95=0.142575 max=2.050046
+PROFILE level=9 seed=1161 phase=relayfx frames=1142 active=533 fields=1075704 peak=2562 alloc=360 all_mean=0.022319 all_p50=0.000331 all_p95=0.053741 active_p50=0.046670 active_p95=0.056545 max=1.467966
+PROFILE level=9 seed=1161 phase=relaylights frames=1142 active=0 fields=0 peak=0 alloc=0 all_mean=0.003164 all_p50=0.000250 all_p95=0.007881 active_p50=0.000000 active_p95=0.000000 max=0.397980
+RESULT level=9 seed=1161 ticks=2284 frames=1142 mode=1 score=4790 hits=130 shots=153 lives=5 pickups=27 sha=4889DCCD735DACB958770B1B3DB09833DE8DF8777B77BE381D19F7EBF1FFA21E
+===study98/results/cand-9-1162.log
+FRACTURE_LOAD level=9 ms=454.677614 alloc=114088880
+PREWARM level=9 count=0 ready=True ms=62.740767 alloc=5177864
+FIRST_ACTIVE level=9 phase=relay tick=2 ms=7.150396 alloc=1024 floats=69
+FIRST_ACTIVE level=9 phase=relayfx tick=2 ms=1.494896 alloc=360 floats=2520
+FIRST_ACTIVE level=9 phase=robot tick=2188 ms=2.212179 alloc=0 floats=262
+PROFILE level=9 seed=1162 phase=relay frames=1213 active=539 fields=29578 peak=69 alloc=1024 all_mean=0.010827 all_p50=0.000531 all_p95=0.010056 active_p50=0.007621 active_p95=0.011367 max=7.150396
+PROFILE level=9 seed=1162 phase=robot frames=1213 active=120 fields=31440 peak=262 alloc=0 all_mean=0.015979 all_p50=0.005638 all_p95=0.110267 active_p50=0.110267 active_p95=0.168304 max=2.212179
+PROFILE level=9 seed=1162 phase=relayfx frames=1213 active=539 fields=1080744 peak=2562 alloc=360 all_mean=0.022656 all_p50=0.000230 all_p95=0.054963 active_p50=0.048133 active_p95=0.081112 max=1.494896
+PROFILE level=9 seed=1162 phase=relaylights frames=1213 active=0 fields=0 peak=0 alloc=0 all_mean=0.003190 all_p50=0.000190 all_p95=0.007932 active_p50=0.000000 active_p95=0.000000 max=0.513976
+RESULT level=9 seed=1162 ticks=2426 frames=1213 mode=1 score=4650 hits=169 shots=162 lives=5 pickups=37 sha=73D493EAA94EBD401283E2CB144B47B1AA68443CCDE3AE361267AE70E1046F53
+base M13 maxrss_kib=228616
+cand M13 maxrss_kib=229512
+base M17 maxrss_kib=170288
+cand M17 maxrss_kib=166560
+base M21 maxrss_kib=174008
+cand M21 maxrss_kib=173500
