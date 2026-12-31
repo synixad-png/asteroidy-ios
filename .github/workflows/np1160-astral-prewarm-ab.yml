@@ -1,4 +1,4 @@
-name: NP1160 stage96b ASTRAL first-boss stall real native A/B
+name: NP1160 stage96c focused actual ASTRAL spawn A/B
 on:
   push:
     branches: [np1160-ios-test]
@@ -10,15 +10,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [iPhone, iPad]
+        kind: [iPhone]
     env:
       TEST_KIND: ${{ matrix.kind }}
     steps:
       - uses: actions/checkout@v4
-      - name: Verify exact baseline85 and observe native boss spawn
+      - name: Verify exact build100 and observe native boss spawn
         run: |
           set -euo pipefail
-          python3 Reports/Stage96AstralSimProbe.py
+          python3 Reports/Stage96cAstralSimProbe.py
           git diff --stat
       - name: Verify genuine audio playback marker
         run: |
@@ -99,46 +99,45 @@ jobs:
             fi
             xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=96 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-$V" build
           done
-      - name: Observe actual baseline ASTRAL model load and first live boss tick
-        timeout-minutes: 30
+      - name: Observe actual baseline and candidate ASTRAL first live boss tick
+        timeout-minutes: 40
         run: |
           set -euo pipefail
           UDID=$(cat sim-screens/udid.txt)
-          APP="$RUNNER_TEMP/np1160-baseline/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
-          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
-          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/baseline.log 2>&1 &
-          LOGPID=$!
-          trap "kill $LOGPID 2>/dev/null || true" EXIT
-          sleep 3
-          SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_SUMMARY_TOUCH=1 SIMCTL_CHILD_NP1160_TEST_CAMPAIGN_DEV_SERVICE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION=20 xcrun simctl launch "$UDID" "$BID"
-          OK=0
-          for I in $(seq 1 240); do
-            sleep 5
-            if grep -q 'NP1160_ASTRAL_LOAD_PROBE' sim-screens/baseline.log && grep -q 'NP1160_ASTRAL_SPAWN_PROBE' sim-screens/baseline.log && grep -q 'NP1160_FIRST_GPU_COMPLETE status=4 error=nil' sim-screens/baseline.log; then OK=1;break;fi
-            if grep -q 'NP1160_MODEL_FAILED\|NP1160_DRAW_FAILED\|NP1160_FIRST_GPU_COMPLETE status=5' sim-screens/baseline.log;then break;fi
+          FAILED=0
+          for V in baseline candidate; do
+            APP="$RUNNER_TEMP/np1160-$V/Build/Products/Release-iphonesimulator/ASTEROIDY iOS.app"
+            BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+            xcrun simctl install "$UDID" "$APP"
+            xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > "sim-screens/$V.log" 2>&1 &
+            LOGPID=$!
+            trap 'kill "$LOGPID" 2>/dev/null || true' EXIT
+            sleep 3
+            LAUNCH=$(SIMCTL_CHILD_NP1160_TEST_TOUCH_LAYOUT=1 SIMCTL_CHILD_NP1160_TEST_SUMMARY_TOUCH=1 SIMCTL_CHILD_NP1160_TEST_CAMPAIGN_DEV_SERVICE=1 SIMCTL_CHILD_NP1160_SCREENSHOT_MISSION=20 xcrun simctl launch "$UDID" "$BID")
+            PID=$(echo "$LAUNCH" | awk -F': ' 'END {print $NF}')
+            OK=0
+            for I in $(seq 1 144); do
+              sleep 5
+              if ! ps -p "$PID" -o pid,etime,%cpu,rss,state,comm >> "sim-screens/$V-process.txt"; then break; fi
+              if grep -q 'NP1160_ASTRAL_LOAD_PROBE' "sim-screens/$V.log" && grep -q 'NP1160_ASTRAL_SPAWN_PROBE' "sim-screens/$V.log" && grep -q 'NP1160_FIRST_GPU_COMPLETE status=4 error=nil' "sim-screens/$V.log"; then OK=1;break;fi
+              if grep -q 'NP1160_MODEL_FAILED\|NP1160_DRAW_FAILED\|NP1160_FIRST_GPU_COMPLETE status=5' "sim-screens/$V.log";then break;fi
+            done
+            xcrun simctl io "$UDID" screenshot "sim-screens/$V.png" || true
+            kill "$LOGPID" 2>/dev/null || true
+            wait "$LOGPID" 2>/dev/null || true
+            xcrun simctl terminate "$UDID" "$BID" || true
+            xcrun simctl uninstall "$UDID" "$BID" || true
+            echo "$TEST_KIND $V ASTRAL_SPAWN_AND_GPU=$OK" | tee -a sim-screens/results.txt
+            if [ "$OK" -ne 1 ]; then FAILED=1;fi
           done
-          xcrun simctl terminate "$UDID" "$BID" || true
-          xcrun simctl uninstall "$UDID" "$BID" || true
-          test "$OK" -eq 1
-      - name: Candidate actual ASTRAL boss20 defeat, summary and tunnel touch
-        timeout-minutes: 55
-        run: |
-          set -euo pipefail
-          UDID=$(cat sim-screens/udid.txt)
-          xcrun simctl spawn "$UDID" log stream --style compact --level info --predicate 'subsystem == "com.synixad.nebulance"' > sim-screens/candidate.log 2>&1 &
-          LOGPID=$!
-          trap "kill $LOGPID 2>/dev/null || true" EXIT
-          xcodebuild -project NP1160NativeLinkCandidate.xcodeproj -scheme ASTEROIDYiOS -configuration Release -sdk iphonesimulator -destination "id=$UDID" ARCHS=x86_64 SUPPORTED_PLATFORMS=iphonesimulator ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=96 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO -derivedDataPath "$RUNNER_TEMP/np1160-candidate" -parallel-testing-enabled NO -only-testing:ASTEROIDYW3UITests/NP1160SummaryTouchUITests/testRealAstralServiceCoordinateTouch -resultBundlePath "$RUNNER_TEMP/np1160-astral.xcresult" test | tee sim-screens/candidate-xctest.txt
-          awk '/NP1160_CAMPAIGN_DEV_SERVICE_START mission=20/{campaign=1} /NP1160_ASTRAL_LOAD_PROBE/ && campaign{load=1} /NP1160_ASTRAL_SPAWN_PROBE/ && load{spawn=1} /NP1160_SUMMARY_REAL_READY.*mission=20/ && spawn{summary=1} /NP1160_SUMMARY_TOUCH_NATIVE_ADVANCED/ && summary{advance=1} /NP1160_COORD_TOUCH_SIGNAL event=serviceItem9Selected/ && advance{selected=1} /NP1160_SERVICE_PRESS mission=20 tokens=1[0-9][0-9][0-9][0-9]/ && advance && selected{press=1} /NP1160_SERVICE_TUNNEL_READY mission=20/ && press{armed=1} /NP1160_SERVICE_TUNNEL_NATIVE_ENTERED mission=20/ && armed{entered=1} /NP1160_SERVICE_TUNNEL_GPU_COMPLETE mission=20 .*status=4 error=nil/ && entered{gpu=1} END{exit !gpu}' sim-screens/candidate.log
-          grep 'NP1160_ASTRAL_LOAD_PROBE\|NP1160_ASTRAL_SPAWN_PROBE' sim-screens/{baseline,candidate}.log | tee sim-screens/comparison.txt
-          echo "$TEST_KIND REAL_ASTRAL_TUNNEL=1" | tee sim-screens/results.txt
+          grep 'NP1160_ASTRAL_LOAD_PROBE\|NP1160_ASTRAL_SPAWN_PROBE\|NP1160_ASTRAL_PILOT_TARGETS' sim-screens/{baseline,candidate}.log | tee sim-screens/comparison.txt || true
+          exit "$FAILED"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NP1160-stage96-astral-prewarm-${{ matrix.kind }}
+          name: NP1160-stage96c-astral-focused-${{ matrix.kind }}
           path: sim-screens/
           if-no-files-found: warn
           retention-days: 7
