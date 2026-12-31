@@ -105,3 +105,7 @@ Fizyczne zgłoszenie TUNEL nadal nie działa. Zmiana serialu żądania, ponowne 
 
 ## Build101 – 31.12.2026 10:40 CET (test only)
 Only build100 + accepted ASTRAL96 native archive. Device archive delta from stage92 SHA256 418c02995d2b84f6eb8fc21cc63d27532f642d03899be33163e1cd7bb556a5e1; full native archive SHA256 b0b18f3ebcb8f82f7da349e21e0620cb1bb81e15548f51d6d61c69099012417f. No Swift renderer, control, gameplay, audio, assets or PC source changes. Verified workflow YAML and bash syntax. Controlled C# stage96 spawn three pairs 393.945→1.462ms; native iPhone simulator actual spawn 1016.022→0.200ms in nonmatching combat states (indicative only), both variants GPU gate passed, artifact upload service timed out afterward. See STAGE96C_ASTRAL_ACTUAL_RESULTS.md. Stage98 robot prewarm still being isolated; stage99 relay rejected due conflicting real device simulator performance. Neither 98 nor 99 included in build101. No physical FPS claim. Test IPA not available until actual Xcode ARM64, audit and CRC/SHA validation pass. Main and production untouched.
+
+
+## 31.12.2026 11:43 CET — izolowany kandydat robot98
+Build101 dostarczony. Tylko natywna przebudowa stage98, bez stage99/relay. Rozdzielone od main; pełna rekonstrukcja i testy danych opisane w Reports/STAGE98_ISOLATED_RESTORE.txt. Uruchomione zostanie celowane porównanie M13/M17 iPhone/iPad na stage96/98; bez deklaracji fizycznych FPS.
